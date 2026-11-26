@@ -1,5 +1,5 @@
 monolog:
     handlers:
-        null_handler:
-            type: null_handler
-            level: emergency
+        test:
+            type: test
+            level: warning
