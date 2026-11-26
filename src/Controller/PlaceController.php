@@ -16,7 +16,7 @@ final class PlaceController extends AbstractController
     ) {
     }
 
-    #[Route('/places/{slug}', name: 'app_place_show', requirements: ['slug' => '[a-z0-9-]+'])]
+    #[Route('/places/{slug}', name: 'app_place_show', requirements: ['slug' => '[a-z0-9-]+'], methods: ['GET'])]
     public function show(string $slug): Response
     {
         $place = $this->placeRepository->findOneBySlug($slug);

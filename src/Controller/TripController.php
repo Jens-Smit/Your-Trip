@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\TripActivityInput;
 use App\Entity\Trip;
 use App\Entity\TripActivity;
 use App\Entity\TripDay;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class TripController extends AbstractController
 {
@@ -24,10 +26,11 @@ final class TripController extends AbstractController
         private readonly TripRepository $tripRepository,
         private readonly TripActivityRepository $activityRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly ValidatorInterface $validator,
     ) {
     }
 
-    #[Route('/trips', name: 'app_trip_index')]
+    #[Route('/trips', name: 'app_trip_index', methods: ['GET'])]
     public function index(#[CurrentUser] User $user): Response
     {
         return $this->render('trips/index.html.twig', [
@@ -35,7 +38,7 @@ final class TripController extends AbstractController
         ]);
     }
 
-    #[Route('/trips/{id}', name: 'app_trip_show', requirements: ['id' => '\d+'])]
+    #[Route('/trips/{id}', name: 'app_trip_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(int $id): Response
     {
         $trip = $this->findOwnedTrip($id);
@@ -45,7 +48,7 @@ final class TripController extends AbstractController
         ]);
     }
 
-    #[Route('/trips/{id}/itinerary', name: 'app_trip_itinerary', requirements: ['id' => '\d+'])]
+    #[Route('/trips/{id}/itinerary', name: 'app_trip_itinerary', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function itinerary(int $id): Response
     {
         $trip = $this->findOwnedTrip($id);
@@ -56,9 +59,10 @@ final class TripController extends AbstractController
     }
 
     #[Route('/trips/{id}/activities/{activityId}/delete', name: 'app_trip_activity_delete', requirements: ['id' => '\d+', 'activityId' => '\d+'], methods: ['POST'])]
-    public function deleteActivity(int $id, int $activityId): Response
+    public function deleteActivity(int $id, int $activityId, Request $request): Response
     {
         $trip = $this->findOwnedTrip($id);
+        $this->assertCsrfTokenValid('trip_activity_delete', (string) $request->request->get('_token', ''));
 
         $activity = $this->activityRepository->find($activityId);
         if (!$activity instanceof TripActivity || !$trip->getDays()->contains($activity->getDay())) {
@@ -75,33 +79,64 @@ final class TripController extends AbstractController
     public function addActivity(int $id, Request $request): Response
     {
         $trip = $this->findOwnedTrip($id);
+        $this->assertCsrfTokenValid('trip_activity_add', (string) $request->request->get('_token', ''));
 
-        $title = trim((string) $request->request->get('title'));
-        $dayIndex = (int) $request->request->get('dayIndex');
-        $startMinutes = (int) $request->request->get('startMinutes');
-        $durationMinutes = (int) $request->request->get('durationMinutes');
+        $input = new TripActivityInput(
+            trim((string) $request->request->get('title', '')),
+            (int) $request->request->get('dayIndex', 0),
+            (int) $request->request->get('startMinutes', -1),
+            (int) $request->request->get('durationMinutes', 0),
+        );
 
-        if ($title === '' || $startMinutes <= 0 || $durationMinutes <= 0) {
-            $this->addFlash('error', 'Bitte Titel, Startzeit und Dauer angeben.');
+        $violations = $this->validator->validate($input);
+        $error = null;
+        foreach ($violations as $violation) {
+            $error = (string) $violation->getMessage();
+            break;
+        }
+
+        if ($error !== null) {
+            $this->addFlash('error', $error);
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
+
+        if (!$input->fitsWithinDay()) {
+            $this->addFlash('error', 'Die Aktivitaet endet nach 24:00 Uhr. Bitte Zeit oder Dauer anpassen.');
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
+
+        $existingIndexes = [];
+        foreach ($trip->getDays() as $candidate) {
+            $existingIndexes[] = $candidate->getDayIndex();
+        }
+
+        $allowedNextDay = $existingIndexes === []
+            ? 1
+            : max($existingIndexes) + 1;
+
+        if (!in_array($input->dayIndex, $existingIndexes, true) && $input->dayIndex !== $allowedNextDay) {
+            $this->addFlash('error', 'Dieser Tag gehoert nicht zu deiner Reise.');
 
             return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
         }
 
         $day = null;
         foreach ($trip->getDays() as $candidate) {
-            if ($candidate->getDayIndex() === $dayIndex) {
+            if ($candidate->getDayIndex() === $input->dayIndex) {
                 $day = $candidate;
                 break;
             }
         }
 
         if (!$day instanceof TripDay) {
-            $day = new TripDay($trip, $dayIndex);
+            $day = new TripDay($trip, $input->dayIndex);
             $trip->addDay($day);
             $this->entityManager->persist($day);
         }
 
-        $activity = new TripActivity($day, $title, $startMinutes, $durationMinutes);
+        $activity = new TripActivity($day, $input->title, $input->startMinutes, $input->durationMinutes);
         $day->addActivity($activity);
         $this->activityRepository->save($activity);
 

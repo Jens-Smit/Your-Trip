@@ -22,7 +22,7 @@ final class RegistrationController extends AbstractController
     ) {
     }
 
-    #[Route('/register', name: 'app_register')]
+    #[Route('/register', name: 'app_register', methods: ['GET', 'POST'])]
     public function register(Request $request): Response
     {
         $form = $this->createForm(RegistrationFormType::class, new RegistrationData());

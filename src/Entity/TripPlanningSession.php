@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'planning_session_token_idx', columns: ['token'])]
 class TripPlanningSession
 {
+    public const int TTL_HOURS = 48;
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -39,6 +40,9 @@ class TripPlanningSession
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $expiresAt;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Trip $trip = null;
@@ -59,6 +63,7 @@ class TripPlanningSession
             'mobility' => $request->mobility,
         ];
         $this->createdAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $this->expiresAt = $this->createdAt->modify(sprintf('+%d hours', self::TTL_HOURS));
     }
 
     public function getId(): ?int
@@ -110,6 +115,21 @@ class TripPlanningSession
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getExpiresAt(): \DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function setExpiresAt(\DateTimeImmutable $expiresAt): void
+    {
+        $this->expiresAt = $expiresAt;
+    }
+
+    public function isExpired(\DateTimeImmutable $now): bool
+    {
+        return $this->expiresAt <= $now;
     }
 
     public function getTrip(): ?Trip

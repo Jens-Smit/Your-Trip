@@ -6,27 +6,32 @@ namespace App\Controller;
 
 use App\AI\CompanionAgentInterface;
 use App\Entity\Trip;
-use App\Entity\User;
 use App\Repository\TripRepository;
+use App\Security\RateLimiter;
 use App\Security\TripVoter;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class CompanionController extends AbstractController
 {
+    private const int QUESTION_MIN_LENGTH = 4;
+    private const int QUESTION_MAX_LENGTH = 500;
+    private const int RATE_LIMIT = 10;
+    private const int RATE_WINDOW_SECONDS = 3600;
+
     public function __construct(
         private readonly TripRepository $tripRepository,
         private readonly CompanionAgentInterface $companionAgent,
+        private readonly RateLimiter $rateLimiter,
         private readonly LoggerInterface $logger,
     ) {
     }
 
     #[Route('/trips/{id}/companion', name: 'app_trip_companion', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function ask(int $id, Request $request, #[CurrentUser] ?User $user): Response
+    public function ask(int $id, Request $request): Response
     {
         $trip = $this->tripRepository->find($id);
         if (!$trip instanceof Trip) {
@@ -34,10 +39,24 @@ final class CompanionController extends AbstractController
         }
 
         $this->denyAccessUnlessGranted(TripVoter::VIEW, $trip);
+        $this->assertCsrfTokenValid('trip_companion', (string) $request->request->get('_token', ''));
 
-        $question = trim((string) $request->request->get('question'));
-        if ($question === '') {
+        $bucket = 'companion.' . ($request->getClientIp() ?? 'unknown');
+        if (!$this->rateLimiter->allow($bucket, self::RATE_LIMIT, self::RATE_WINDOW_SECONDS)) {
+            $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es spaeter erneut.');
+
+            return $this->redirectToRoute('app_trip_show', ['id' => $id]);
+        }
+
+        $question = trim((string) $request->request->get('question', ''));
+        if (mb_strlen($question) < self::QUESTION_MIN_LENGTH) {
             $this->addFlash('error', 'Bitte stelle eine Frage.');
+
+            return $this->redirectToRoute('app_trip_show', ['id' => $id]);
+        }
+
+        if (mb_strlen($question) > self::QUESTION_MAX_LENGTH) {
+            $this->addFlash('error', 'Die Frage ist zu lang. Bitte beschraenke dich auf 500 Zeichen.');
 
             return $this->redirectToRoute('app_trip_show', ['id' => $id]);
         }

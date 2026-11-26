@@ -69,6 +69,14 @@ abstract class FunctionalTestCase extends WebTestCase
         $this->client->loginUser($user);
     }
 
+    protected function csrfToken(string $tokenId): string
+    {
+        $tokenManager = self::getContainer()->get('security.csrf.token_manager');
+        \assert($tokenManager instanceof \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface);
+
+        return $tokenManager->getToken($tokenId)->getValue();
+    }
+
     private function createSchema(): void
     {
         $databaseFile = dirname(__DIR__, 2).'/var/test.db';

@@ -22,7 +22,7 @@ final class AffiliateController extends AbstractController
     ) {
     }
 
-    #[Route('/out/affiliate/{id}', name: 'app_affiliate_out', requirements: ['id' => '\d+'])]
+    #[Route('/out/affiliate/{id}', name: 'app_affiliate_out', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function out(int $id): RedirectResponse
     {
         $offer = $this->offerRepository->findActive($id);

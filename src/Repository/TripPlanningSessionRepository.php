@@ -28,4 +28,19 @@ final class TripPlanningSessionRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['token' => $token]);
     }
+
+    /** @return list<TripPlanningSession> */
+    public function findExpired(\DateTimeImmutable $now): array
+    {
+        $result = $this->createQueryBuilder('s')
+            ->where('s.expiresAt <= :now')
+            ->setParameter('now', $now)
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter(
+            is_array($result) ? $result : [],
+            static fn (mixed $session): bool => $session instanceof TripPlanningSession,
+        ));
+    }
 }

@@ -15,15 +15,20 @@
 | Registrierung/Login | tested | Passwort-Mindestlänge 12, CSRF |
 | Reise speichern nach Registrierung | tested | Erst nach Bestätigung (`/plan/{token}/save`) |
 | Trip-Zugriffsschutz | tested | `TripVoter`, 403 für fremde Reisen |
-| Tagesplanung bearbeiten | tested | Aktivitäten hinzufügen/entfernen |
-| Travel Companion | implemented | F&A zum Plan; keine Plan-Änderungen ohne Bestätigung (nur Antworttext) |
-| Affiliate-Redirect (kein Open Redirect) | tested | HTTPS + Host-Allowlist, 404 bei Verstoß |
+| Tagesplanung bearbeiten | tested | Aktivitäten hinzufügen/entfernen, CSRF + serverseitige Validierung (DTO) |
+| Travel Companion | implemented | F&A zum Plan; CSRF, Eingabelimits (4–500 Zeichen) und Rate Limit |
+| Affiliate-Redirect (kein Open Redirect) | tested | HTTPS + Host-Allowlist, 404 bei Verstoß; nur GET |
 | Affiliate-Klick-Tracking | tested | datensparsam, ohne IP/Referrer |
-| Kartenansicht (MapLibre) | planned | Provider-Auswahl offen (Plan 11.2) |
+| CSRF-Schutz aller POST-Aktionen | tested | inkl. Logout; 403 bei ungültigem Token |
+| Rate Limiting | implemented | Cache-basiert, Plan-Wizard + Companion |
+| Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
+| Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
+| Frontend-Assets | implemented | CSS aus `public/css`, Apache-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
+| Doctrine-Migrationen | implemented | Initiale Migration; CI migriert leere PostgreSQL-DB |
+| Apache-Fallback-Routing im Docker-Image | implemented | `FallbackResource`, nur `public/` erreichbar, `.dockerignore` |
+| Kartenansicht (MapLibre) | planned | Nicht Teil des ersten Releaseversprechens |
 | Favoriten | planned | |
 | Admin-Bereich | planned | |
-| Rate Limiting | planned | |
-| Doctrine-Migrationen | planned | Tests nutzen SchemaTool |
 | PostGIS | planned | aktuell Float-Koordinaten |
-| Docker | implemented | Dockerfile vorhanden, Compose/Prod-Deployment folgt |
-| Rechtstexte | planned | vor Livegang fachkundig prüfen |
+| Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
+| Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich |

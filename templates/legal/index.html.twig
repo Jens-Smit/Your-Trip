@@ -1,26 +1,104 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Impressum &amp; Datenschutz – YourTrip{% endblock %}
+{% block title %}Impressum &amp; Datenschutz &ndash; YourTrip{% endblock %}
 
 {% block body %}
 <h1>Impressum &amp; Datenschutz</h1>
+
 <div class="card">
     <h3>Impressum</h3>
-    <p>Angaben gem&auml;&szlig; &sect; 5 TMG. (Vor Ver&ouml;ffentlichung fachkundig pr&uuml;fen lassen.)</p>
-    <h3>Datenschutz</h3>
     <p>
-        Deine Eingaben zur Reiseplanung werden verarbeitet, um Reiseentw&uuml;rfe zu erstellen.
-        Anonyme Planungssitzungen werden zeitlich begrenzt und datenschutzkonform behandelt.
-    </p>
-    <h3>Affiliate-Hinweis</h3>
-    <p>
-        Mit <em>Werbung</em> gekennzeichnete Links sind Affiliate-Links zu externen Partnern.
-        YourTrip verkauft keine eigenen Reisen und wickelt keine Buchungen ab.
-    </p>
-    <h3>Speicherung von KI-Ausgaben</h3>
-    <p>
-        KI-generierte Reiseentw&uuml;rfe werden versioniert gespeichert; unsichere Angaben sind als
-        Sch&auml;tzung gekennzeichnet. Der aktuelle Rechtstext muss vor dem Livegang juristisch gepr&uuml;ft werden.
+        Angaben gem&auml;&szlig; &sect; 5 DDG. Betreiber und Anbieterinhalte werden vor dem
+        &ouml;ffentlichen Livegang vom Betreiber an dieser Stelle erg&auml;nzt
+        (Firmierung, Anschrift, Kontakt, USt-IdNr., ggf. Registereintrag und
+        zust&auml;ndige Aufsichtsbeh&ouml;rde).
     </p>
 </div>
+
+<div class="card">
+    <h3>Kontakt f&uuml;r Datenschutzanfragen</h3>
+    <p>
+        Anfragen zu Datenschutz, Datenauskunft und L&ouml;schung richte an die vom
+        Betreiber bekannt gegebenen Kontaktwege. Wir bearbeiten solche Anfragen
+        im Rahmen der gesetzlichen Fristen.
+    </p>
+</div>
+
+<div class="card">
+    <h3>Datenschutzerkl&auml;rung</h3>
+    <p>
+        <strong>Reiseplanung:</strong> Deine Eingaben (Reiseziel, Reisedaten, Anzahl der
+        Reisenden, Interessen, Budget, Mobilit&auml;t, Notizen) werden verarbeitet, um
+        Reiseentw&uuml;rfe zu erstellen. Anonyme Planungssitzungen laufen nach 48 Stunden
+        ab; nicht gespeicherte, abgelaufene Entw&uuml;rfe werden automatisch gel&ouml;scht.
+    </p>
+    <p>
+        <strong>KI-Verarbeitung:</strong> Die Erstellung von Reiseentw&uuml;rfen und die
+        Beantwortung von Fragen durch den Reiseassistenten erfolgen mit Unterst&uuml;tzung
+        externer KI-Anbieter (OpenAI). Daf&uuml;r werden die von dir eingegebenen
+        Reisedaten im Rahmen der Verarbeitung &uuml;bermittelt. Es erfolgt keine
+        Weitergabe von Klarnamen oder Kontaktdaten an den KI-Anbieter. F&auml;llt der
+        KI-Anbieter aus, greift ein datensparsamer, deterministischer Fallback.
+    </p>
+    <p>
+        <strong>Nutzerkonto:</strong> Registrierte Nutzer speichern E-Mail-Adresse und
+        ein verschl&uuml;sseltes Passwort. Gespeicherte Reisen sind nur dem eigenen Konto
+        zugeordnet und vor Zugriff Dritter gesch&uuml;tzt.
+    </p>
+    <p>
+        <strong>Affiliate-Links:</strong> Mit Werbung gekennzeichnete Links sind
+        Affiliate-Links zu externen Partnern. Klicks werden ohne personenbezogene
+        Profile gez&auml;hlt. YourTrip verkauft keine eigenen Reisen und wickelt keine
+        Buchungen ab.
+    </p>
+    <p>
+        <strong>Hosting, Datenbank und Logs:</strong> Die Anwendung wird bei einem
+        externen Hosting-Anbieter betrieben, Daten liegen in einer
+        PostgreSQL-Datenbank. Server-Logs werden zur Sicherstellung des
+        Betriebs und der IT-Sicherheit gespeichert und fr&uuml;hestm&ouml;glich
+        gel&ouml;scht bzw. anonymisiert.
+    </p>
+    <p>
+        <strong>Speicherfristen und L&ouml;schung:</strong> Abgelaufene anonyme
+        Planungssitzungen werden automatisch bereinigt. Gespeicherte Reisen bleiben
+        bis zur L&ouml;schung im Nutzerkonto erhalten.
+    </p>
+    <p>
+        <strong>Rechtsgrundlagen:</strong> Verarbeitung erfolgt auf Grundlage von
+        Art. 6 Abs. 1 lit. b DSGVO (Vertragsanbahnung und -erf&uuml;llung), lit. f DSGVO
+        (berechtigtes Interesse am sicheren Betrieb) sowie lit. a DSGVO (Einwilligung,
+        soweit eingeholt). Eine ausf&uuml;hrliche Erkl&auml;rung der Datenfl&uuml;sse mit
+        Empf&auml;ngern, Speicherfristen und Hinweisen zu Drittlandtransfers
+        (u.&nbsp;a. USA bei KI-Anbietern) wird vom Betreiber vor dem Livegang
+        erg&auml;nzt.
+    </p>
+    <p>
+        <strong>Datenschutzkonforme Analyse:</strong> Es werden keine Analyse-Events
+        mit vollst&auml;ndigen Reiseinhalten oder Freitexten versendet.
+    </p>
+</div>
+
+<div class="card">
+    <h3>Speicherung von KI-Ausgaben</h3>
+    <p>
+        KI-generierte Reiseentw&uuml;rfe werden versioniert gespeichert; unsichere
+        Angaben sind als Sch&auml;tzung gekennzeichnet.
+    </p>
+</div>
+
+<div class="card">
+    <h3>Cookies und Tracking</h3>
+    <p>
+        YourTrip setzt keine Marketing- oder Analyse-Cookies ein. Technisch
+        notwendige Cookies (Anmeldung, Formularschutz) sind f&uuml;r den Betrieb
+        erforderlich.
+    </p>
+</div>
+
+<p class="muted">
+    Hinweis: Diese Seite beschreibt die tats&auml;chlich implementierten
+    Datenfl&uuml;sse. Betreiberangaben (Impressum, Empf&auml;nger, Drittlandtransfers,
+    Aufsichtsbeh&ouml;rde) sind vor dem &ouml;ffentlichen Livegang zu erg&auml;nzen
+    und das Gesamtdokument fachkundig rechtlich zu pr&uuml;fen.
+</p>
 {% endblock %}

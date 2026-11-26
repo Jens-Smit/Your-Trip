@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class LegalController extends AbstractController
 {
-    #[Route('/legal', name: 'app_legal')]
+    #[Route('/legal', name: 'app_legal', methods: ['GET'])]
     public function index(): Response
     {
         return $this->render('legal/index.html.twig');

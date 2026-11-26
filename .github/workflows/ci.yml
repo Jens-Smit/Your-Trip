@@ -9,6 +9,25 @@ jobs:
   quality:
     name: Tests, PHPStan Level 9, Security (PHP 8.4)
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: yourtrip
+          POSTGRES_PASSWORD: yourtrip
+          POSTGRES_DB: yourtrip
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yourtrip"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: "postgresql://yourtrip:yourtrip@127.0.0.1:5432/yourtrip?serverVersion=16&charset=utf8"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,7 +36,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: ctype, iconv, pdo_sqlite, sqlite3
+          extensions: ctype, iconv, pdo_sqlite, sqlite3, pdo_pgsql
           coverage: none
 
       - name: Install Composer dependencies
@@ -29,5 +48,15 @@ jobs:
       - name: PHPStan (Level 9)
         run: vendor/bin/phpstan analyse --no-progress
 
-      - name: PHPUnit (Unit + Functional)
+      - name: Doctrine migrations against empty PostgreSQL database
+        run: |
+          php bin/console doctrine:database:create --if-not-exists
+          php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Doctrine mapping validation
+        run: php bin/console doctrine:schema:validate --skip-sync
+
+      - name: PHPUnit (Unit + Functional, SQLite)
         run: vendor/bin/phpunit
+        env:
+          DATABASE_URL: "sqlite:///var/test.db"

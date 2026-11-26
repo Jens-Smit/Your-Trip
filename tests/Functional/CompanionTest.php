@@ -26,6 +26,7 @@ final class CompanionTest extends FunctionalTestCase
         $this->loginUser($owner);
 
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
+            '_token' => $this->csrfToken('trip_companion'),
             'question' => 'Was koennen wir bei Regen machen?',
         ]);
 
@@ -52,9 +53,57 @@ final class CompanionTest extends FunctionalTestCase
         $this->loginUser($owner);
 
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
+            '_token' => $this->csrfToken('trip_companion'),
             'question' => '',
         ]);
 
         self::assertResponseRedirects();
+    }
+
+    public function testQuestionWithoutCsrfTokenIsRejected(): void
+    {
+        $this->seedDestination();
+
+        $owner = $this->createUser('csrf-companion@example.com');
+        $trip = new Trip('Reise', 2, 0);
+        $trip->setUser($owner);
+
+        $entityManager = $this->entityManager();
+        $entityManager->persist($trip);
+        $entityManager->persist(new TripDay($trip, 1));
+        $entityManager->flush();
+
+        $this->loginUser($owner);
+
+        $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
+            'question' => 'Was koennen wir bei Regen machen?',
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testOverlongQuestionIsRejected(): void
+    {
+        $this->seedDestination();
+
+        $owner = $this->createUser('long-companion@example.com');
+        $trip = new Trip('Reise', 2, 0);
+        $trip->setUser($owner);
+
+        $entityManager = $this->entityManager();
+        $entityManager->persist($trip);
+        $entityManager->persist(new TripDay($trip, 1));
+        $entityManager->flush();
+
+        $this->loginUser($owner);
+
+        $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
+            '_token' => $this->csrfToken('trip_companion'),
+            'question' => str_repeat('a', 501),
+        ]);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertStringContainsString('zu lang', (string) $this->client->getResponse()->getContent());
     }
 }

@@ -1,6 +1,5 @@
 parameters:
     env(APP_ENV): 'dev'
-    env(APP_SECRET): 'yourtrip'
     env(MESSENGER_TRANSPORT_DSN): 'sync://'
     env(OPENAI_API_KEY): ''
     env(AI_PLANNER_MODEL): 'gpt-4o-mini'
