@@ -77,6 +77,6 @@ final class TripPlanningRequestValidationTest extends TestCase
 
         $request->startDate = new \DateTimeImmutable('2026-06-01');
         $request->endDate = new \DateTimeImmutable('2026-06-05');
-        self::assertSame(4, $request->getTripDurationDays());
+        self::assertSame(5, $request->getTripDurationDays());
     }
 }

@@ -29,7 +29,8 @@ final class SaveTripTest extends FunctionalTestCase
 
         $trip = $session->getTrip();
         self::assertNotNull($trip);
-        self::assertSame($user, $trip->getUser());
+        self::assertNotNull($trip->getUser());
+        self::assertSame($user->getId(), $trip->getUser()->getId());
 
         $savedTrip = $repository->find($trip->getId());
         self::assertInstanceOf(Trip::class, $savedTrip);
