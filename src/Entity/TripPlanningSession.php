@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: TripPlanningSessionRepository::class)]
 #[ORM\Table(name: 'trip_planning_session')]
 #[ORM\UniqueConstraint(name: 'planning_session_token_idx', columns: ['token'])]
-final class TripPlanningSession
+class TripPlanningSession
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

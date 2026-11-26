@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TripActivityRepository::class)]
-final class TripActivity
+class TripActivity
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: DestinationRepository::class)]
 #[ORM\UniqueConstraint(name: 'destination_slug_idx', columns: ['slug'])]
-final class Destination
+class Destination
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: AffiliateClickRepository::class)]
-final class AffiliateClick
+class AffiliateClick
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

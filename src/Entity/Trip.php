@@ -11,7 +11,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TripRepository::class)]
-final class Trip
+class Trip
 {
     public const string STATUS_DRAFT = 'draft';
 

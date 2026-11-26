@@ -8,7 +8,7 @@ use App\Repository\AffiliateOfferRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: AffiliateOfferRepository::class)]
-final class AffiliateOffer
+class AffiliateOffer
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

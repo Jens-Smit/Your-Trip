@@ -66,6 +66,6 @@ final class TripPlanningRequest
 
         $diff = (int) $this->endDate->diff($this->startDate)->format('%a');
 
-        return max(1, $diff);
+        return $diff + 1;
     }
 }
