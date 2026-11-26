@@ -19,7 +19,6 @@ final class TripDraftValidator
     private const int MAX_ACTIVITIES_PER_DAY = 6;
     private const int MIN_DAY_START = 6 * 60;
     private const int MAX_DAY_END = 23 * 60 + 30;
-    private const float MAX_TRAVEL_SPEED_KMH = 150.0;
     private const int DEFAULT_ACTIVITY_END = 0;
 
     public function __construct(
@@ -122,16 +121,13 @@ final class TripDraftValidator
                 $gapMinutes = max(0, $activity->startMinutes - $previousEnd);
 
                 if ($distanceKm > 1.0 && $gapMinutes < $travelMinutes) {
-                    $speedKmh = $distanceKm / max(0.25, $gapMinutes / 60.0);
-                    if ($speedKmh > self::MAX_TRAVEL_SPEED_KMH) {
-                        $warnings[] = sprintf(
-                            'Die Reisezeit zwischen "%s" und "%s" an Tag %d erscheint zu kurz (ca. %d km Luftlinie).',
-                            $previousPlace->getName(),
-                            $currentPlace->getName(),
-                            $dayIndex,
-                            (int) round($distanceKm),
-                        );
-                    }
+                    $warnings[] = sprintf(
+                        'Die Reisezeit zwischen "%s" und "%s" an Tag %d erscheint zu kurz (ca. %d km Luftlinie).',
+                        $previousPlace->getName(),
+                        $currentPlace->getName(),
+                        $dayIndex,
+                        (int) round($distanceKm),
+                    );
                 }
             }
 
