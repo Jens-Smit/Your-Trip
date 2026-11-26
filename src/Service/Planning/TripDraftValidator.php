@@ -60,14 +60,17 @@ final class TripDraftValidator
                 );
             }
 
-            $warnings = [...$warnings, ...$this->validateDayTimes($day->dayIndex, $day->activities)];
-            $warnings = [...$warnings, ...$this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug)];
+            $warnings = array_merge($warnings, $this->validateDayTimes($day->dayIndex, $day->activities), $this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug));
         }
 
         return $warnings;
     }
 
-    /** @param list<TripDraftActivity> $activities */
+    /**
+     * @param list<TripDraftActivity> $activities
+     *
+     * @return list<string>
+     */
     private function validateDayTimes(int $dayIndex, array $activities): array
     {
         $warnings = [];
@@ -101,6 +104,8 @@ final class TripDraftValidator
     /**
      * @param list<TripDraftActivity> $activities
      * @param array<string, Place>    $placesBySlug
+     *
+     * @return list<string>
      */
     private function validateTravelTimes(int $dayIndex, array $activities, array $placesBySlug): array
     {

@@ -39,7 +39,11 @@ final class PlaceRepository extends ServiceEntityRepository
         return $result;
     }
 
-    /** @return list<Place> */
+    /**
+     * @param list<string> $slugs
+     *
+     * @return list<Place>
+     */
     public function findBySlugs(Destination $destination, array $slugs): array
     {
         /** @var list<Place> $result */

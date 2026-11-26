@@ -20,7 +20,6 @@ final class ItineraryEditTest extends FunctionalTestCase
         $trip->setUser($owner);
 
         $entityManager = $this->entityManager();
-        \assert($entityManager instanceof EntityManagerInterface);
 
         $day = new TripDay($trip, 1);
         $trip->addDay($day);

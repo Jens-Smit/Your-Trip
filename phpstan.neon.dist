@@ -7,3 +7,9 @@ parameters:
         - src/Kernel.php
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # Doctrine weist primaere IDs per Reflection zu; "never assigned int"
+        # ist ein bekanntes False Positive bei `private ?int $id = null`.
+        -
+            identifier: property.unusedType
+            path: src/Entity/*

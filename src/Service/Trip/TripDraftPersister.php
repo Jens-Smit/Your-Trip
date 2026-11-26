@@ -24,7 +24,9 @@ final class TripDraftPersister
      */
     public function persistDraft(TripDraft $draft, string $title, array $payload, array $places): Trip
     {
-        $trip = new Trip($title, (int) ($payload['adults'] ?? 2), (int) ($payload['children'] ?? 0));
+        $adults = is_int($payload['adults'] ?? null) ? $payload['adults'] : 2;
+        $children = is_int($payload['children'] ?? null) ? $payload['children'] : 0;
+        $trip = new Trip($title, $adults, $children);
 
         $startDate = isset($payload['startDate']) && is_string($payload['startDate']) && $payload['startDate'] !== ''
             ? new \DateTimeImmutable($payload['startDate'], new \DateTimeZone('UTC'))

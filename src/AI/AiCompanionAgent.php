@@ -23,6 +23,9 @@ final readonly class AiCompanionAgent implements CompanionAgentInterface
             ),
         );
 
-        return $this->agent->call($messages)->getContent();
+        $content = $this->agent->call($messages)->getContent();
+        \assert(is_string($content));
+
+        return $content;
     }
 }

@@ -45,7 +45,6 @@ final class AffiliateControllerTest extends FunctionalTestCase
     private function seedOffers(): array
     {
         $entityManager = $this->entityManager();
-        \assert($entityManager instanceof EntityManagerInterface);
 
         $partner = new AffiliatePartner('Beispiel Partner', ['booking.com']);
         $badPartner = new AffiliatePartner('Fehlerhafter Partner', ['booking.com']);

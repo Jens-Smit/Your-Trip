@@ -21,6 +21,9 @@ final readonly class AiTripPlannerAgent implements TripPlannerAgentInterface
             \Symfony\AI\Platform\Message\Message::ofUser($prompt),
         );
 
-        return $this->agent->call($messages)->getContent();
+        $content = $this->agent->call($messages)->getContent();
+        \assert(is_string($content));
+
+        return $content;
     }
 }

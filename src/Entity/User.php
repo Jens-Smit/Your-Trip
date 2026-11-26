@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -42,8 +43,13 @@ final class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
+    /** @return non-empty-string */
     public function getUserIdentifier(): string
     {
+        if ($this->email === '') {
+            throw new \LogicException('User identifier must not be empty.');
+        }
+
         return $this->email;
     }
 

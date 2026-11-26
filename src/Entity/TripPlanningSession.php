@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Repository\TripPlanningSessionRepository;
 use App\Dto\TripPlanningRequest;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -24,6 +25,7 @@ final class TripPlanningSession
     #[ORM\Column(length: 100)]
     private string $destinationSlug;
 
+    /** @var array<string, mixed> */
     #[ORM\Column(type: Types::JSON)]
     private array $payload;
 

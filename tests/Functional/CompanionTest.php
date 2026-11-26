@@ -19,7 +19,6 @@ final class CompanionTest extends FunctionalTestCase
         $trip->setUser($owner);
 
         $entityManager = $this->entityManager();
-        \assert($entityManager instanceof EntityManagerInterface);
         $entityManager->persist($trip);
         $entityManager->persist(new TripDay($trip, 1));
         $entityManager->flush();
