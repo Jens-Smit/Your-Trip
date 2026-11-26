@@ -1,0 +1,85 @@
+{
+    "name": "jens-smit/your-trip",
+    "type": "project",
+    "license": "proprietary",
+    "description": "YourTrip Consumer - KI-gestuetzte Reiseplanung (B2C)",
+    "minimum-stability": "beta",
+    "prefer-stable": true,
+    "require": {
+        "doctrine/doctrine-bundle": "^2.13",
+        "doctrine/doctrine-migrations-bundle": "^3.4",
+        "doctrine/orm": "^3.3",
+        "ext-ctype": "*",
+        "ext-iconv": "*",
+        "php": ">=8.4",
+        "symfony/ai-agent": "^1.0",
+        "symfony/ai-bundle": "^1.0",
+        "symfony/ai-open-ai-platform": "^1.0",
+        "symfony/asset": "^7.4",
+        "symfony/console": "^7.4",
+        "symfony/dotenv": "^7.4",
+        "symfony/expression-language": "^7.4",
+        "symfony/flex": "^2.4",
+        "symfony/form": "^7.4",
+        "symfony/framework-bundle": "^7.4",
+        "symfony/messenger": "^7.4",
+        "symfony/monolog-bundle": "^3.10",
+        "symfony/runtime": "^7.4",
+        "symfony/security-bundle": "^7.4",
+        "symfony/twig-bundle": "^7.4",
+        "symfony/validator": "^7.4",
+        "symfony/yaml": "^7.4"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5",
+        "symfony/browser-kit": "^7.4",
+        "symfony/css-selector": "^7.4",
+        "symfony/debug-bundle": "^7.4",
+        "symfony/maker-bundle": "^1.62",
+        "symfony/phpunit-bridge": "^7.4",
+        "symfony/stopwatch": "^7.4",
+        "symfony/web-profiler-bundle": "^7.4"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "replace": {
+        "symfony/polyfill-ctype": "*",
+        "symfony/polyfill-iconv": "*",
+        "symfony/polyfill-php83": "*"
+    },
+    "scripts": {
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+        },
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ]
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "require": "7.4.*"
+        }
+    }
+}

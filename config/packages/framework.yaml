@@ -1,0 +1,25 @@
+parameters:
+    env(APP_ENV): 'dev'
+    env(APP_SECRET): 'yourtrip'
+    env(MESSENGER_TRANSPORT_DSN): 'sync://'
+    env(OPENAI_API_KEY): ''
+    env(AI_PLANNER_MODEL): 'gpt-4o-mini'
+    env(AI_COMPANION_MODEL): 'gpt-4o-mini'
+    env(DEFAULT_URI): 'http://localhost'
+
+framework:
+    secret: '%env(APP_SECRET)%'
+    csrf_protection: true
+    http_method_override: false
+    handle_all_throwables: true
+    session:
+        handler_id: null
+        cookie_secure: auto
+        cookie_samesite: lax
+        storage_factory_id: session.storage.factory.native
+    php_errors:
+        log: true
+    router:
+        utf8: true
+    validation:
+        email_validation_mode: html5

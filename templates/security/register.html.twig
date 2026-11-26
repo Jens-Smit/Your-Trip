@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Registrieren – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Registrieren</h1>
+
+<div class="card" style="max-width: 480px;">
+    {{ form_start(form) }}
+    {{ form_row(form.email) }}
+    {{ form_row(form.plainPassword) }}
+    {{ form_row(form.submit) }}
+    {{ form_end(form) }}
+</div>
+{% endblock %}

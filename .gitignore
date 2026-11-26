@@ -1,0 +1,26 @@
+/.idea
+/.vscode
+/.env.local
+/.env.local.php
+/.env.*.local
+/var/
+/vendor/
+/node_modules/
+/public/build/
+/.phpunit.result.cache
+/phpstan.neon
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

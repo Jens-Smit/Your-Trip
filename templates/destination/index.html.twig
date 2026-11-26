@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Reiseziele – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Reiseziele</h1>
+<div class="card-grid">
+    {% for destination in destinations %}
+        <div class="card">
+            <h3>{{ destination.name }}</h3>
+            <p class="muted">{{ destination.country }} &middot; {{ destination.tagline }}</p>
+            <p>Beste Reisezeit: {{ destination.bestSeason }}</p>
+            <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Details ansehen</a>
+        </div>
+    {% else %}
+        <p>Aktuell sind keine Reiseziele verf&uuml;gbar.</p>
+    {% endfor %}
+</div>
+{% endblock %}

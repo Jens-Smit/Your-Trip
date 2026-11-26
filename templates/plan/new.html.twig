@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Reise planen – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Reiseplanungs-Wizard</h1>
+
+<div class="card">
+    {{ form_start(form) }}
+    <div class="form-section">
+        <h2>1. Reiseziel</h2>
+        {{ form_row(form.destinationSlug) }}
+    </div>
+    <div class="form-section">
+        <h2>2. Zeitraum</h2>
+        {{ form_row(form.startDate) }}
+        {{ form_row(form.endDate) }}
+    </div>
+    <div class="form-section">
+        <h2>3. Reisende</h2>
+        {{ form_row(form.adults) }}
+        {{ form_row(form.children) }}
+    </div>
+    <div class="form-section">
+        <h2>4. Interessen und Reisestil</h2>
+        {{ form_row(form.interests) }}
+        {{ form_row(form.notes) }}
+    </div>
+    <div class="form-section">
+        <h2>5. Budget und Fortbewegung</h2>
+        {{ form_row(form.budgetTotalMinor) }}
+        {{ form_row(form.mobility) }}
+    </div>
+    {{ form_row(form.submit) }}
+    {{ form_end(form) }}
+</div>
+{% endblock %}

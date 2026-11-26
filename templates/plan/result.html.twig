@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dein Reiseentwurf – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Dein Reiseentwurf</h1>
+
+{% if session.status == 'generating' %}
+    <div class="flash flash-info">
+        Die KI erstellt gerade deinen Reiseentwurf. Diese Seite zeigt den echten
+        Verarbeitungsstatus, sobald du sie aktualisierst.
+    </div>
+{% elseif session.status == 'failed' %}
+    <div class="flash flash-error">
+        Die Reiseplanung ist fehlgeschlagen. Du kannst die Planung
+        <a href="{{ path('app_plan_new') }}">hier</a> neu starten.
+    </div>
+{% endif %}
+
+{% if session.warnings|length > 0 %}
+    <div class="warnings">
+        <strong>Transparenz-Hinweise des Plausibilit&auml;tschecks:</strong>
+        <ul>
+            {% for warning in session.warnings %}
+                <li>{{ warning }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+{% if session.trip %}
+    <p class="muted">Entwurf &ndash; erst nach deiner Best&auml;tigung wird die Reise dauerhaft gespeichert.</p>
+
+    {% for day in session.trip.days %}
+        <div class="day">
+            <h3>Tag {{ day.dayIndex }}{% if day.date %} &ndash; {{ day.date|date('d.m.Y') }}{% endif %}</h3>
+            {% for activity in day.activities %}
+                <div class="activity">
+                    <strong>{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }}
+                        &ndash; {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</strong>
+                    {{ activity.title }}
+                    {% if activity.place %}
+                        &middot; <a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>
+                    {% endif %}
+                    {% if activity.estimatedCostMinor is not null %}
+                        &middot; {{ (activity.estimatedCostMinor / 100)|number_format(2) }} {{ session.trip.currency }}
+                        <span class="muted">(Sch&auml;tzung)</span>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p class="muted">Keine Aktivit&auml;ten geplant.</p>
+            {% endfor %}
+        </div>
+    {% endfor %}
+
+    <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
+        {% if app.user %}
+            <button class="btn" type="submit">Reise in meinem Konto speichern</button>
+        {% else %}
+            <p class="muted">Zum dauerhaften Speichern brauchst du ein Konto.</p>
+            <a class="btn" href="{{ path('app_register') }}">Registrieren</a>
+            <a class="btn" href="{{ path('app_login') }}">Anmelden</a>
+            <button class="btn btn-accent" type="submit">Trotzdem fortfahren</button>
+        {% endif %}
+    </form>
+{% endif %}
+{% endblock %}

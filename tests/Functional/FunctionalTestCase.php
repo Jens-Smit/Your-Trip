@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Entity\User;
+use App\Repository\UserRepository;
+use App\Tests\Support\TestDestinationFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+abstract class FunctionalTestCase extends WebTestCase
+{
+    protected KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->client = self::createClient();
+        $this->createSchema();
+    }
+
+    protected function entityManager(): EntityManagerInterface
+    {
+        $doctrine = self::getContainer()->get('doctrine');
+        \assert($doctrine instanceof ManagerRegistry);
+        $entityManager = $doctrine->getManager();
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        return $entityManager;
+    }
+
+    protected function seedDestination(): void
+    {
+        $entityManager = $this->entityManager();
+        $destination = TestDestinationFactory::destination();
+        $entityManager->persist($destination);
+
+        foreach (TestDestinationFactory::places($destination) as $place) {
+            $entityManager->persist($place);
+        }
+
+        $entityManager->flush();
+    }
+
+    protected function createUser(string $email, string $plainPassword = 'SuperSicheresPasswort123'): User
+    {
+        $user = new User($email);
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        \assert($hasher instanceof UserPasswordHasherInterface);
+
+        $user->setPassword($hasher->hashPassword($user, $plainPassword));
+
+        $repository = self::getContainer()->get(UserRepository::class);
+        \assert($repository instanceof UserRepository);
+        $repository->save($user);
+
+        return $user;
+    }
+
+    protected function loginUser(User $user): void
+    {
+        $this->client->loginUser($user);
+    }
+
+    private function createSchema(): void
+    {
+        $databaseFile = dirname(__DIR__, 2).'/var/test.db';
+        if (is_file($databaseFile)) {
+            unlink($databaseFile);
+        }
+        if (!is_dir(dirname($databaseFile))) {
+            @mkdir(dirname($databaseFile), 0777, true);
+        }
+
+        $entityManager = $this->entityManager();
+        $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
+        (new SchemaTool($entityManager))->createSchema($metadata);
+    }
+}
