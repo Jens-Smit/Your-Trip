@@ -39,6 +39,7 @@ und PHPUnit automatisch aus.
 
 ## Dokumente
 
+- [docs/knowledge-base/](docs/knowledge-base/README.md) – verifizierte Setups (PHP 8.4, Symfony 7.4, Symfony AI, PostgreSQL, Tailwind, E2E, CI, Quality Gate)
 - [ARCHITECTURE.md](ARCHITECTURE.md) – Module und Architektur-Entscheidungen
 - [DATABASE.md](DATABASE.md) – Datenmodell und Regeln
 - [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md) – Agenten, Prompts, Validierung
