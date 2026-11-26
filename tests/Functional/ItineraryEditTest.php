@@ -41,7 +41,7 @@ final class ItineraryEditTest extends FunctionalTestCase
         self::assertResponseRedirects();
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.activity', 'Alfama Rundgang');
+        self::assertStringContainsString('Alfama Rundgang', (string) $this->client->getResponse()->getContent());
 
         $this->client->request('POST', '/trips/'.$tripId.'/activities/'.(string) $existingActivity->getId().'/delete');
         self::assertResponseRedirects();

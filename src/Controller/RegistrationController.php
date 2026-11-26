@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\RegistrationData;
 use App\Entity\User;
 use App\Form\RegistrationFormType;
 use App\Repository\UserRepository;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -23,20 +25,20 @@ final class RegistrationController extends AbstractController
     #[Route('/register', name: 'app_register')]
     public function register(Request $request): Response
     {
-        $user = new User('');
-        $form = $this->createForm(RegistrationFormType::class, $user);
+        $form = $this->createForm(RegistrationFormType::class, new RegistrationData());
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $plainPassword = $form->get('plainPassword')->getData();
-            $user->setPassword(
-                $this->passwordHasher->hashPassword($user, is_string($plainPassword) ? $plainPassword : ''),
-            );
+            $data = $form->getData();
+            if ($data instanceof RegistrationData) {
+                $user = new User($data->email);
+                $user->setPassword($this->passwordHasher->hashPassword($user, $data->plainPassword));
 
-            $this->userRepository->save($user);
-            $this->addFlash('success', 'Konto erstellt. Bitte melde dich an.');
+                $this->userRepository->save($user);
+                $this->addFlash('success', 'Konto erstellt. Bitte melde dich an.');
 
-            return $this->redirectToRoute('app_login');
+                return $this->redirectToRoute('app_login');
+            }
         }
 
         return $this->render('security/register.html.twig', [

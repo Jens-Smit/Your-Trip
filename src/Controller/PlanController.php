@@ -34,7 +34,9 @@ final class PlanController extends AbstractController
     #[Route('/plan/new', name: 'app_plan_new')]
     public function new(Request $request): Response
     {
-        $form = $this->createForm(TripPlanningRequestType::class, new TripPlanningRequest());
+        $form = $this->createForm(TripPlanningRequestType::class, new TripPlanningRequest(), [
+            'destinations' => $this->destinationRepository->findPublished(),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

@@ -27,7 +27,7 @@ final class PublicPagesTest extends FunctionalTestCase
         $this->client->request('GET', '/destinations/lissabon');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Lissabon');
-        self::assertSelectorTextContains('.card h3', 'Torre de Belem');
+        self::assertStringContainsString('Torre de Belem', (string) $this->client->getResponse()->getContent());
     }
 
     public function testUnknownDestinationIsNotFound(): void

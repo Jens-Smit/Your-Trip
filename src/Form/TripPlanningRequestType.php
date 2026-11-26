@@ -6,27 +6,32 @@ namespace App\Form;
 
 use App\Dto\TripPlanningRequest;
 use App\Entity\Destination;
-use Doctrine\ORM\EntityRepository;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class TripPlanningRequestType extends AbstractType
 {
+    /**
+     * @param array<string, mixed> $options
+     */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var list<Destination> $destinations */
+        $destinations = $options['destinations'];
+        $destinationChoices = [];
+        foreach ($destinations as $destination) {
+            $destinationChoices[$destination->getName()] = $destination->getSlug();
+        }
+
         $builder
-            ->add('destinationSlug', EntityType::class, [
-                'class' => Destination::class,
-                'choice_label' => 'name',
-                'choice_value' => 'slug',
-                'query_builder' => static fn (EntityRepository $repository) => $repository->createQueryBuilder('d')->orderBy('d.name', 'ASC'),
+            ->add('destinationSlug', ChoiceType::class, [
+                'choices' => $destinationChoices,
                 'placeholder' => 'Bitte waehlen...',
                 'label' => 'Reiseziel',
             ])
@@ -77,7 +82,7 @@ final class TripPlanningRequestType extends AbstractType
                 ],
                 'label' => 'Fortbewegung',
             ])
-            ->add('submit', \Symfony\Component\Form\Extension\Core\Type\SubmitType::class, [
+            ->add('submit', SubmitType::class, [
                 'label' => 'Reise planen',
             ]);
     }
@@ -86,6 +91,8 @@ final class TripPlanningRequestType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => TripPlanningRequest::class,
+            'destinations' => [],
         ]);
+        $resolver->setAllowedTypes('destinations', 'array');
     }
 }
