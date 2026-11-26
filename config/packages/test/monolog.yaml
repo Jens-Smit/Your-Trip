@@ -1,3 +1,5 @@
 monolog:
-    handler:
-        type: null_handler
+    handlers:
+        null_handler:
+            type: null_handler
+            level: emergency
