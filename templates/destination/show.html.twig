@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ destination.name }} – YourTrip{% endblock %}
+
+{% block body %}
+<h1>{{ destination.name }}, {{ destination.country }}</h1>
+<p class="muted">{{ destination.tagline }}</p>
+
+<div class="card" style="margin-bottom: 1rem;">
+    <h3>&Uuml;berblick</h3>
+    <p>{{ destination.description }}</p>
+    <p class="muted">Beste Reisezeit: {{ destination.bestSeason }} &middot; Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage</p>
+</div>
+
+<h2>Orte und Aktivit&auml;ten</h2>
+<div class="card-grid">
+    {% for place in places %}
+        <div class="card">
+            <h3>{{ place.name }}</h3>
+            <p class="muted">{{ place.category }}</p>
+            <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details ansehen</a>
+        </div>
+    {% else %}
+        <p>F&uuml;r diese Destination liegen noch keine Orte vor.</p>
+    {% endfor %}
+</div>
+
+<p style="margin-top: 2rem;">
+    <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Individuelle Reise nach {{ destination.name }} planen</a>
+</p>
+{% endblock %}

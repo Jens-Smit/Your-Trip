@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ place.name }} – YourTrip{% endblock %}
+
+{% block body %}
+<h1>{{ place.name }}</h1>
+<p class="muted">{{ place.category }} &middot; {{ place.destination.name }}, {{ place.destination.country }}</p>
+
+<div class="card">
+    <p>{{ place.description }}</p>
+    <p class="muted">
+        Geokoordinaten: {{ place.latitude|round(4) }}, {{ place.longitude|round(4) }}
+        {% if place.visitDurationMinutes %} &middot; Empfohlene Dauer: ca. {{ place.visitDurationMinutes }} Minuten{% endif %}
+        {% if place.priceLevel %} &middot; Preisniveau: {{ place.priceLevel }}{% endif %}
+    </p>
+    <p class="muted">Hinweis: Angaben ohne separate Pr&uuml;fung sind Sch&auml;tzungen und keine gesicherten Fakten.</p>
+</div>
+
+<p>
+    <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Reise mit diesem Ort planen</a>
+</p>
+{% endblock %}

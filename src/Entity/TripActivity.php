@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: TripActivityRepository::class)]
+final class TripActivity
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(inversedBy: 'activities')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private TripDay $day;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Place $place = null;
+
+    #[ORM\Column(length: 150)]
+    private string $title;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $description = null;
+
+    #[ORM\Column]
+    private int $startMinutes;
+
+    #[ORM\Column]
+    private int $durationMinutes;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $estimatedCostMinor = null;
+
+    public function __construct(TripDay $day, string $title, int $startMinutes, int $durationMinutes)
+    {
+        $this->day = $day;
+        $this->title = $title;
+        $this->startMinutes = $startMinutes;
+        $this->durationMinutes = $durationMinutes;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getDay(): TripDay
+    {
+        return $this->day;
+    }
+
+    public function getPlace(): ?Place
+    {
+        return $this->place;
+    }
+
+    public function setPlace(?Place $place): void
+    {
+        $this->place = $place;
+    }
+
+    public function getTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function setTitle(string $title): void
+    {
+        $this->title = $title;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function getStartMinutes(): int
+    {
+        return $this->startMinutes;
+    }
+
+    public function getDurationMinutes(): int
+    {
+        return $this->durationMinutes;
+    }
+
+    public function getEndMinutes(): int
+    {
+        return $this->startMinutes + $this->durationMinutes;
+    }
+
+    public function getEstimatedCostMinor(): ?int
+    {
+        return $this->estimatedCostMinor;
+    }
+
+    public function setEstimatedCostMinor(?int $cost): void
+    {
+        $this->estimatedCostMinor = $cost;
+    }
+}

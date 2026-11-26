@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: PlaceRepository::class)]
+#[ORM\UniqueConstraint(name: 'place_slug_idx', columns: ['slug'])]
+final class Place
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 120)]
+    private string $slug;
+
+    #[ORM\Column(length: 150)]
+    private string $name;
+
+    #[ORM\Column(length: 50)]
+    private string $category;
+
+    #[ORM\Column(type: Types::TEXT)]
+    private string $description;
+
+    #[ORM\Column]
+    private float $latitude;
+
+    #[ORM\Column]
+    private float $longitude;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $visitDurationMinutes = null;
+
+    #[ORM\Column(length: 30, nullable: true)]
+    private ?string $priceLevel = null;
+
+    #[ORM\Column]
+    private bool $published = true;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    private Destination $destination;
+
+    public function __construct(Destination $destination, string $slug, string $name, string $category, string $description, float $latitude, float $longitude)
+    {
+        $this->destination = $destination;
+        $this->slug = $slug;
+        $this->name = $name;
+        $this->category = $category;
+        $this->description = $description;
+        $this->latitude = $latitude;
+        $this->longitude = $longitude;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getSlug(): string
+    {
+        return $this->slug;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function getCategory(): string
+    {
+        return $this->category;
+    }
+
+    public function getDescription(): string
+    {
+        return $this->description;
+    }
+
+    public function getLatitude(): float
+    {
+        return $this->latitude;
+    }
+
+    public function getLongitude(): float
+    {
+        return $this->longitude;
+    }
+
+    public function getVisitDurationMinutes(): ?int
+    {
+        return $this->visitDurationMinutes;
+    }
+
+    public function setVisitDurationMinutes(?int $minutes): void
+    {
+        $this->visitDurationMinutes = $minutes;
+    }
+
+    public function getPriceLevel(): ?string
+    {
+        return $this->priceLevel;
+    }
+
+    public function setPriceLevel(?string $priceLevel): void
+    {
+        $this->priceLevel = $priceLevel;
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->published;
+    }
+
+    public function getDestination(): Destination
+    {
+        return $this->destination;
+    }
+}

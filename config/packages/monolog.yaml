@@ -1,0 +1,8 @@
+monolog:
+    channels:
+        - deprecation
+    handler:
+        type: stream
+        path: '%kernel.logs_dir%/%kernel.environment%.log'
+        level: debug
+        channels: ['!event']

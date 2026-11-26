@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}YourTrip – Your journey. Your way.{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="{{ path('app_home') }}">YourTrip</a>
+    <nav>
+        <a href="{{ path('app_destination_index') }}">Reiseziele</a>
+        <a href="{{ path('app_plan_new') }}">Reise planen</a>
+        {% if app.user %}
+            <a href="{{ path('app_trip_index') }}">Meine Reisen</a>
+            <a href="{{ path('app_logout') }}">Abmelden</a>
+        {% else %}
+            <a href="{{ path('app_login') }}">Anmelden</a>
+            <a href="{{ path('app_register') }}">Registrieren</a>
+        {% endif %}
+    </nav>
+</header>
+
+<main>
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="flash flash-{{ label }}">
+                {% if label == 'warning' %}<ul><li>{{ message }}</li></ul>{% else %}{{ message }}{% endif %}
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    {% block body %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <span>&copy; {{ 'now'|date('Y') }} YourTrip</span>
+    <span>
+        <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>
+    </span>
+    <span class="affiliate-note">YourTrip empfiehlt Angebote externer Partner und erhält ggf. eine Provision (Affiliate).</span>
+</footer>
+</body>
+</html>

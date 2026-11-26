@@ -1,0 +1,6 @@
+services:
+    App\AI\TripPlannerAgentInterface:
+        class: App\Tests\Support\FailingTripPlannerAgent
+
+    App\AI\CompanionAgentInterface:
+        class: App\Tests\Support\FakeCompanionAgent

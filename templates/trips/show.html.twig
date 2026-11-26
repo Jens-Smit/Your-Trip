@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ trip.title }} – YourTrip{% endblock %}
+
+{% block body %}
+<h1>{{ trip.title }}</h1>
+<p class="muted">
+    {{ trip.adults }} Erwachsene{% if trip.children > 0 %}, {{ trip.children }} Kinder{% endif %}
+    {% if trip.startDate %} &middot; {{ trip.startDate|date('d.m.Y') }}{% if trip.endDate %} &ndash; {{ trip.endDate|date('d.m.Y') }}{% endif %}{% endif %}
+</p>
+
+{% if trip.budgetTotalMinor %}
+    <div class="card" style="margin-bottom: 1rem;">
+        <h3>Budget</h3>
+        <p>
+            Geplant: {{ (trip.plannedCostMinor / 100)|number_format(2) }} {{ trip.currency }} (Sch&auml;tzungen)
+            &middot; Budget: {{ (trip.budgetTotalMinor / 100)|number_format(2) }} {{ trip.currency }}
+        </p>
+        {% if trip.plannedCostMinor > trip.budgetTotalMinor %}
+            <div class="flash flash-error">Das geplante Budget &uuml;berschreitet dein Gesamtbudget.</div>
+        {% endif %}
+    </div>
+{% endif %}
+
+<p>
+    <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung &ouml;ffnen</a>
+</p>
+
+<div class="card" style="margin-top: 1.5rem;">
+    <h3>Travel Companion</h3>
+    <p class="muted">Stelle Fragen zu deiner Reise, z. B. &bdquo;Was k&ouml;nnen wir heute bei Regen machen?&ldquo;</p>
+    <form action="{{ path('app_trip_companion', { id: trip.id }) }}" method="post">
+        <div class="field">
+            <label for="question">Frage</label>
+            <input type="text" id="question" name="question" required>
+        </div>
+        <button class="btn" type="submit">Fragen</button>
+    </form>
+    <p class="muted">Antworten des Assistenten &auml;ndern deinen gespeicherten Plan nicht.</p>
+</div>
+{% endblock %}
