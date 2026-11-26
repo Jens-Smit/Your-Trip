@@ -71,6 +71,14 @@ abstract class FunctionalTestCase extends WebTestCase
 
     private function createSchema(): void
     {
+        $databaseFile = dirname(__DIR__, 2).'/var/test.db';
+        if (is_file($databaseFile)) {
+            unlink($databaseFile);
+        }
+        if (!is_dir(dirname($databaseFile))) {
+            @mkdir(dirname($databaseFile), 0777, true);
+        }
+
         $entityManager = $this->entityManager();
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
         (new SchemaTool($entityManager))->createSchema($metadata);
