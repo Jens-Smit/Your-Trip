@@ -23,6 +23,8 @@ final class HealthEndpointTest extends FunctionalTestCase
         $payload = json_decode((string) $this->client->getResponse()->getContent(), true);
         self::assertIsArray($payload);
         self::assertSame('ok', $payload['status'] ?? null);
-        self::assertTrue($payload['checks']['database'] ?? false);
+        $checks = $payload['checks'] ?? [];
+        self::assertIsArray($checks);
+        self::assertTrue($checks['database'] ?? false);
     }
 }

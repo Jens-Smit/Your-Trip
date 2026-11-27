@@ -113,11 +113,13 @@ final class GenerateTripHandler
             : null;
         $request->adults = is_int($payload['adults'] ?? null) ? $payload['adults'] : 2;
         $request->children = is_int($payload['children'] ?? null) ? $payload['children'] : 0;
-        $request->interests = is_array($payload['interests'] ?? null) ? $payload['interests'] : [];
+        $request->interests = isset($payload['interests']) && is_array($payload['interests'])
+            ? array_values(array_filter($payload['interests'], is_string(...)))
+            : [];
         $request->notes = is_string($payload['notes'] ?? null) ? $payload['notes'] : null;
         $request->budgetTotalMinor = is_int($payload['budgetTotalMinor'] ?? null) ? $payload['budgetTotalMinor'] : null;
-        $request->currency = is_string($payload['currency'] ?? null) && $payload['currency'] !== '' ? $payload['currency'] : 'EUR';
-        $request->mobility = is_string($payload['mobility'] ?? null) && $payload['mobility'] !== '' ? $payload['mobility'] : 'walking';
+        $request->currency = is_string($payload['currency'] ?? null) ? $payload['currency'] : 'EUR';
+        $request->mobility = is_string($payload['mobility'] ?? null) ? $payload['mobility'] : TripPlanningRequest::MOBILITY_PUBLIC;
 
         return $request;
     }
