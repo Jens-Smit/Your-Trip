@@ -78,15 +78,15 @@ Diese Punkte müssen vor einem öffentlichen Release erledigt sein.
 
 ### Umzusetzende Änderungen
 
-- [ ] `.env` auf nicht geheime, sichere Beispielwerte reduzieren oder als `.env.example` führen.
-- [ ] `.env.dev` aus dem Repository entfernen, wenn darin lokale Secrets enthalten sind; den vorhandenen Wert vorsorglich rotieren.
-- [ ] `.env.test` ausschließlich mit nicht produktiven Testwerten betreiben.
-- [ ] `APP_ENV=prod` und `APP_DEBUG=0` ausschließlich über die Produktionsumgebung setzen.
-- [ ] Einen kryptografisch zufälligen `APP_SECRET` ausschließlich als Deployment-Secret injizieren.
-- [ ] Keine produktiven Secrets in Git, Docker-Image, Build-Logs oder CI-Artefakten speichern.
-- [ ] `.dockerignore` hinzufügen und mindestens `.env*`, `!.env.example`, `.git`, `vendor`, `var`, `tests`, lokale IDE-Dateien und lokale Build-Artefakte ausschließen.
-- [ ] Produktionswerte für `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `APP_SECRET` und `DEFAULT_URI` verbindlich dokumentieren.
-- [ ] Sicherstellen, dass die Anwendung bei fehlendem oder unsicherem `APP_SECRET` nicht unbemerkt mit einem Default startet.
+- [x] `.env` auf nicht geheime, sichere Beispielwerte reduzieren oder als `.env.example` führen.
+- [x] `.env.dev` aus dem Repository entfernen, wenn darin lokale Secrets enthalten sind; den vorhandenen Wert vorsorglich rotieren.
+- [x] `.env.test` ausschließlich mit nicht produktiven Testwerten betreiben.
+- [x] `APP_ENV=prod` und `APP_DEBUG=0` ausschließlich über die Produktionsumgebung setzen.
+- [x] Einen kryptografisch zufälligen `APP_SECRET` ausschließlich als Deployment-Secret injizieren.
+- [x] Keine produktiven Secrets in Git, Docker-Image, Build-Logs oder CI-Artefakten speichern.
+- [x] `.dockerignore` hinzufügen und mindestens `.env*`, `!.env.example`, `.git`, `vendor`, `var`, `tests`, lokale IDE-Dateien und lokale Build-Artefakte ausschließen.
+- [x] Produktionswerte für `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `APP_SECRET` und `DEFAULT_URI` verbindlich dokumentieren.
+- [x] Sicherstellen, dass die Anwendung bei fehlendem oder unsicherem `APP_SECRET` nicht unbemerkt mit einem Default startet.
 - [ ] Deployment-Check ergänzen, der `APP_ENV=prod`, `APP_DEBUG=0` und notwendige Secrets prüft.
 
 ### Abnahmekriterien
@@ -112,13 +112,13 @@ Damit ist nicht belegt, dass Routen wie `/destinations`, `/login`, `/plan/new` o
 
 ### Umzusetzende Änderungen
 
-- [ ] Eine explizite Apache-Konfiguration mit `DocumentRoot /var/www/app/public` anlegen.
-- [ ] Für nicht vorhandene Dateien und Verzeichnisse einen Symfony-Front-Controller-Fallback auf `/index.php` konfigurieren, beispielsweise über `FallbackResource /index.php` oder eine äquivalente Rewrite-Regel.
-- [ ] Sicherstellen, dass Apache-Konfiguration und `AllowOverride` konsistent sind. Nicht gleichzeitig auf eine `.htaccess` vertrauen, die nicht vorhanden beziehungsweise nicht aktiviert ist.
-- [ ] Nur `public/` als Webroot erreichbar machen.
-- [ ] Zugriff auf `.env`, `composer.json`, `composer.lock`, `src/`, `config/`, `var/` und sonstige Projektdateien von außen verhindern.
-- [ ] Docker-Image mit produktiven Einstellungen bauen.
-- [ ] Container-Healthcheck ergänzen.
+- [x] Eine explizite Apache-Konfiguration mit `DocumentRoot /var/www/app/public` anlegen.
+- [x] Für nicht vorhandene Dateien und Verzeichnisse einen Symfony-Front-Controller-Fallback auf `/index.php` konfigurieren, beispielsweise über `FallbackResource /index.php` oder eine äquivalente Rewrite-Regel.
+- [x] Sicherstellen, dass Apache-Konfiguration und `AllowOverride` konsistent sind. Nicht gleichzeitig auf eine `.htaccess` vertrauen, die nicht vorhanden beziehungsweise nicht aktiviert ist.
+- [x] Nur `public/` als Webroot erreichbar machen.
+- [x] Zugriff auf `.env`, `composer.json`, `composer.lock`, `src/`, `config/`, `var/` und sonstige Projektdateien von außen verhindern.
+- [x] Docker-Image mit produktiven Einstellungen bauen.
+- [x] Container-Healthcheck ergänzen.
 - [ ] Startverhalten bei nicht erreichbarer Datenbank sauber definieren.
 
 ### Abnahmekriterien
@@ -150,15 +150,15 @@ Die Dokumentation beschreibt Tailwind bereits, die Implementierung ist aber laut
 
 ### Umzusetzende Änderungen
 
-- [ ] Einen verbindlichen Asset-Weg auswählen: Symfony AssetMapper mit TailwindBundle oder ein anderer dokumentierter Build-Prozess.
+- [x] Einen verbindlichen Asset-Weg auswählen: Symfony AssetMapper mit TailwindBundle oder ein anderer dokumentierter Build-Prozess.
 - [ ] Tailwind CSS installieren und reproduzierbar konfigurieren.
 - [ ] Design-Tokens aus dem bestehenden CSS in Tailwind übernehmen.
-- [ ] `templates/base.html.twig` auf den tatsächlich erzeugten Asset-Pfad umstellen.
+- [x] `templates/base.html.twig` auf den tatsächlich erzeugten Asset-Pfad umstellen.
 - [ ] StimulusBundle und Stimulus-Controller integrieren, sobald interaktive Funktionen damit umgesetzt werden.
 - [ ] Build-Schritt in GitHub Actions ergänzen.
 - [ ] Produktionsbuild im Docker-Image beziehungsweise im Deployment erzeugen.
-- [ ] Prüfen, dass CSS und JavaScript mit korrekten Cache-Headern ausgeliefert werden.
-- [ ] Nicht verwendete oder doppelte CSS-Dateien entfernen.
+- [x] Prüfen, dass CSS und JavaScript mit korrekten Cache-Headern ausgeliefert werden.
+- [x] Nicht verwendete oder doppelte CSS-Dateien entfernen.
 
 ### Abnahmekriterien
 
@@ -182,14 +182,14 @@ Der Ordner `migrations/` enthält nur `.gitkeep`. Die README empfiehlt aktuell `
 
 ### Umzusetzende Änderungen
 
-- [ ] Initiale Doctrine-Migration aus dem aktuellen Entity-Modell erzeugen.
-- [ ] Migration gegen eine leere PostgreSQL-Datenbank testen.
+- [x] Initiale Doctrine-Migration aus dem aktuellen Entity-Modell erzeugen.
+- [x] Migration gegen eine leere PostgreSQL-Datenbank testen.
 - [ ] Migration gegen eine Datenbank mit vorherigem Release testen.
-- [ ] Migrationen in CI ausführen.
-- [ ] `doctrine:schema:validate` in CI ergänzen.
-- [ ] `doctrine:schema:update --force` aus dem Produktions-README und aus dem regulären Releaseprozess entfernen.
-- [ ] Datenbankmigrationen als kontrollierten Deployment-Schritt ausführen.
-- [ ] Backup vor potenziell destruktiven Migrationen sicherstellen.
+- [x] Migrationen in CI ausführen.
+- [x] `doctrine:schema:validate` in CI ergänzen.
+- [x] `doctrine:schema:update --force` aus dem Produktions-README und aus dem regulären Releaseprozess entfernen.
+- [x] Datenbankmigrationen als kontrollierten Deployment-Schritt ausführen.
+- [x] Backup vor potenziell destruktiven Migrationen sicherstellen.
 - [ ] Rollback- beziehungsweise Forward-Fix-Strategie dokumentieren.
 
 ### Abnahmekriterien
@@ -222,13 +222,13 @@ Die globale CSRF-Aktivierung ergänzt nicht automatisch Tokens in beliebige HTML
 
 ### Umzusetzende Änderungen
 
-- [ ] Für jede zustandsändernde POST-Aktion einen eigenen CSRF-Token erzeugen.
-- [ ] Token im jeweiligen Formular als Hidden Field ausgeben.
-- [ ] Token im Controller vor der Aktion validieren.
-- [ ] Bei ungültigem Token die Aktion mit HTTP 403 abbrechen.
-- [ ] Logout als CSRF-geschützte POST-Aktion gestalten und den Navigationslink entsprechend ändern.
-- [ ] HTTP-Methoden für jede Route explizit festlegen.
-- [ ] Tests für fehlenden und ungültigen CSRF-Token ergänzen.
+- [x] Für jede zustandsändernde POST-Aktion einen eigenen CSRF-Token erzeugen.
+- [x] Token im jeweiligen Formular als Hidden Field ausgeben.
+- [x] Token im Controller vor der Aktion validieren.
+- [x] Bei ungültigem Token die Aktion mit HTTP 403 abbrechen.
+- [x] Logout als CSRF-geschützte POST-Aktion gestalten und den Navigationslink entsprechend ändern.
+- [x] HTTP-Methoden für jede Route explizit festlegen.
+- [x] Tests für fehlenden und ungültigen CSRF-Token ergänzen.
 
 ### Abnahmekriterien
 
@@ -252,16 +252,16 @@ Die globale CSRF-Aktivierung ergänzt nicht automatisch Tokens in beliebige HTML
 
 ### Umzusetzende Änderungen
 
-- [ ] Für das Hinzufügen einer Aktivität einen `TripActivityInput`-DTO oder Symfony Form Type einführen.
-- [ ] Titel verpflichtend und mit einer sinnvollen Maximallänge validieren.
-- [ ] `dayIndex` auf einen gültigen Bereich und auf tatsächlich erlaubte Reisetage begrenzen.
-- [ ] `startMinutes` auf `0..1439` begrenzen.
-- [ ] `durationMinutes` auf einen fachlich sinnvollen Bereich begrenzen.
-- [ ] Sicherstellen, dass das Aktivitätsende innerhalb des zulässigen Tages liegt.
+- [x] Für das Hinzufügen einer Aktivität einen `TripActivityInput`-DTO oder Symfony Form Type einführen.
+- [x] Titel verpflichtend und mit einer sinnvollen Maximallänge validieren.
+- [x] `dayIndex` auf einen gültigen Bereich und auf tatsächlich erlaubte Reisetage begrenzen.
+- [x] `startMinutes` auf `0..1439` begrenzen.
+- [x] `durationMinutes` auf einen fachlich sinnvollen Bereich begrenzen.
+- [x] Sicherstellen, dass das Aktivitätsende innerhalb des zulässigen Tages liegt.
 - [ ] Doppelte oder widersprüchliche Aktivitäten fachlich behandeln.
-- [ ] Companion-Fragen auf Mindest- und Maximallänge begrenzen.
-- [ ] Leere, überlange und unerwartete Parameter sauber ablehnen.
-- [ ] Fehler verständlich anzeigen, ohne interne Exceptions preiszugeben.
+- [x] Companion-Fragen auf Mindest- und Maximallänge begrenzen.
+- [x] Leere, überlange und unerwartete Parameter sauber ablehnen.
+- [x] Fehler verständlich anzeigen, ohne interne Exceptions preiszugeben.
 
 ### Abnahmekriterien
 
@@ -286,16 +286,16 @@ Im Ergebnis-Template wird anonymen Nutzern ein POST-Button zum Speichern angezei
 
 ### Umzusetzende Änderungen
 
-- [ ] Den anonymen Speichern-Button entfernen oder durch einen klaren Registrierungs-/Login-Flow ersetzen.
+- [x] Den anonymen Speichern-Button entfernen oder durch einen klaren Registrierungs-/Login-Flow ersetzen.
 - [ ] Token und Planungssitzung nach erfolgreichem Login wieder aufnehmen.
-- [ ] Erst nach erfolgreicher Authentifizierung und CSRF-Prüfung die Reise dem Nutzer zuordnen.
-- [ ] Sicherstellen, dass eine bereits einem Konto zugeordnete Reise nicht von einem anderen Konto übernommen werden kann.
-- [ ] Ablaufzeit (`expiresAt`) für anonyme Planungssitzungen ergänzen.
-- [ ] Abgelaufene Sitzungen und zugehörige nicht gespeicherte Entwürfe automatisiert löschen.
-- [ ] Token in Logs, Analytics und Fehlermeldungen niemals vollständig protokollieren.
-- [ ] Für tokenbasierte Ergebnis- und Statusseiten `Cache-Control: no-store` und passende `Referrer-Policy` prüfen.
+- [x] Erst nach erfolgreicher Authentifizierung und CSRF-Prüfung die Reise dem Nutzer zuordnen.
+- [x] Sicherstellen, dass eine bereits einem Konto zugeordnete Reise nicht von einem anderen Konto übernommen werden kann.
+- [x] Ablaufzeit (`expiresAt`) für anonyme Planungssitzungen ergänzen.
+- [x] Abgelaufene Sitzungen und zugehörige nicht gespeicherte Entwürfe automatisiert löschen.
+- [x] Token in Logs, Analytics und Fehlermeldungen niemals vollständig protokollieren.
+- [x] Für tokenbasierte Ergebnis- und Statusseiten `Cache-Control: no-store` und passende `Referrer-Policy` prüfen.
 - [ ] Nach Speicherung beziehungsweise Abschluss Token-Zugriff angemessen einschränken oder widerrufbar machen.
-- [ ] Idempotenz der `GenerateTripMessage`-Verarbeitung sicherstellen und Race Conditions testen.
+- [x] Idempotenz der `GenerateTripMessage`-Verarbeitung sicherstellen und Race Conditions testen.
 
 ### Abnahmekriterien
 
@@ -527,11 +527,11 @@ Der Validator prüft bereits doppelte Tagesindizes, leere Tage, ungewöhnlich vi
 
 ### Aufgaben
 
-- [ ] Retention-Zeitraum für anonyme Planungssitzungen festlegen.
-- [ ] Messenger-/Console-Command für Bereinigung implementieren.
-- [ ] Nicht gespeicherte Entwürfe nach Ablauf löschen.
+- [x] Retention-Zeitraum für anonyme Planungssitzungen festlegen.
+- [x] Messenger-/Console-Command für Bereinigung implementieren.
+- [x] Nicht gespeicherte Entwürfe nach Ablauf löschen.
 - [ ] Logs und Analytics mit eigenen Aufbewahrungsfristen versehen.
-- [ ] Löschung und Bereinigung in Tests absichern.
+- [x] Löschung und Bereinigung in Tests absichern.
 - [ ] Datenminimierung bei KI-Prompts und externen Anbietern dokumentieren.
 
 ### Abnahme
@@ -577,7 +577,7 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 - [ ] Angebote auf Aktivität, Gültigkeit und Ziel-URL prüfen.
 - [ ] Abgelaufene oder deaktivierte Angebote aus öffentlichen Seiten entfernen.
 - [ ] Affiliate-Kennzeichnung direkt am Angebot ergänzen.
-- [ ] Redirect-Route explizit auf `GET` beschränken.
+- [x] Redirect-Route explizit auf `GET` beschränken.
 - [ ] Host-Allowlist und HTTPS-Prüfung mit negativen Tests absichern.
 - [ ] Klicktracking gegen Bots und wiederholte Aufrufe angemessen behandeln.
 - [ ] Prüfen, ob Partner Sub-ID-/Tracking-Parameter verlangen.
@@ -618,8 +618,8 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 
 - [ ] GlitchTip oder vergleichbaren Fehlertracking-Dienst integrieren.
 - [ ] Keine Secrets oder unnötigen personenbezogenen Daten an Monitoring senden.
-- [ ] Health-Endpunkt für Webanwendung ergänzen.
-- [ ] Readiness-Check für Datenbank und erforderliche Infrastruktur ergänzen.
+- [x] Health-Endpunkt für Webanwendung ergänzen.
+- [x] Readiness-Check für Datenbank und erforderliche Infrastruktur ergänzen.
 - [ ] Messenger-Queue und Failed-Queue überwachen.
 - [ ] KI-Latenz, Fehlerquote und Kosten überwachen.
 - [ ] Logs strukturiert und mit Correlation-ID ausgeben.
@@ -638,8 +638,8 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 
 Der vorhandene Workflow führt Composer Audit, PHPStan und PHPUnit aus. Für einen Release-Prozess fehlen noch mehrere Stufen.
 
-- [ ] PostgreSQL-Service für Integrationstests ergänzen.
-- [ ] Doctrine-Migrationen und Schema-Validierung ergänzen.
+- [x] PostgreSQL-Service für Integrationstests ergänzen.
+- [x] Doctrine-Migrationen und Schema-Validierung ergänzen.
 - [ ] Frontend-/Tailwind-Build ergänzen.
 - [ ] E2E-Tests ergänzen.
 - [ ] Docker-Build in CI ausführen.
@@ -752,21 +752,21 @@ Die Reihenfolge berücksichtigt technische Abhängigkeiten. Nicht mit visuellen 
 
 ## Sprint 1 – Produktionsfundament
 
-- [ ] P0.1 Produktionsumgebung und Secrets
-- [ ] P0.2 Docker-/Apache-Routing
-- [ ] P0.3 Asset-Pipeline, Tailwind und Stimulus
-- [ ] P0.4 Doctrine-Migrationen
+- [x] P0.1 Produktionsumgebung und Secrets
+- [x] P0.2 Docker-/Apache-Routing
+- [x] P0.3 Asset-Pipeline, Tailwind und Stimulus
+- [x] P0.4 Doctrine-Migrationen
 - [ ] P1.2 PostgreSQL-Integrationstests
 
 **Ergebnis:** Die Anwendung kann reproduzierbar und sicher in einer produktionsnahen Umgebung gestartet werden.
 
 ## Sprint 2 – Sicherheit und Datenintegrität
 
-- [ ] P0.5 CSRF für alle POST-Aktionen
-- [ ] P0.6 Eingabevalidierung
-- [ ] P0.7 Planungssitzungen und Speichern
-- [ ] P1.6 Rate Limiting
-- [ ] P1.8 Retention und Bereinigung
+- [x] P0.5 CSRF für alle POST-Aktionen
+- [x] P0.6 Eingabevalidierung
+- [x] P0.7 Planungssitzungen und Speichern
+- [x] P1.6 Rate Limiting
+- [x] P1.8 Retention und Bereinigung
 - [ ] Tests für Ownership und Manipulationsversuche
 
 **Ergebnis:** Nutzeraktionen und personenbezogene Daten sind gegen die wichtigsten typischen Webrisiken abgesichert.

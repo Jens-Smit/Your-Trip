@@ -69,6 +69,15 @@ abstract class FunctionalTestCase extends WebTestCase
         $this->client->loginUser($user);
     }
 
+    protected function csrfTokenFromForm(string $method, string $uri, string $selector = 'form input[name="_token"]'): string
+    {
+        $crawler = $this->client->request($method, $uri);
+        $value = $crawler->filter($selector)->first()->attr('value');
+        \assert(is_string($value));
+
+        return $value;
+    }
+
     private function createSchema(): void
     {
         $databaseFile = dirname(__DIR__, 2).'/var/test.db';

@@ -12,6 +12,7 @@ use App\Message\GenerateTripMessage;
 use App\Repository\DestinationRepository;
 use App\Repository\TripPlanningSessionRepository;
 use App\Repository\TripRepository;
+use App\Security\RateLimiter;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,17 +24,30 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class PlanController extends AbstractController
 {
+    private const int RATE_LIMIT = 20;
+    private const int RATE_WINDOW_SECONDS = 3600;
+
     public function __construct(
         private readonly DestinationRepository $destinationRepository,
         private readonly TripPlanningSessionRepository $sessionRepository,
         private readonly TripRepository $tripRepository,
         private readonly MessageBusInterface $messageBus,
+        private readonly RateLimiter $rateLimiter,
     ) {
     }
 
-    #[Route('/plan/new', name: 'app_plan_new')]
+    #[Route('/plan/new', name: 'app_plan_new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
+        if ($request->isMethod('POST')) {
+            $bucket = 'plan_new.' . ($request->getClientIp() ?? 'unknown');
+            if (!$this->rateLimiter->allow($bucket, self::RATE_LIMIT, self::RATE_WINDOW_SECONDS)) {
+                $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es spaeter erneut.');
+
+                return $this->redirectToRoute('app_plan_new');
+            }
+        }
+
         $form = $this->createForm(TripPlanningRequestType::class, new TripPlanningRequest(), [
             'destinations' => $this->destinationRepository->findPublished(),
         ]);
@@ -67,35 +81,51 @@ final class PlanController extends AbstractController
         ]);
     }
 
-    #[Route('/plan/{token}', name: 'app_plan_result', requirements: ['token' => '[a-f0-9]{64}'])]
+    #[Route('/plan/{token}', name: 'app_plan_result', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
     public function result(string $token): Response
     {
         $session = $this->findSession($token);
 
-        return $this->render('plan/result.html.twig', [
+        $response = $this->render('plan/result.html.twig', [
             'session' => $session,
         ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $response;
     }
 
-    #[Route('/plan/{token}/status', name: 'app_plan_status', requirements: ['token' => '[a-f0-9]{64}'])]
+    #[Route('/plan/{token}/status', name: 'app_plan_status', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
     public function status(string $token): JsonResponse
     {
         $session = $this->findSession($token);
 
-        return new JsonResponse([
+        $response = new JsonResponse([
             'status' => $session->getStatus(),
             'warnings' => $session->getWarnings(),
         ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $response;
     }
 
     #[Route('/plan/{token}/save', name: 'app_plan_save', requirements: ['token' => '[a-f0-9]{64}'], methods: ['POST'])]
-    public function save(string $token, #[CurrentUser] ?User $user): RedirectResponse
+    public function save(string $token, Request $request, #[CurrentUser] ?User $user): RedirectResponse
     {
         $session = $this->findSession($token);
+        $this->assertCsrfTokenValid('plan_save', (string) $request->request->get('_token', ''));
+
         $trip = $session->getTrip();
 
         if ($trip === null) {
             $this->addFlash('error', 'Diese Planung hat noch keinen Reiseentwurf.');
+
+            return $this->redirectToRoute('app_plan_result', ['token' => $token]);
+        }
+
+        if ($trip->getUser() !== null && $trip->getUser()->getId() !== $user?->getId()) {
+            $this->addFlash('error', 'Diese Reise wurde bereits einem anderen Konto zugeordnet.');
 
             return $this->redirectToRoute('app_plan_result', ['token' => $token]);
         }
@@ -115,6 +145,10 @@ final class PlanController extends AbstractController
     {
         $session = $this->sessionRepository->findOneByToken($token);
         if ($session === null) {
+            throw new NotFoundHttpException('Planungssitzung nicht gefunden.');
+        }
+
+        if ($session->isExpired(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))) {
             throw new NotFoundHttpException('Planungssitzung nicht gefunden.');
         }
 

@@ -18,7 +18,7 @@ final class DestinationController extends AbstractController
     ) {
     }
 
-    #[Route('/destinations', name: 'app_destination_index')]
+    #[Route('/destinations', name: 'app_destination_index', methods: ['GET'])]
     public function index(): Response
     {
         return $this->render('destination/index.html.twig', [
@@ -26,7 +26,7 @@ final class DestinationController extends AbstractController
         ]);
     }
 
-    #[Route('/destinations/{slug}', name: 'app_destination_show', requirements: ['slug' => '[a-z0-9-]+'])]
+    #[Route('/destinations/{slug}', name: 'app_destination_show', requirements: ['slug' => '[a-z0-9-]+'], methods: ['GET'])]
     public function show(string $slug): Response
     {
         $destination = $this->destinationRepository->findOneBySlug($slug);

@@ -113,3 +113,15 @@ form .field { margin-bottom: 0.9rem; }
 .affiliate-note { font-size: 0.85rem; color: #5d6a72; }
 table.simple { border-collapse: collapse; width: 100%; }
 table.simple th, table.simple td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #e2e2de; }
+
+header.site-header form.inline-form { display: inline-flex; margin-left: 1.25rem; }
+header.site-header form.inline-form .btn-link {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  width: auto;
+}
+header.site-header form.inline-form .btn-link:hover { text-decoration: underline; }

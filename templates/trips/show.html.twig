@@ -30,6 +30,7 @@
     <h3>Travel Companion</h3>
     <p class="muted">Stelle Fragen zu deiner Reise, z. B. &bdquo;Was k&ouml;nnen wir heute bei Regen machen?&ldquo;</p>
     <form action="{{ path('app_trip_companion', { id: trip.id }) }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('trip_companion') }}">
         <div class="field">
             <label for="question">Frage</label>
             <input type="text" id="question" name="question" required>

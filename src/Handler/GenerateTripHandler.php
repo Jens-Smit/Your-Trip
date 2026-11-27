@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Handler;
 
 use App\Dto\TripPlanningRequest;
+use App\Entity\TripPlanningSession;
 use App\Message\GenerateTripMessage;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripPlanningSessionRepository;
 use App\Service\Planning\TripPlanningService;
 use App\Service\Trip\TripDraftPersister;
+use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,51 +34,71 @@ final class GenerateTripHandler
 
     public function __invoke(GenerateTripMessage $message): void
     {
-        $session = $this->sessionRepository->findOneByToken($message->sessionToken);
-        if ($session === null) {
-            $this->logger->warning('GenerateTripMessage for unknown session.', ['token' => $message->sessionToken]);
+        $token = $message->sessionToken;
+        $tokenPrefix = substr($token, 0, 8);
 
-            return;
-        }
+        $this->entityManager->wrapInTransaction(function () use ($token, $tokenPrefix): void {
+            $session = $this->sessionRepository->findOneByToken($token);
+            if ($session === null) {
+                $this->logger->warning('GenerateTripMessage for unknown session.', ['token_prefix' => $tokenPrefix]);
 
-        if ($session->getTrip() !== null) {
-            return;
-        }
+                return;
+            }
 
-        $destination = $this->destinationRepository->findOneBySlug($session->getDestinationSlug());
-        if ($destination === null) {
-            $session->setStatus('failed');
-            $this->entityManager->flush();
+            $sessionId = $session->getId();
+            if ($sessionId !== null) {
+                try {
+                    /** @var TripPlanningSession|null $lockedSession */
+                    $lockedSession = $this->entityManager->find(
+                        TripPlanningSession::class,
+                        $sessionId,
+                        LockMode::PESSIMISTIC_WRITE,
+                    );
+                    $session = $lockedSession ?? $session;
+                } catch (DBALException) {
+                    // Databases without SELECT ... FOR UPDATE support (e.g. SQLite in tests)
+                    // fall back to the unlocked session; production uses PostgreSQL.
+                }
+            }
 
-            return;
-        }
+            if ($session->getTrip() !== null) {
+                return;
+            }
 
-        $places = $this->placeRepository->findByDestination($destination);
-        $request = $this->buildRequest($session->getPayload());
-        $request->destinationSlug = $destination->getSlug();
+            $destination = $this->destinationRepository->findOneBySlug($session->getDestinationSlug());
+            if ($destination === null) {
+                $session->setStatus('failed');
 
-        try {
-            $result = $this->planningService->createDraft($destination, $request, $places);
-        } catch (\Throwable $exception) {
-            $this->logger->error('Trip draft generation failed.', ['exception' => $exception->getMessage()]);
-            $session->setStatus('failed');
-            $this->entityManager->flush();
+                return;
+            }
 
-            return;
-        }
+            $places = $this->placeRepository->findByDestination($destination);
+            $request = $this->buildRequest($session->getPayload());
+            $request->destinationSlug = $destination->getSlug();
 
-        $trip = $this->draftPersister->persistDraft(
-            $result['draft'],
-            sprintf('Reise nach %s', $destination->getName()),
-            $session->getPayload(),
-            $places,
-        );
-        $trip->setDestination($destination);
+            try {
+                $result = $this->planningService->createDraft($destination, $request, $places);
+            } catch (\Throwable $exception) {
+                $this->logger->error('Trip draft generation failed.', ['exception' => $exception->getMessage()]);
+                $session->setStatus('failed');
 
-        $session->setTrip($trip);
-        $session->setWarnings($result['warnings']);
-        $session->setStatus('completed');
-        $this->entityManager->flush();
+                return;
+            }
+
+            $trip = $this->draftPersister->persistDraft(
+                $result['draft'],
+                sprintf('Reise nach %s', $destination->getName()),
+                $session->getPayload(),
+                $places,
+            );
+            $trip->setDestination($destination);
+
+            $session->setTrip($trip);
+            $session->setWarnings($result['warnings']);
+            $session->setStatus('completed');
+        });
+
+        $this->entityManager->clear();
     }
 
     /** @param array<string, mixed> $payload */

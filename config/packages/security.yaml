@@ -19,6 +19,7 @@ security:
                 enable_csrf: true
             logout:
                 path: app_logout
+                csrf_token_id: logout
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/trips, roles: ROLE_USER }

@@ -18,7 +18,8 @@ final class SaveTripTest extends FunctionalTestCase
 
         $token = $this->planTrip();
 
-        $this->client->request('POST', '/plan/'.$token.'/save');
+        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
+        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
 
         $repository = self::getContainer()->get(TripRepository::class);
         \assert($repository instanceof TripRepository);
@@ -46,7 +47,9 @@ final class SaveTripTest extends FunctionalTestCase
         $this->loginUser($user);
 
         $token = $this->planTrip();
-        $this->client->request('POST', '/plan/'.$token.'/save');
+
+        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
+        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
         $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
@@ -64,5 +67,51 @@ final class SaveTripTest extends FunctionalTestCase
         $location = (string) $this->client->getResponse()->headers->get('Location');
 
         return (string) preg_replace('#^/plan/([a-f0-9]{64})$#', '$1', $location);
+    }
+
+    public function testSaveWithoutCsrfTokenIsRejected(): void
+    {
+        $this->seedDestination();
+        $user = $this->createUser('csrf-save@example.com');
+        $this->loginUser($user);
+
+        $token = $this->planTrip();
+
+        $this->client->request('POST', '/plan/'.$token.'/save');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testSaveWithInvalidCsrfTokenIsRejected(): void
+    {
+        $this->seedDestination();
+        $user = $this->createUser('csrf-save-2@example.com');
+        $this->loginUser($user);
+
+        $token = $this->planTrip();
+
+        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => 'invalid']);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testExpiredSessionIsNotFound(): void
+    {
+        $this->seedDestination();
+        $user = $this->createUser('expired@example.com');
+        $this->loginUser($user);
+
+        $token = $this->planTrip();
+
+        $sessionRepository = self::getContainer()->get(TripPlanningSessionRepository::class);
+        \assert($sessionRepository instanceof TripPlanningSessionRepository);
+        $session = $sessionRepository->findOneByToken($token);
+        \assert($session !== null);
+        $session->setExpiresAt(new \DateTimeImmutable('-1 hour', new \DateTimeZone('UTC')));
+        $sessionRepository->save($session);
+
+        $this->client->request('GET', '/plan/'.$token);
+
+        self::assertResponseStatusCodeSame(404);
     }
 }
