@@ -44,7 +44,7 @@ class Place
     #[ORM\Column]
     private bool $published = true;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'places')]
     #[ORM\JoinColumn(nullable: false)]
     private Destination $destination;
 
