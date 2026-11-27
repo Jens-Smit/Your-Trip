@@ -25,8 +25,10 @@ final class CompanionTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $questionToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId(), 'form[action$="/companion"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
-            '_token' => $this->csrfToken('trip_companion'),
+            '_token' => $questionToken,
             'question' => 'Was koennen wir bei Regen machen?',
         ]);
 
@@ -52,8 +54,10 @@ final class CompanionTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $questionToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId(), 'form[action$="/companion"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
-            '_token' => $this->csrfToken('trip_companion'),
+            '_token' => $questionToken,
             'question' => '',
         ]);
 
@@ -97,8 +101,10 @@ final class CompanionTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $questionToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId(), 'form[action$="/companion"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/companion', [
-            '_token' => $this->csrfToken('trip_companion'),
+            '_token' => $questionToken,
             'question' => str_repeat('a', 501),
         ]);
 

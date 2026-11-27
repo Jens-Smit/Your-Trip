@@ -38,6 +38,8 @@ final class PurgePlanningSessionsTest extends FunctionalTestCase
         $tester = new CommandTester($command);
         $tester->execute([]);
 
+        $this->entityManager()->clear();
+
         self::assertSame(0, $tester->getStatusCode());
         self::assertNull($sessionRepository->findOneByToken($token));
 

@@ -18,7 +18,8 @@ final class SaveTripTest extends FunctionalTestCase
 
         $token = $this->planTrip();
 
-        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $this->csrfToken('plan_save')]);
+        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
+        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
 
         $repository = self::getContainer()->get(TripRepository::class);
         \assert($repository instanceof TripRepository);
@@ -46,7 +47,9 @@ final class SaveTripTest extends FunctionalTestCase
         $this->loginUser($user);
 
         $token = $this->planTrip();
-        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $this->csrfToken('plan_save')]);
+
+        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
+        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
         $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();

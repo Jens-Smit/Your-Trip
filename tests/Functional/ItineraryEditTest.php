@@ -32,8 +32,10 @@ final class ItineraryEditTest extends FunctionalTestCase
         $this->loginUser($owner);
         $tripId = (string) $trip->getId();
 
+        $addToken = $this->csrfTokenFromForm('GET', '/trips/'.$tripId.'/itinerary', 'form[action$="/activities"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.$tripId.'/activities', [
-            '_token' => $this->csrfToken('trip_activity_add'),
+            '_token' => $addToken,
             'title' => 'Alfama Rundgang',
             'dayIndex' => '1',
             'startMinutes' => '900',
@@ -44,8 +46,14 @@ final class ItineraryEditTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Alfama Rundgang', (string) $this->client->getResponse()->getContent());
 
+        $deleteToken = $this->csrfTokenFromForm(
+            'GET',
+            '/trips/'.$tripId.'/itinerary',
+            'form[action$="/activities/'.(string) $existingActivity->getId().'/delete"] input[name="_token"]',
+        );
+
         $this->client->request('POST', '/trips/'.$tripId.'/activities/'.(string) $existingActivity->getId().'/delete', [
-            '_token' => $this->csrfToken('trip_activity_delete'),
+            '_token' => $deleteToken,
         ]);
         self::assertResponseRedirects();
         $this->client->followRedirect();
@@ -67,8 +75,10 @@ final class ItineraryEditTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $addToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId().'/itinerary', 'form[action$="/activities"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/activities', [
-            '_token' => $this->csrfToken('trip_activity_add'),
+            '_token' => $addToken,
             'title' => '',
             'dayIndex' => '1',
             'startMinutes' => '900',
@@ -113,6 +123,7 @@ final class ItineraryEditTest extends FunctionalTestCase
 
         $entityManager = $this->entityManager();
         $day = new TripDay($trip, 1);
+        $trip->addDay($day);
         $activity = new TripActivity($day, 'Torre de Belem', 540, 60);
         $day->addActivity($activity);
         $entityManager->persist($trip);
@@ -142,8 +153,10 @@ final class ItineraryEditTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $addToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId().'/itinerary', 'form[action$="/activities"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/activities', [
-            '_token' => $this->csrfToken('trip_activity_add'),
+            '_token' => $addToken,
             'title' => 'Nachtfuehrung',
             'dayIndex' => '1',
             'startMinutes' => '1380',
@@ -170,8 +183,10 @@ final class ItineraryEditTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $addToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId().'/itinerary', 'form[action$="/activities"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/activities', [
-            '_token' => $this->csrfToken('trip_activity_add'),
+            '_token' => $addToken,
             'title' => 'Unzulaessige Zeit',
             'dayIndex' => '1',
             'startMinutes' => '1440',
@@ -196,8 +211,10 @@ final class ItineraryEditTest extends FunctionalTestCase
 
         $this->loginUser($owner);
 
+        $addToken = $this->csrfTokenFromForm('GET', '/trips/'.(string) $trip->getId().'/itinerary', 'form[action$="/activities"] input[name="_token"]');
+
         $this->client->request('POST', '/trips/'.(string) $trip->getId().'/activities', [
-            '_token' => $this->csrfToken('trip_activity_add'),
+            '_token' => $addToken,
             'title' => 'Ferner Tag',
             'dayIndex' => '5',
             'startMinutes' => '600',

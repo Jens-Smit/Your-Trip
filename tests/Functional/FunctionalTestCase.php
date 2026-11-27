@@ -69,12 +69,13 @@ abstract class FunctionalTestCase extends WebTestCase
         $this->client->loginUser($user);
     }
 
-    protected function csrfToken(string $tokenId): string
+    protected function csrfTokenFromForm(string $method, string $uri, string $selector = 'form input[name="_token"]'): string
     {
-        $tokenManager = self::getContainer()->get('security.csrf.token_manager');
-        \assert($tokenManager instanceof \Symfony\Component\Security\Csrf\CsrfTokenManagerInterface);
+        $crawler = $this->client->request($method, $uri);
+        $value = $crawler->filter($selector)->first()->attr('value');
+        \assert(is_string($value));
 
-        return $tokenManager->getToken($tokenId)->getValue();
+        return $value;
     }
 
     private function createSchema(): void
