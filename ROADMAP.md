@@ -23,11 +23,11 @@
 2. Messenger-Worker in Produktion (Compose-Service vorhanden), Retention-Job für anonyme Sessions
 3. Kartenansicht (MapLibre) und Favoriten
 4. Rate Limiting (Login, KI-Endpunkte), Cookie-/Consent-Management
-5. Admin-Bereich erweitern (Destinationen/Places redaktionell pflegen); Affiliate-Bereich ist umgesetzt
+5. ~~Admin-Bereich~~ umgesetzt (Affiliate + Destinationen/Places); RESTliche Pflege-Aufgaben: echte Inhalte importieren/pruefen
 6. KI-Kosten-Logging (`token_usage`), Analytics-Metriken (Plan 15)
 7. Tailwind-Build statt manuellem CSS, Stimulus-Controller (Plan 7.3)
 8. PostGIS für räumliche Suchen (Migration der Koordinatenspalten)
-9. E2E-Tests der kritischen Workflows (Plan 16.3) erweitern
+9. ~~E2E-Tests~~ aufgesetzt (Playwright, `e2e/`); erster Browserlauf auf CI validieren
 10. Affiliate: weitere Adapter nach manueller Verifikation (Booking.com/CJ,
     GetYourGuide, Expedia Creator), Conversion-Import nur mit offiziellem
     Report-Zugang, Angebotsimporte aus freigegebenen Feeds

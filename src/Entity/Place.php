@@ -44,6 +44,18 @@ class Place
     #[ORM\Column]
     private bool $published = true;
 
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $sourceName = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $sourceUrl = null;
+
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $license = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastImportedAt = null;
+
     #[ORM\ManyToOne(inversedBy: 'places')]
     #[ORM\JoinColumn(nullable: false)]
     private Destination $destination;
@@ -107,6 +119,64 @@ class Place
     public function getPriceLevel(): ?string
     {
         return $this->priceLevel;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function setCategory(string $category): void
+    {
+        $this->category = $category;
+    }
+
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function setCoordinates(float $latitude, float $longitude): void
+    {
+        if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+            throw new \InvalidArgumentException('Koordinaten sind ungueltig.');
+        }
+
+        $this->latitude = $latitude;
+        $this->longitude = $longitude;
+    }
+
+    public function setPublished(bool $published): void
+    {
+        $this->published = $published;
+    }
+
+    public function getSourceName(): ?string
+    {
+        return $this->sourceName;
+    }
+
+    public function getSourceUrl(): ?string
+    {
+        return $this->sourceUrl;
+    }
+
+    public function getLicense(): ?string
+    {
+        return $this->license;
+    }
+
+    public function getLastImportedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastImportedAt;
+    }
+
+    public function setProvenance(?string $sourceName, ?string $sourceUrl, ?string $license, ?\DateTimeImmutable $lastImportedAt = null): void
+    {
+        $this->sourceName = $sourceName !== null ? mb_substr($sourceName, 0, 120) : null;
+        $this->sourceUrl = $sourceUrl !== null ? mb_substr($sourceUrl, 0, 500) : null;
+        $this->license = $license !== null ? mb_substr($license, 0, 200) : null;
+        $this->lastImportedAt = $lastImportedAt;
     }
 
     public function setPriceLevel(?string $priceLevel): void

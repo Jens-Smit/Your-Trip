@@ -1,0 +1,43 @@
+{
+    "_comment": "Testfixture ausschliesslich fuer den lokalen E2E-Lauf (scripts/e2e.sh). Kein produktiver Inhalt.",
+    "destinations": [
+        {
+            "slug": "lissabon",
+            "name": "Lissabon",
+            "country": "Portugal",
+            "tagline": "E2E-Testfixture",
+            "description": "Testdestination fuer den automatisierten E2E-Lauf.",
+            "bestSeason": "E2E",
+            "recommendedStayDays": 2,
+            "sourceName": "E2E-Testfixture",
+            "sourceUrl": "https://example.com/e2e",
+            "license": "Nur Testdaten",
+            "places": [
+                {
+                    "slug": "e2e-ort-1",
+                    "name": "E2E Ort 1",
+                    "category": "sight",
+                    "description": "Testort fuer den E2E-Lauf.",
+                    "latitude": 38.7223,
+                    "longitude": -9.1393,
+                    "visitDurationMinutes": 60,
+                    "priceLevel": "low",
+                    "sourceName": "E2E-Testfixture",
+                    "license": "Nur Testdaten"
+                },
+                {
+                    "slug": "e2e-ort-2",
+                    "name": "E2E Ort 2",
+                    "category": "district",
+                    "description": "Zweiter Testort fuer den E2E-Lauf.",
+                    "latitude": 38.7118,
+                    "longitude": -9.1300,
+                    "visitDurationMinutes": 90,
+                    "priceLevel": "free",
+                    "sourceName": "E2E-Testfixture",
+                    "license": "Nur Testdaten"
+                }
+            ]
+        }
+    ]
+}

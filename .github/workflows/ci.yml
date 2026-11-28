@@ -60,3 +60,19 @@ jobs:
         run: vendor/bin/phpunit
         env:
           DATABASE_URL: "sqlite:///var/test.db"
+
+  docker-build:
+    name: Docker-Image bauen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build -t yourtrip:ci-build .
+
+      - name: Ensure no env files are inside the image
+        run: |
+          if docker run --rm --entrypoint sh yourtrip:ci-build -c 'ls /var/www/app/.env* 2>/dev/null | grep -v .env.example' | grep -q .; then
+            echo "ENV-Dateien im Image gefunden!" && exit 1
+          fi

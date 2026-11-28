@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mein Konto – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Mein Konto</h1>
+
+<div class="card">
+    <p>E-Mail: <strong>{{ user.email }}</strong></p>
+    <p>Status: {{ user.verified ? 'E-Mail best&auml;tigt' : 'E-Mail noch nicht best&auml;tigt' }}</p>
+
+    {% if not user.verified %}
+        <form method="post" action="{{ path('app_account_send_verification') }}" class="inline-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('account_verify_email') }}">
+            <button type="submit" class="btn">Best&auml;tigungs-E-Mail senden</button>
+        </form>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3>Deine Daten</h3>
+    <p><a href="{{ path('app_account_export') }}">Alle meine Daten als JSON exportieren</a></p>
+    <p><a href="{{ path('app_account_delete') }}">Konto dauerhaft l&ouml;schen</a></p>
+    <p><a href="{{ path('app_reset_password_request') }}">Passwort vergessen / zur&uuml;cksetzen</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+# Structured JSON logs with a fixed retention window (7 daily files), so no
+# log data accumulates indefinitely on the filesystem. The JSON lines format
+# can be ingested by log aggregation (e.g. Loki, GlitchTip-side tooling).
+monolog:
+    handlers:
+        main:
+            type: rotating_file
+            path: '%kernel.logs_dir%/%kernel.environment%.log'
+            max_files: 7
+            level: info
+            formatter: monolog.formatter.json

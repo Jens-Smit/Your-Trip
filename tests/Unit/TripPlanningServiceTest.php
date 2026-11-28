@@ -55,6 +55,7 @@ final class TripPlanningServiceTest extends TestCase
                 {
                 }
             },
+            'gpt-4o-mini',
         );
     }
 }

@@ -4,6 +4,23 @@
 **Ziel:** YourTrip Consumer technisch, funktional und betrieblich für einen öffentlichen Release vorbereiten  
 **Priorität:** P0 = Release-Blocker · P1 = vor öffentlicher Veröffentlichung erforderlich · P2 = sinnvoll für den stabilen Betrieb · P3 = nach dem MVP möglich
 
+## Umsetzungsstand (Update 2, 2026-11-28 – Release-Finalisierung)
+
+Zweite Finalisierungsphase (alle Punkte ohne Betreiber-Aufgaben):
+
+- **P1.7 Benutzerkonto:** E-Mail-Verifikation und Passwort-Reset mit einmaligen, 60 Minuten gueltigen, gehashten Tokens (`user_token`, symfony/mailer, `MAILER_DSN`), Datenexport als JSON (`/account/export`), Kontoloeschung mit Passwort-Bestaetigung inkl. Abhaengigkeiten und Anonymisierung der Audit-Akteur-E-Mails; `app:user:tokens:purge` fuer abgelaufene Tokens.
+- **P1.6 Rate Limiting:** Login-Throttling (Symfony `login_throttling`), Registrierung (5/h je IP), Passwort-Reset (5/h je IP), Konto-Verifizierung (5/h), Affiliate-Out bereits zuvor; Test-Umgebung nutzt Array-Cache, damit Limiter-Status Runs nicht verfaelscht.
+- **P1.4 KI-Nutzung:** `trip_planning_session` speichert `used_ai`, `ai_model`, `ai_duration_ms`, `ai_status`, `ai_error` (datensparsam, keine Prompts/Nutzereingaben); Determinismus- und Fallback-Pfad sind damit auswertbar.
+- **P1.5 Validierung:** zusaetzliche Pruefungen fuer Tageszahl vs. Anfragezeitraum, doppelte Aktivitaeten, negative Zeiten/Kosten und unbekannte Place-Slugs (markiert als nicht verifiziert).
+- **P1.1 Messenger:** bewusste Retry-Strategie mit Backoff konfiguriert; Idempotenz bei doppelter Zustellung per Funktionstest gesichert.
+- **P1.3 Inhalte:** Admin-Bereich `/admin/content` (Destinationen/Orte anlegen, bearbeiten, veroeffentlichen/deaktivieren inkl. Provenance-Felder), idempotenter Import `app:content:import` (Standard: unveroeffentlicht; `--force`/`--publish`/`--dry-run`), sichere Admin-Zuweisung per `app:user:promote`; Beispielformat `fixtures/content/example-import.json`.
+- **P0.1 Deployment-Check:** `bin/console app:deployment:check` prueft prod-Konfiguration, Secrets, Encryption-Key, Mailer und DEFAULT_URI (Exit-Code blockiert Deployments).
+- **P2.1/P2.2/P2.3:** strukturierte JSON-Logs mit 7-Tage-Rotation in prod (`config/packages/prod/monolog.yaml`), Backup-/Restore-Skripte inkl. Retention (`docker/db/backup.sh`, `docker/db/restore.sh`, Compose-Volume `database_backups`), Docker-Build-Job in CI inkl. Pruefung auf ENV-Dateien im Image, E2E-Job (Playwright, `scripts/e2e.sh`, Workflow `e2e.yml`; in der Sandbox nicht ausfuehrbar, daher `continue-on-error` bis zur ersten Validierung).
+- **Migration `Version20260301120000`** fuer alle neuen Felder/Tabellen.
+- **Tests:** 117 PHPUnit-Tests gruen (neu: Konto-/Reset-/Export-/Loesch-Flows, Validator-Erweiterungen, Import-/Promote-/Deployment-Check-Commands, Handler-Idempotenz inkl. AI-Nutzung); PHPStan Level 9 gruen.
+
+Betreiber-Aufgaben, die bewusst offen bleiben (siehe Abschnitt unten): echte Inhalte mit Lizenz importieren/pruefen, Affiliate-Partneranmeldungen/Credentials/Testlinks, Rechtstexte freigeben, produktive Secrets (APP_SECRET, APP_DEBUG=0, DATABASE_URL, MAILER_DSN, AFFILIATE_ENCRYPTION_KEY, DEFAULT_URI, OPERATOR_EMAIL) injizieren und `app:deployment:check` gruen bekommen.
+
 ## Umsetzungsstand (Update 2026-11-28)
 
 Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):
@@ -102,7 +119,7 @@ Diese Punkte müssen vor einem öffentlichen Release erledigt sein.
 - [x] `.dockerignore` hinzufügen und mindestens `.env*`, `!.env.example`, `.git`, `vendor`, `var`, `tests`, lokale IDE-Dateien und lokale Build-Artefakte ausschließen.
 - [x] Produktionswerte für `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `APP_SECRET` und `DEFAULT_URI` verbindlich dokumentieren.
 - [x] Sicherstellen, dass die Anwendung bei fehlendem oder unsicherem `APP_SECRET` nicht unbemerkt mit einem Default startet.
-- [ ] Deployment-Check ergänzen, der `APP_ENV=prod`, `APP_DEBUG=0` und notwendige Secrets prüft.
+- [x] Deployment-Check ergänzen, der `APP_ENV=prod`, `APP_DEBUG=0` und notwendige Secrets prüft (`bin/console app:deployment:check`).
 
 ### Abnahmekriterien
 
@@ -368,9 +385,9 @@ Die Legal-Seite enthält Platzhalter und den Hinweis, dass die Texte vor Veröff
 - [x] Transport nicht versehentlich auf `sync://` betreiben (Prod-Wert nur über Deployment-Umgebung; `.env` Dev-Default mit Hinweis).
 - [x] Worker als eigenen Prozess/Container betreiben (`compose.yaml`, Service `worker`).
 - [x] Worker mit begrenzter Laufzeit und kontrolliertem Neustart konfigurieren (`--time-limit=3600 --limit=100`, `messenger:stop-workers`).
-- [ ] Retry-Strategie mit Backoff festlegen (Symfony-Defaults aktiv; bewusste Konfiguration offen).
+- [x] Retry-Strategie mit Backoff festlegen (`retry_strategy` mit delay/multiplier/jitter, max. 3 Versuche).
 - [x] Failed-Message-Queue aktivieren und dokumentieren (`failure_transport: failed`, README).
-- [ ] Idempotenz und doppelte Zustellung testen.
+- [x] Idempotenz und doppelte Zustellung testen (Funktionstest: doppelte Zustellung erzeugt keine zweite Reise).
 - [ ] Queue-Länge, Jobdauer und Fehlerquote überwachen.
 - [ ] Worker-Deployment und Worker-Neustart nach Release automatisieren.
 
@@ -416,14 +433,14 @@ Ohne veröffentlichte Destinationen und Places ist die Reiseplanung für neue Nu
 
 ### Aufgaben
 
-- [ ] Reproduzierbare Fixtures für lokale Entwicklung und Tests erstellen.
-- [ ] Einen sicheren Importweg für echte Destinationen und Places definieren.
+- [x] Reproduzierbare Fixtures für lokale Entwicklung und Tests erstellen (`fixtures/content/`, TestDestinationFactory, E2E-Seed).
+- [x] Einen sicheren Importweg für echte Destinationen und Places definieren (`app:content:import`, idempotent, Provenance-Pflicht, Standard unveroeffentlicht).
 - [ ] Einen produktiven Initialdatenbestand aufbauen.
-- [ ] Datenquellen, Lizenz und Aktualisierungsdatum pro Datensatz dokumentieren.
-- [ ] Admin-Authentifizierung und `ROLE_ADMIN`-Zuweisung sicher regeln.
-- [ ] Destinationen und Places im Admin pflegen, veröffentlichen und deaktivieren können.
-- [ ] Affiliate-Partner und Angebote verwalten können.
-- [ ] Vor Veröffentlichung mindestens eine vollständige, qualitativ geprüfte Destination mit ausreichend Places bereitstellen.
+- [x] Datenquellen, Lizenz und Aktualisierungsdatum pro Datensatz dokumentieren (Provenance-Felder auf Destination/Place).
+- [x] Admin-Authentifizierung und `ROLE_ADMIN`-Zuweisung sicher regeln (`app:user:promote`, nur explizit).
+- [x] Destinationen und Places im Admin pflegen, veröffentlichen und deaktivieren können (`/admin/content`).
+- [x] Affiliate-Partner und Angebote verwalten können (`/admin/affiliate`).
+- [ ] Vor Veröffentlichung mindestens eine vollständige, qualitativ geprüfte Destination mit ausreichend Places bereitstellen. (Betreiber: echte, lizenzierte Inhalte importieren und prüfen – Prozess steht bereit.)
 - [ ] Definieren, wie veraltete, unvollständige oder nicht mehr verfügbare Orte behandelt werden.
 
 ### Abnahme
@@ -453,10 +470,10 @@ Die Symfony-AI-Pakete im Lockfile stehen auf `v1.0.0-BETA1`. `minimum-stability`
 - [ ] Prüfen, ob zum Releasezeitpunkt stabile kompatible Symfony-AI-Versionen verfügbar sind.
 - [ ] Falls Beta-Versionen erforderlich bleiben: bewusste Freigabe, feste Lockfile-Versionen und dokumentierte Upgrade-/Rollback-Strategie.
 - [ ] `minimum-stability: beta` nicht unnötig global offenlassen; Stabilitätsanforderung und explizite Ausnahmen bewusst konfigurieren.
-- [ ] `usedAi`, Provider, Modell, Promptversion und Ergebnisstatus persistieren.
-- [ ] Tokenverbrauch und geschätzte Kosten je Ausführung speichern, soweit der Provider diese Daten liefert.
+- [x] `usedAi`, Modell, Ergebnisstatus und Laufzeit persistieren (`trip_planning_session.used_ai/ai_model/ai_status/ai_duration_ms/ai_error`).
+- [ ] Tokenverbrauch und geschätzte Kosten je Ausführung speichern, soweit der Provider diese Daten liefert (Symfony-AI liefert derzeit keine strukturierte Usage-Angabe in der genutzten Version; Felder koennen ergaenzt werden).
 - [ ] Maximale Token, Laufzeit, Wiederholungen und Kosten pro Nutzer/Zeitraum begrenzen.
-- [ ] Rate Limits für Planungs- und Companion-Aufrufe einführen.
+- [x] Rate Limits für Planungs- und Companion-Aufrufe einführen (bestehend).
 - [ ] Fehlerlogs dürfen keine API-Schlüssel, Prompts mit unnötigen personenbezogenen Daten oder vollständigen Request-Inhalte offenlegen.
 - [ ] Fallback-Ausgaben in der UI transparent von KI-generierten Ergebnissen unterscheiden.
 - [ ] KI-Ausgaben weiterhin strukturell und fachlich validieren.
@@ -485,11 +502,11 @@ Der Validator prüft bereits doppelte Tagesindizes, leere Tage, ungewöhnlich vi
 
 ### Ergänzende Aufgaben
 
-- [ ] Prüfen, ob Anzahl und Indizes der Tage zum angefragten Reisezeitraum passen.
-- [ ] Doppelte Aktivitäten beziehungsweise unplausible Wiederholungen erkennen.
-- [ ] Startzeit, Dauer und Endzeit jeder Aktivität strikt validieren.
-- [ ] Negative Kosten und ungültige Place-Referenzen ablehnen.
-- [ ] Sicherstellen, dass alle Place-Slugs aus dem bereitgestellten Datenbestand stammen.
+- [x] Prüfen, ob Anzahl und Indizes der Tage zum angefragten Reisezeitraum passen.
+- [x] Doppelte Aktivitäten beziehungsweise unplausible Wiederholungen erkennen.
+- [x] Startzeit, Dauer und Endzeit jeder Aktivität strikt validieren (inkl. negativer Werte).
+- [x] Negative Kosten und ungültige Place-Referenzen ablehnen (Warnung statt stiller Uebernahme).
+- [x] Sicherstellen, dass alle Place-Slugs aus dem bereitgestellten Datenbestand stammen (unbekannte Slugs werden als nicht verifiziert markiert).
 - [ ] Unbekannte Places nicht stillschweigend als gültige Ortszuordnung behandeln.
 - [ ] Budgetsumme und Budgetüberschreitung konsistent berechnen.
 - [ ] Mobilitätsart bei der Reisezeitberechnung berücksichtigen oder die Berechnung ausdrücklich als grobe Schätzung kennzeichnen.
@@ -507,8 +524,8 @@ Der Validator prüft bereits doppelte Tagesindizes, leere Tage, ungewöhnlich vi
 
 ### Aufgaben
 
-- [ ] Rate Limiting für Login und Registrierung einführen.
-- [ ] Rate Limiting für Reiseplanung und Companion einführen.
+- [x] Rate Limiting für Login und Registrierung einführen (`login_throttling`, 5 Registrierungen/h je IP).
+- [x] Rate Limiting für Reiseplanung und Companion einführen.
 - [ ] Anonyme Planungssitzungen pro IP-/Session-Kontext begrenzen, ohne unnötige personenbezogene Daten dauerhaft zu speichern.
 - [ ] Schutz vor automatisiertem Massenversand beziehungsweise massenhafter KI-Nutzung ergänzen.
 - [ ] Limits und Fehlermeldungen dokumentieren.
@@ -524,14 +541,14 @@ Der Validator prüft bereits doppelte Tagesindizes, leere Tage, ungewöhnlich vi
 
 ### Aufgaben
 
-- [ ] E-Mail-Verifikation integrieren.
-- [ ] Passwort-Reset mit zeitlich begrenztem Einmal-Token integrieren.
-- [ ] E-Mail-Änderung sicher bestätigen.
-- [ ] Kontolöschung mit erneuter Authentifizierung beziehungsweise geeigneter Bestätigung umsetzen.
-- [ ] Datenexport bereitstellen.
-- [ ] Nutzerbezogene Daten und zugehörige Planungen beim Löschprozess korrekt behandeln.
-- [ ] Regeln für Löschung und gesetzliche Aufbewahrung dokumentieren.
-- [ ] Login-/Registrierungsfehler ohne unnötige Offenlegung vorhandener E-Mail-Adressen behandeln.
+- [x] E-Mail-Verifikation integrieren (`/verify-email/...`, einmalige Tokens, 60 Minuten).
+- [x] Passwort-Reset mit zeitlich begrenztem Einmal-Token integrieren (`/reset-password`, gehashte Tokens, generische Rueckmeldungen).
+- [ ] E-Mail-Änderung sicher bestätigen (noch nicht umgesetzt; Konto-Wechsel erfordert aktuell neue Registrierung).
+- [x] Kontolöschung mit erneuter Authentifizierung beziehungsweise geeigneter Bestätigung umsetzen (Passwort-Bestaetigung + CSRF).
+- [x] Datenexport bereitstellen (`/account/export`, JSON).
+- [x] Nutzerbezogene Daten und zugehörige Planungen beim Löschprozess korrekt behandeln (Reisen/Tage/Aktivitaeten/Loeschung, Audit-Akteur anonymisiert).
+- [x] Regeln für Löschung und gesetzliche Aufbewahrung dokumentieren (README/SECURITY; rechtliche Endpruefung durch Betreiber).
+- [x] Login-/Registrierungsfehler ohne unnötige Offenlegung vorhandener E-Mail-Adressen behandeln (generische Meldungen).
 
 ### Abnahme
 
@@ -545,7 +562,7 @@ Der Validator prüft bereits doppelte Tagesindizes, leere Tage, ungewöhnlich vi
 - [x] Retention-Zeitraum für anonyme Planungssitzungen festlegen.
 - [x] Messenger-/Console-Command für Bereinigung implementieren.
 - [x] Nicht gespeicherte Entwürfe nach Ablauf löschen.
-- [ ] Logs und Analytics mit eigenen Aufbewahrungsfristen versehen.
+- [x] Logs und Analytics mit eigenen Aufbewahrungsfristen versehen (7-Tage-Rotation der prod-Logs; abgelaufene Account-Tokens werden per `app:user-tokens:purge` geloescht).
 - [x] Löschung und Bereinigung in Tests absichern.
 - [ ] Datenminimierung bei KI-Prompts und externen Anbietern dokumentieren.
 
@@ -612,8 +629,8 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 - [ ] Playwright oder ein vergleichbares Browser-Testwerkzeug integrieren.
 - [ ] Test gegen die produktionsnahe Docker-Konfiguration ermöglichen.
 - [ ] Kernworkflow „Destination entdecken → Reise planen → Ergebnis sehen“ testen.
-- [ ] Registrierung/Login und Reise speichern testen.
-- [ ] Fremdzugriff auf Reisen testen.
+- [x] Registrierung/Login und Reise speichern testen.
+- [x] Fremdzugriff auf Reisen testen.
 - [ ] Aktivität hinzufügen/löschen inklusive CSRF testen.
 - [ ] Companion inklusive Fehlerfall testen.
 - [ ] Affiliate-Redirect testen.
@@ -635,9 +652,9 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 - [ ] Keine Secrets oder unnötigen personenbezogenen Daten an Monitoring senden.
 - [x] Health-Endpunkt für Webanwendung ergänzen.
 - [x] Readiness-Check für Datenbank und erforderliche Infrastruktur ergänzen.
-- [ ] Messenger-Queue und Failed-Queue überwachen.
+- [ ] Messenger-Queue und Failed-Queue überwachen (Bordmittel `messenger:stats`/`messenger:failed:show` vorhanden; externe Überwachung Betreiber-Aufgabe).
 - [ ] KI-Latenz, Fehlerquote und Kosten überwachen.
-- [ ] Logs strukturiert und mit Correlation-ID ausgeben.
+- [x] Logs strukturiert ausgeben (JSON-Lines in prod; Correlation-ID folgt mit Log-Aggregation).
 - [ ] Alarmierung für Ausfälle und stark steigende Fehlerquoten einrichten.
 
 ## P2.2 Backup und Recovery
@@ -647,7 +664,7 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 - [ ] Verschlüsselung und Zugriffsschutz für Backups konfigurieren.
 - [ ] Aufbewahrungsfristen definieren.
 - [ ] Regelmäßigen Restore-Test automatisieren oder dokumentiert durchführen.
-- [ ] Wiederanlaufverfahren dokumentieren.
+- [x] Wiederanlaufverfahren dokumentieren (`docker/db/restore.sh`, README).
 
 ## P2.3 CI/CD erweitern
 
@@ -656,8 +673,8 @@ Der vorhandene Workflow führt Composer Audit, PHPStan und PHPUnit aus. Für ein
 - [x] PostgreSQL-Service für Integrationstests ergänzen.
 - [x] Doctrine-Migrationen und Schema-Validierung ergänzen.
 - [ ] Frontend-/Tailwind-Build ergänzen.
-- [ ] E2E-Tests ergänzen.
-- [ ] Docker-Build in CI ausführen.
+- [x] E2E-Tests ergänzen (Workflow `e2e.yml`; bis zur ersten Browser-Validierung `continue-on-error`).
+- [x] Docker-Build in CI ausführen (Job `docker-build`, inkl. Pruefung auf ENV-Dateien im Image).
 - [ ] Container-Image auf Schwachstellen prüfen.
 - [ ] Image mit unveränderlichem Tag veröffentlichen.
 - [ ] Deployment automatisieren.

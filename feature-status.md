@@ -34,7 +34,14 @@
 | Automatische Affiliate-Linkgenerierung | tested | deterministisch/idempotent, Host-Allowlist, getrennte Speicherung |
 | Affiliate-Angebote auf Destinationseiten | implemented | Kennzeichnung als Werbung/Partnerangebot, `rel="nofollow sponsored"` |
 | Messenger-Worker (Compose) | implemented | `messenger:consume async` + `failed`-Transport, `messenger_messages` via Migration |
-| Admin-Bereich (Destinationen/Places) | planned | |
+| Admin-Bereich (Destinationen/Places) | implemented | `/admin/content`, Provenance-Felder, Import `app:content:import` (Standard unveroeffentlicht) |
+| E-Mail-Verifikation & Passwort-Reset | tested | einmalige, gehashte Tokens (60 Min.), symfony/mailer (`MAILER_DSN`), generische Rueckmeldungen |
+| Kontoloeschung & Datenexport | tested | Loeschung mit Passwort-Bestaetigung + CSRF inkl. Abhaengigkeiten; JSON-Export |
+| Rate Limiting Login/Registrierung/Reset | implemented | `login_throttling` + Cache-basierte Limiter je IP |
+| KI-Nutzungsprotokollierung | implemented | `used_ai/ai_model/ai_duration_ms/ai_status/ai_error` auf Planungssession |
+| Deployment-Check | implemented | `bin/console app:deployment:check` blockiert unsichere Produktivkonfiguration |
+| Backup/Restore | implemented | `docker/db/backup.sh`/`restore.sh`, Retention, Compose-Volume; Restore-Test Betreiber-Aufgabe |
+| E2E-Tests (Playwright) | implemented | `e2e/`, `scripts/e2e.sh`, Workflow `e2e.yml` (Browserlauf noch zu validieren) |
 | PostGIS | planned | aktuell Float-Koordinaten |
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
 | Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich |

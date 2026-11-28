@@ -93,6 +93,13 @@ final class GenerateTripHandler
             );
             $trip->setDestination($destination);
 
+            $session->setAiUsage(
+                (bool) $result['usedAi'],
+                is_string($result['aiModel'] ?? null) ? $result['aiModel'] : null,
+                (int) ($result['aiDurationMs'] ?? 0),
+                is_string($result['aiStatus'] ?? null) ? $result['aiStatus'] : 'fallback',
+                is_string($result['aiError'] ?? null) ? $result['aiError'] : null,
+            );
             $session->setTrip($trip);
             $session->setWarnings($result['warnings']);
             $session->setStatus('completed');

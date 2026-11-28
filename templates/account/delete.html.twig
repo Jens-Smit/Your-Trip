@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Konto l&ouml;schen – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Konto l&ouml;schen</h1>
+
+<div class="card">
+    <p><strong>Achtung:</strong> Die L&ouml;schung entfernt dein Konto inklusive aller deiner Reisen, Tagespl&auml;ne und Aktivit&auml;ten dauerhaft. Dieser Schritt kann nicht r&uuml;ckg&auml;ngig gemacht werden.</p>
+    <p>Bitte gib dein Passwort ein, um die L&ouml;schung zu best&auml;tigen. Wir empfehlen vorher einen <a href="{{ path('app_account_export') }}">Datenexport</a>.</p>
+
+    <form method="post" action="{{ path('app_account_delete') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('account_delete') }}">
+        <label for="password">Passwort</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
+        <button type="submit" class="btn btn-accent">Konto endg&uuml;ltig l&ouml;schen</button>
+    </form>
+</div>
+
+<p><a href="{{ path('app_account') }}">Zur&uuml;ck zum Konto</a></p>
+{% endblock %}

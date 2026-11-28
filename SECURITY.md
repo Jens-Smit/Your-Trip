@@ -16,7 +16,15 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   Fail-closed bei fehlendem Schlüssel; Rotation erfordert erneutes Speichern der
   Partner-Secrets). Secrets werden nie im Klartext zurückgegeben, geloggt oder
   an Templates/JSON-Responses übergeben (`CredentialVault`);
-- Admin-Bereich `/admin/affiliate` nur für `ROLE_ADMIN`, alle Aktionen mit CSRF;
+- Login mit Symfony `login_throttling` (10 Versuche/30 Min. je Benutzer+IP),
+  Registrierung, Passwort-Reset und Konto-Verifizierung rate-limitiert;
+  Passwort-Reset-Antworten sind generisch und verraten keine existierenden
+  Konten; Account-Tokens sind einmalig, 60 Minuten gültig und nur als
+  SHA-256-Hash gespeichert;
+- Kontolöschung erfordert Passwort-Bestätigung + CSRF und entfernt alle
+  abhängigen personenbezogenen Daten (Reisen, Tagespläne, Aktivitäten,
+  Token, Akteur-E-Mails im Audit-Log);
+- Admin-Bereiche (`/admin/affiliate`, `/admin/content`) nur für `ROLE_ADMIN`, alle Aktionen mit CSRF;
   Statuswechsel und Konfigurationsänderungen werden im Audit-Log
   (`AffiliateAuditLog`) ohne Secrets protokolliert.
   Route nur per GET erreichbar.

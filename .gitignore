@@ -24,3 +24,9 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+###> e2e ###
+e2e/node_modules/
+e2e/test-results/
+var/e2e.db
+###< e2e ###

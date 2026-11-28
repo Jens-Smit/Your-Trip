@@ -2,3 +2,10 @@ framework:
     test: true
     session:
         storage_factory_id: session.storage.factory.mock_file
+
+when@test:
+    framework:
+        cache:
+            # Rate-Limiter-Zustand darf Tests nicht über Run-Grenzen hinweg
+            # beeinflussen: Array-Adapter statt Dateisystem.
+            app: cache.adapter.array

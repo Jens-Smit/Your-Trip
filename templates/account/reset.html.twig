@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Neues Passwort – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Neues Passwort festlegen</h1>
+
+<div class="card">
+    {{ form_start(form) }}
+    {{ form_row(form.plainPassword) }}
+    {{ form_row(form.submit) }}
+    {{ form_end(form) }}
+    <p class="muted">Der Reset-Link ist einmalig g&uuml;ltig und verliert nach der Nutzung seine Wirkung.</p>
+</div>
+
+<p><a href="{{ path('app_login') }}">Zur Anmeldung</a></p>
+{% endblock %}

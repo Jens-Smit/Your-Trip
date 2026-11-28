@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inhalte verwalten – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Destinationen &amp; Orte</h1>
+
+<p><a class="btn btn-accent" href="{{ path('app_admin_content_destination_new') }}">Destination anlegen</a></p>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>Destination</th><th>Land</th><th>Ver&ouml;ffentlicht</th><th>Quelle/Lizenz</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for destination in destinations %}
+            <tr>
+                <td>{{ destination.name }} <span class="muted">({{ destination.slug }})</span></td>
+                <td>{{ destination.country }}</td>
+                <td>{{ destination.published ? 'ja' : 'nein' }}</td>
+                <td>{{ destination.sourceName ?? '–' }}{% if destination.license %} · {{ destination.license }}{% endif %}</td>
+                <td><a href="{{ path('app_admin_content_destination_show', { id: destination.id }) }}">bearbeiten</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Noch keine Destinationen.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p class="muted">Import: <code>php bin/console app:content:import &lt;datei.json&gt;</code> (idempotent, dokumentiert Quelle/Lizenz je Datensatz).</p>
+{% endblock %}

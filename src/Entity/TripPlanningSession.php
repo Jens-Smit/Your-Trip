@@ -33,6 +33,21 @@ class TripPlanningSession
     #[ORM\Column(length: 20)]
     private string $status = 'generating';
 
+    #[ORM\Column(options: ['default' => false])]
+    private bool $usedAi = false;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $aiModel = null;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $aiDurationMs = 0;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $aiStatus = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $aiError = null;
+
     /** @var list<string> */
     #[ORM\Column(type: Types::JSON)]
     private array $warnings = [];
@@ -69,6 +84,40 @@ class TripPlanningSession
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function isUsedAi(): bool
+    {
+        return $this->usedAi;
+    }
+
+    public function setAiUsage(bool $usedAi, ?string $model, int $durationMs, string $status, ?string $error = null): void
+    {
+        $this->usedAi = $usedAi;
+        $this->aiModel = $model !== null && $model !== '' ? mb_substr($model, 0, 100) : null;
+        $this->aiDurationMs = max(0, $durationMs);
+        $this->aiStatus = mb_substr($status, 0, 20);
+        $this->aiError = $error !== null ? mb_substr($error, 0, 255) : null;
+    }
+
+    public function getAiStatus(): ?string
+    {
+        return $this->aiStatus;
+    }
+
+    public function getAiModel(): ?string
+    {
+        return $this->aiModel;
+    }
+
+    public function getAiError(): ?string
+    {
+        return $this->aiError;
+    }
+
+    public function getAiDurationMs(): int
+    {
+        return $this->aiDurationMs;
     }
 
     public function getToken(): string

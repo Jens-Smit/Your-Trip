@@ -1,0 +1,29 @@
+{
+    "_comment": "Beispiel-Struktur fuer php bin/console app:content:import. Die enthaltenen Daten sind BEISPIELE (example.com) und duerfen nicht veroeffentlicht werden. Echte Daten muessen einer geprueften Quelle mit dokumentierter Lizenz stammen und werden zunaechst unveraoeffentlicht importiert (ohne --publish) und im Admin geprueft und veroeffentlicht.",
+    "destinations": [
+        {
+            "slug": "beispielstadt",
+            "name": "Beispielstadt",
+            "country": "Beispielland",
+            "tagline": "Beispiel-Schlagzeile",
+            "description": "Beispielbeschreibung. Vor Veroeffentlichung durch echte, gepruefte Inhalte aus einer lizenzierten Quelle ersetzen.",
+            "bestSeason": "Beispiel",
+            "recommendedStayDays": 3,
+            "sourceName": "BITTE SETZEN: Name der Datenquelle",
+            "sourceUrl": "https://bitte-setzen.example",
+            "license": "BITTE SETZEN: Lizenz/Nutzungsbedingungen der Quelle",
+            "places": [
+                {
+                    "slug": "beispiel-ort",
+                    "name": "Beispiel-Ort",
+                    "category": "sight",
+                    "description": "Beispielbeschreibung des Ortes.",
+                    "latitude": 0.0000,
+                    "longitude": 0.0000,
+                    "visitDurationMinutes": 60,
+                    "priceLevel": "low"
+                }
+            ]
+        }
+    ]
+}

@@ -6,6 +6,7 @@ namespace App\Service\Planning;
 
 use App\Dto\TripDraft;
 use App\Dto\TripDraftActivity;
+use App\Dto\TripPlanningRequest;
 use App\Entity\Place;
 use App\Service\Geo\DistanceCalculator;
 
@@ -31,7 +32,7 @@ final class TripDraftValidator
      *
      * @return list<string> warnings, empty when the draft is plausible
      */
-    public function validate(TripDraft $draft, array $places): array
+    public function validate(TripDraft $draft, array $places, ?TripPlanningRequest $request = null): array
     {
         $warnings = [];
         $placesBySlug = [];
@@ -59,7 +60,72 @@ final class TripDraftValidator
                 );
             }
 
+            $warnings = array_merge($warnings, $this->validateDayContent($day->dayIndex, $day->activities, $placesBySlug));
+
             $warnings = array_merge($warnings, $this->validateDayTimes($day->dayIndex, $day->activities), $this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug));
+        }
+
+        if ($request !== null && $request->startDate !== null && $request->endDate !== null
+            && $request->endDate >= $request->startDate) {
+            $expectedDays = (int) $request->endDate->diff($request->startDate)->format('%a') + 1;
+            $actualDays = count(array_unique(array_map(static fn ($day) => $day->dayIndex, $draft->days)));
+
+            if ($actualDays !== $expectedDays) {
+                $warnings[] = sprintf(
+                    'Der Entwurf enthaelt %d Tage, angefragt wurden %d Reisetage.',
+                    $actualDays,
+                    $expectedDays,
+                );
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Rejects negative durations/costs, duplicates and unknown place slugs
+     * instead of treating them as verified facts.
+     *
+     * @param list<TripDraftActivity> $activities
+     * @param array<string, Place>    $placesBySlug
+     *
+     * @return list<string>
+     */
+    private function validateDayContent(int $dayIndex, array $activities, array $placesBySlug): array
+    {
+        $warnings = [];
+        $seenTitles = [];
+        $seenPlaces = [];
+
+        foreach ($activities as $activity) {
+            if ($activity->durationMinutes < 0 || $activity->startMinutes < 0) {
+                $warnings[] = sprintf('Aktivitaet "%s" an Tag %d enthaelt ungueltige Zeiten.', $activity->title, $dayIndex);
+            }
+
+            if ($activity->estimatedCostMinor !== null && $activity->estimatedCostMinor < 0) {
+                $warnings[] = sprintf('Aktivitaet "%s" an Tag %d enthaelt negative Kosten.', $activity->title, $dayIndex);
+            }
+
+            $titleKey = mb_strtolower(trim($activity->title));
+            if (isset($seenTitles[$titleKey])) {
+                $warnings[] = sprintf('Aktivitaet "%s" kommt an Tag %d mehrfach vor.', $activity->title, $dayIndex);
+            }
+            $seenTitles[$titleKey] = true;
+
+            if ($activity->placeSlug !== null) {
+                if (!isset($placesBySlug[$activity->placeSlug])) {
+                    $warnings[] = sprintf(
+                        'Aktivitaet "%s" an Tag %d verweist auf einen unbekannten Ort ("%s"); Ortsangabe ist nicht verifiziert.',
+                        $activity->title,
+                        $dayIndex,
+                        $activity->placeSlug,
+                    );
+                } elseif (in_array($activity->placeSlug, $seenPlaces, true)) {
+                    $warnings[] = sprintf('Ort "%s" wird an Tag %d mehrfach empfohlen.', $activity->placeSlug, $dayIndex);
+                }
+
+                $seenPlaces[] = $activity->placeSlug;
+            }
         }
 
         return $warnings;

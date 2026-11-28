@@ -6,6 +6,8 @@ parameters:
     env(AI_COMPANION_MODEL): 'gpt-4o-mini'
     env(DEFAULT_URI): 'http://localhost'
     env(AFFILIATE_ENCRYPTION_KEY): ''
+    env(OPERATOR_EMAIL): 'betreiber@example.com'
+    env(MAILER_DSN): 'null://null'
 
 framework:
     secret: '%env(APP_SECRET)%'

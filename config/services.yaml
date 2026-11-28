@@ -26,6 +26,15 @@ services:
     App\Affiliate\Travelpayouts\TravelpayoutsAdapter:
         tags: ['app.affiliate.adapter']
 
+    App\Service\Planning\TripPlanningService:
+        arguments:
+            $plannerModel: '%env(AI_PLANNER_MODEL)%'
+
+    App\Security\UserTokenService:
+        arguments:
+            $logger: '@logger'
+            $operatorEmail: '%env(OPERATOR_EMAIL)%'
+
     App\Affiliate\AffiliateAdapterRegistry:
         arguments:
             $adapters: !tagged_iterator app.affiliate.adapter

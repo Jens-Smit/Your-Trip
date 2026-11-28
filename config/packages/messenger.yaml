@@ -2,7 +2,14 @@ framework:
     messenger:
         failure_transport: failed
         transports:
-            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    service: null
+                    max_retries: 3
+                    delay: 2000
+                    multiplier: 4
+                    jitter: 0.2
             failed: 'doctrine://default?queue_name=failed&auto_setup=0'
         routing:
             App\Message\GenerateTripMessage: async

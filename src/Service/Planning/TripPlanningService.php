@@ -21,36 +21,53 @@ final class TripPlanningService
         private readonly DeterministicTripDraftGenerator $fallbackGenerator,
         private readonly TripDraftValidator $validator,
         private readonly LoggerInterface $logger,
+        private readonly string $plannerModel,
     ) {
     }
 
     /**
      * @param list<Place> $places
      *
-     * @return array{draft: TripDraft, warnings: list<string>, usedAi: bool}
+     * @return array{draft: TripDraft, warnings: list<string>, usedAi: bool, aiStatus: string, aiModel: ?string, aiDurationMs: int, aiError: ?string}
      */
     public function createDraft(Destination $destination, TripPlanningRequest $request, array $places): array
     {
         $usedAi = false;
         $draft = null;
+        $aiError = null;
+        $durationMs = 0;
+
+        $startedAt = microtime(true);
+        $aiModel = $this->plannerModel;
 
         try {
             $draft = $this->aiGenerator->generate($destination, $request, $places);
             $usedAi = true;
         } catch (\Throwable $exception) {
+            $aiError = mb_substr($exception->getMessage(), 0, 255);
             $this->logger->warning('AI trip draft generation failed, using deterministic fallback.', [
                 'exception' => $exception->getMessage(),
             ]);
         }
 
-        $draft ??= $this->fallbackGenerator->generate($destination, $request, $places);
+        $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
-        $warnings = $this->validator->validate($draft, $places);
+        if ($draft === null) {
+            $startedAt = microtime(true);
+            $draft = $this->fallbackGenerator->generate($destination, $request, $places);
+            $durationMs += (int) round((microtime(true) - $startedAt) * 1000);
+        }
+
+        $warnings = $this->validator->validate($draft, $places, $request);
 
         return [
             'draft' => $draft,
             'warnings' => $warnings,
             'usedAi' => $usedAi,
+            'aiStatus' => $usedAi ? 'ai' : ($aiError !== null ? 'fallback_error' : 'fallback'),
+            'aiModel' => $usedAi ? $aiModel : null,
+            'aiDurationMs' => $durationMs,
+            'aiError' => $aiError,
         ];
     }
 }

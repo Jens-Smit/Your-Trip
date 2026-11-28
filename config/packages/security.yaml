@@ -13,6 +13,9 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            login_throttling:
+                max_attempts: 10
+                interval: '30 minutes'
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -22,6 +25,7 @@ security:
                 csrf_token_id: logout
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/account, roles: ROLE_USER }
         - { path: ^/trips, roles: ROLE_USER }
         - { path: ^/plan/.+/save, roles: ROLE_USER }
     role_hierarchy:

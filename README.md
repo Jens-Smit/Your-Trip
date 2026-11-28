@@ -29,6 +29,62 @@ verwendet werden; Schemaänderungen laufen ausschließlich über Doctrine-Migrat
 Ohne `OPENAI_API_KEY` erstellt `TripPlanningService` den Reiseentwurf über den
 deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
 
+## Benutzerkonto
+
+- E-Mail-Verifikation und Passwort-Reset laufen über einmalige, 60 Minuten
+  gültige, gehashte Tokens (`symfony/mailer`, `MAILER_DSN`; in dev/test
+  `null://`, es wird nichts versendet).
+- Kontoübersicht `/account`: Datenexport als JSON, Kontolöschung mit
+  Passwort-Bestätigung (löscht Reisen/Tage/Aktivitäten und anonymisiert die
+  Akteur-E-Mails im Affiliate-Audit-Log).
+- Login (10 Versuche / 30 Min.), Registrierung, Passwort-Reset und
+  Konto-Verifizierung sind rate-limitiert.
+
+## Inhalte (Destinationen & Orte)
+
+- Admin-Bereich `/admin/content` (nur `ROLE_ADMIN`, CSRF): Inhalte anlegen,
+  bearbeiten, veröffentlichen/deaktivieren inkl. Herkunft (Quelle, URL,
+  Lizenz, letzter Import).
+- Import: `php bin/console app:content:import <datei.json>` – idempotent,
+  Provenance-Pflicht, neue Datensätze bleiben standardmäßig unveröffentlicht
+  (Optionen: `--publish`, `--force`, `--dry-run`).
+  Format: `fixtures/content/example-import.json` (nur Beispiel, nicht
+  veröffentlichen). Echte Inhalte müssen aus einer geprüften, lizenzierten
+  Quelle stammen.
+- Admin-Zuweisung: `php bin/console app:user:promote <email>` (Bestätigung
+  erforderlich; `--demote` entfernt ROLE_ADMIN).
+- Bereinigung: `php bin/console app:planning-sessions:purge` (anonyme
+  Sitzungen) und `php bin/console app:user-tokens:purge` (abgelaufene
+  Account-Tokens) zeitgesteuert ausführen.
+
+## Deployment prüfen
+
+```bash
+APP_ENV=prod APP_DEBUG=0 php bin/console app:deployment:check
+```
+
+Der Check blockiert (Exit-Code 1), wenn Produktionswerte fehlen oder unsicher
+sind: APP_ENV/APP_DEBUG, APP_SECRET, DATABASE_URL, MESSENGER_TRANSPORT_DSN,
+AFFILIATE_ENCRYPTION_KEY, MAILER_DSN, DEFAULT_URI, OPERATOR_EMAIL.
+
+## Backup & Restore
+
+- Backup (im Datenbank-Container, Cron/Timer durch Betreiber):
+  `docker compose exec database sh /backup.sh` – schreibt gzip-te
+  `pg_dump`-Backups nach `/backups` (Compose-Volume `database_backups`) und
+  entfernt ältere als `BACKUP_RETENTION_DAYS` (Standard 14).
+- Restore (zuerst an separater Umgebung testen!):
+  `docker compose exec database sh /restore.sh /backups/<datei>.dump.gz`
+
+## E2E-Tests (Playwright)
+
+```bash
+sh scripts/e2e.sh   # startet lokale Instanz (SQLite) und fuehrt e2e/specs aus
+```
+
+CI-Job `e2e.yml` läuft mit `continue-on-error`, bis der Browserlauf einmal
+extern validiert wurde.
+
 ## Affiliate-System (Admin)
 
 - Admin-Bereich: `/admin/affiliate` (nur `ROLE_ADMIN`) – Partnerkatalog,

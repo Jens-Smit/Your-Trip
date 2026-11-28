@@ -43,6 +43,18 @@ class Destination
     #[ORM\Column]
     private bool $published = true;
 
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $sourceName = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $sourceUrl = null;
+
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $license = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastImportedAt = null;
+
     /** @var Collection<int, Place> */
     #[ORM\OneToMany(mappedBy: 'destination', targetEntity: Place::class, orphanRemoval: true)]
     private Collection $places;
@@ -102,6 +114,69 @@ class Destination
     public function isPublished(): bool
     {
         return $this->published;
+    }
+
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function setCountry(string $country): void
+    {
+        $this->country = $country;
+    }
+
+    public function setTagline(string $tagline): void
+    {
+        $this->tagline = $tagline;
+    }
+
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function setBestSeason(string $bestSeason): void
+    {
+        $this->bestSeason = $bestSeason;
+    }
+
+    public function setRecommendedStayDays(int $days): void
+    {
+        $this->recommendedStayDays = max(1, $days);
+    }
+
+    public function setPublished(bool $published): void
+    {
+        $this->published = $published;
+    }
+
+    public function getSourceName(): ?string
+    {
+        return $this->sourceName;
+    }
+
+    public function getSourceUrl(): ?string
+    {
+        return $this->sourceUrl;
+    }
+
+    public function getLicense(): ?string
+    {
+        return $this->license;
+    }
+
+    public function getLastImportedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastImportedAt;
+    }
+
+    public function setProvenance(?string $sourceName, ?string $sourceUrl, ?string $license, ?\DateTimeImmutable $lastImportedAt = null): void
+    {
+        $this->sourceName = $sourceName !== null ? mb_substr($sourceName, 0, 120) : null;
+        $this->sourceUrl = $sourceUrl !== null ? mb_substr($sourceUrl, 0, 500) : null;
+        $this->license = $license !== null ? mb_substr($license, 0, 200) : null;
+        $this->lastImportedAt = $lastImportedAt;
     }
 
     /** @return Collection<int, Place> */

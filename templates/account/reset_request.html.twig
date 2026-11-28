@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Passwort zur&uuml;cksetzen – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Passwort zur&uuml;cksetzen</h1>
+
+<div class="card">
+    {{ form_start(form) }}
+    {{ form_row(form.email) }}
+    {{ form_row(form.submit) }}
+    {{ form_end(form) }}
+    <p class="muted">Wenn ein Konto mit dieser E-Mail existiert, senden wir einen einmal g&uuml;ltigen Link (60 Minuten).</p>
+</div>
+
+<p><a href="{{ path('app_login') }}">Zur&uuml;ck zur Anmeldung</a></p>
+{% endblock %}

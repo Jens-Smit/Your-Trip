@@ -17,6 +17,9 @@ services:
       - database_data:/var/lib/postgresql/data:rw
       # You may use a bind-mounted host directory instead, so it is harder to accidentally remove the volume and lose all your data!
       # - ./docker/db/data:/var/lib/postgresql/data:rw
+      - ./docker/db/backup.sh:/backup.sh:ro
+      - ./docker/db/restore.sh:/restore.sh:ro
+      - database_backups:/backups
 ###< doctrine/doctrine-bundle ###
 
   php:
@@ -57,4 +60,5 @@ services:
 volumes:
 ###> doctrine/doctrine-bundle ###
   database_data:
+  database_backups:
 ###< doctrine/doctrine-bundle ###
