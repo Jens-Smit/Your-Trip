@@ -33,6 +33,9 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      MAILER_FROM: ${MAILER_FROM:-no-reply@yourtrip.example}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     restart: unless-stopped
 
   worker:
@@ -51,6 +54,9 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      MAILER_FROM: ${MAILER_FROM:-no-reply@yourtrip.example}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     restart: unless-stopped
     command: ["bin/console", "messenger:consume", "async", "--time-limit=3600", "--limit=100", "--sleep=1"]
 

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Dto\TripPlanningRequest;
+use App\Entity\AiGenerationUsage;
 use App\Service\Geo\DistanceCalculator;
 use App\Service\Planning\AiTripDraftGenerator;
+use App\Service\Planning\AiUsageRecorderInterface;
 use App\Service\Planning\DeterministicTripDraftGenerator;
 use App\Service\Planning\TripDraftValidator;
 use App\Service\Planning\TripPlanningService;
@@ -21,7 +23,9 @@ final class TripPlanningServiceTest extends TestCase
     public function testUsesAiDraftWhenAgentSucceeds(): void
     {
         $json = '{"summary": "KI-Plan", "days": [{"dayIndex": 1, "activities": []}]}';
-        $service = $this->createService(new FakeTripPlannerAgent($json));
+        $agent = new FakeTripPlannerAgent($json);
+        $recorder = new AiUsageRecorderSpy();
+        $service = $this->createService($agent, $recorder);
 
         $destination = TestDestinationFactory::destination();
         $result = $service->createDraft($destination, new TripPlanningRequest(), []);
@@ -32,7 +36,8 @@ final class TripPlanningServiceTest extends TestCase
 
     public function testFallsBackDeterministicallyWhenAgentFails(): void
     {
-        $service = $this->createService(new FailingTripPlannerAgent());
+        $recorder = new AiUsageRecorderSpy();
+        $service = $this->createService(new FailingTripPlannerAgent(), $recorder);
 
         $destination = TestDestinationFactory::destination();
         $places = TestDestinationFactory::places($destination);
@@ -43,18 +48,80 @@ final class TripPlanningServiceTest extends TestCase
         self::assertNotSame([], $result['draft']->days);
     }
 
-    private function createService(\App\AI\TripPlannerAgentInterface $agent): TripPlanningService
+    public function testRecordsAiUsageWithModelAndRuntime(): void
+    {
+        $json = '{"summary": "KI-Plan", "days": [{"dayIndex": 1, "activities": []}]}';
+        $recorder = new AiUsageRecorderSpy();
+        $service = $this->createService(new FakeTripPlannerAgent($json), $recorder);
+
+        $destination = TestDestinationFactory::destination();
+        $service->createDraft($destination, new TripPlanningRequest(), []);
+
+        self::assertCount(1, $recorder->recordings);
+        self::assertSame(AiGenerationUsage::PURPOSE_TRIP_PLANNER, $recorder->recordings[0]['purpose']);
+        self::assertTrue($recorder->recordings[0]['usedAi']);
+        self::assertSame('gpt-test-model', $recorder->recordings[0]['model']);
+        self::assertSame(AiGenerationUsage::STATUS_SUCCESS, $recorder->recordings[0]['resultStatus']);
+        self::assertIsInt($recorder->recordings[0]['runtimeMs']);
+    }
+
+    public function testRecordsFallbackUsageWhenAgentFails(): void
+    {
+        $recorder = new AiUsageRecorderSpy();
+        $service = $this->createService(new FailingTripPlannerAgent(), $recorder);
+
+        $destination = TestDestinationFactory::destination();
+        $service->createDraft($destination, new TripPlanningRequest(), []);
+
+        self::assertCount(1, $recorder->recordings);
+        self::assertFalse($recorder->recordings[0]['usedAi']);
+        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
+        self::assertNull($recorder->recordings[0]['model']);
+    }
+
+    private function createService(\App\AI\TripPlannerAgentInterface $agent, AiUsageRecorderInterface $recorder): TripPlanningService
     {
         return new TripPlanningService(
             new AiTripDraftGenerator($agent),
             new DeterministicTripDraftGenerator(),
             new TripDraftValidator(new DistanceCalculator()),
+            $agent,
+            $recorder,
             new class() extends AbstractLogger {
                 /** @param array<string, mixed> $context */
                 public function log($level, string|\Stringable $message, array $context = []): void
                 {
                 }
             },
+            'gpt-test-model',
         );
+    }
+}
+
+final class AiUsageRecorderSpy implements AiUsageRecorderInterface
+{
+    /** @var list<array<string, mixed>> */
+    public array $recordings = [];
+
+    public function record(
+        string $purpose,
+        bool $usedAi,
+        string $provider,
+        ?string $model,
+        string $promptVersion,
+        string $resultStatus,
+        ?array $tokenUsage,
+        ?int $runtimeMs,
+    ): void {
+        $this->recordings[] = [
+            'purpose' => $purpose,
+            'usedAi' => $usedAi,
+            'provider' => $provider,
+            'model' => $model,
+            'promptVersion' => $promptVersion,
+            'resultStatus' => $resultStatus,
+            'tokenUsage' => $tokenUsage,
+            'runtimeMs' => $runtimeMs,
+        ];
     }
 }

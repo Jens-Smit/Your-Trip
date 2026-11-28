@@ -12,4 +12,9 @@ final class FailingTripPlannerAgent implements TripPlannerAgentInterface
     {
         throw new \RuntimeException('platform not available');
     }
+
+    public function lastTokenUsage(): ?array
+    {
+        return null;
+    }
 }

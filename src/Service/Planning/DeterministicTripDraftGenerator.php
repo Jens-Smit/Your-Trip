@@ -56,6 +56,6 @@ final class DeterministicTripDraftGenerator implements TripDraftGeneratorInterfa
             $daysCount,
         );
 
-        return new TripDraft($summary, $days);
+        return new TripDraft($summary, $days, $request->getTripDurationDays(), $request->budgetTotalMinor, $request->currency);
     }
 }

@@ -17,6 +17,8 @@ security:
                 login_path: app_login
                 check_path: app_login
                 enable_csrf: true
+            login_throttling:
+                limiter: App\Security\LoginRateLimiter
             logout:
                 path: app_logout
                 csrf_token_id: logout

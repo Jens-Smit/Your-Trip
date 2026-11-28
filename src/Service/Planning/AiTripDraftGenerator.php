@@ -58,7 +58,7 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
             throw new InvalidTripDraftException('AI response contains no days.');
         }
 
-        return new TripDraft($summary, $days);
+        return new TripDraft($summary, $days, $request->getTripDurationDays(), $request->budgetTotalMinor, $request->currency);
     }
 
     /**

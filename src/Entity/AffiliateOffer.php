@@ -79,6 +79,13 @@ class AffiliateOffer
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $tags = null;
 
+    /**
+     * AP-8: optional travel season or period this offer applies to,
+     * e.g. "2026-07 bis 2026-09" or "Sommer".
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $travelSeason = null;
+
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $expiresAt = null;
 
@@ -254,6 +261,16 @@ class AffiliateOffer
     public function setExpiresAt(?\DateTimeImmutable $expiresAt): void
     {
         $this->expiresAt = $expiresAt;
+    }
+
+    public function getTravelSeason(): ?string
+    {
+        return $this->travelSeason;
+    }
+
+    public function setTravelSeason(?string $travelSeason): void
+    {
+        $this->travelSeason = $travelSeason;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

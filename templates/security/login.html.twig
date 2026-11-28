@@ -22,5 +22,6 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         <button class="btn" type="submit">Anmelden</button>
     </form>
+    <p style="margin-top: 1rem;"><a href="{{ path('app_password_forgot') }}">Passwort vergessen?</a></p>
 </div>
 {% endblock %}

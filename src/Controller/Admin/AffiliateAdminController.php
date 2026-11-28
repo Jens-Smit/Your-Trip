@@ -500,6 +500,16 @@ final class AffiliateAdminController extends AbstractController
             $errors[] = $e->getMessage();
         }
 
+        $duplicate = $this->offerRepository->findDuplicate($partner, $targetUrl, $existing?->getId());
+        if ($duplicate !== null) {
+            $errors[] = sprintf('Dublette: Fuer diesen Partner existiert bereits ein Angebot mit derselben Ziel-URL (ID %d).', (int) $duplicate->getId());
+        }
+
+        $travelSeason = trim((string) $request->request->get('travelSeason', ''));
+        if (mb_strlen($travelSeason) > 100) {
+            $errors[] = 'Reisezeitraum/Saison darf maximal 100 Zeichen haben.';
+        }
+
         if ($errors !== []) {
             return [null, $errors];
         }
@@ -511,6 +521,7 @@ final class AffiliateAdminController extends AbstractController
         $offer->setMarket($market !== '' ? $market : null);
         $offer->setActive($active);
         $offer->setExpiresAt($expiresAt !== '' ? new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC')) : null);
+        $offer->setTravelSeason($travelSeason !== '' ? $travelSeason : null);
         $offer->setDestination($destinationId > 0 ? $this->destinationRepository->find($destinationId) : null);
 
         if ($partner->getLinkMode() === AffiliatePartner::LINK_MODE_MANUAL) {

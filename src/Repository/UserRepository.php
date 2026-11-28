@@ -28,4 +28,14 @@ final class UserRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['email' => $email]);
     }
+
+    public function findByVerificationTokenHash(string $tokenHash): ?User
+    {
+        return $this->findOneBy(['verificationTokenHash' => $tokenHash]);
+    }
+
+    public function findByPasswordResetTokenHash(string $tokenHash): ?User
+    {
+        return $this->findOneBy(['passwordResetTokenHash' => $tokenHash]);
+    }
 }

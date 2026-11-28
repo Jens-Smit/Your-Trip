@@ -20,7 +20,7 @@
 | Affiliate-Redirect (kein Open Redirect) | tested | HTTPS + Host-Allowlist, 404 bei Verstoß; nur GET |
 | Affiliate-Klick-Tracking | tested | datensparsam, ohne IP/Referrer |
 | CSRF-Schutz aller POST-Aktionen | tested | inkl. Logout; 403 bei ungültigem Token |
-| Rate Limiting | implemented | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login/Registrierung offen (Aufgabenplan AP-5) |
+| Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; `TRUSTED_PROXIES` fuer `X-Forwarded-For` (AP-5) |
 | Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
 | Frontend-Assets | implemented | CSS aus `public/css`, Apache-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
@@ -43,7 +43,12 @@
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
 | Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich (Betreiber-Aufgabenplan H-3) |
 | Release-Planung: Implementierungsauftrag und Aufgabenpläne | implemented | `docs/IMPLEMENTIERUNGSAUFTRAG.md` (verbindliche Vorgabe), `docs/AI_AGENT_TASKPLAN.md` (Coding-Agent), `docs/FINAL_TASKS_HUMAN.md` (Betreiber) |
-| KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | planned | Aufgabenplan AP-3 |
-| Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) | planned | Aufgabenplan AP-6; erfordert Mailer-Entscheidung des Betreibers (H-4) |
-| E2E-Tests (Playwright) | planned | Aufgabenplan AP-9 |
-| Affiliate-Ausbau (Dublettenprüfung, Reisezeitraum/Saison, Link-Health-Check, Feed-Import, Conversion-Import, weitere Adapter) | planned | Aufgabenplan AP-8; Feed-/Conversion-Import erst nach Klärung durch den Betreiber (H-2/H-7) |
+| KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | implemented | `AiGenerationUsage` je Generierung (Zweck, Modell, Token-Usage aus Agent-Metadaten, Laufzeit, Fallback); Migration `Version20260401120000` (AP-3) |
+| Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) | tested | `symfony/mailer` (MAILER_DSN/MAILER_FROM, Versanddienst bleibt Betreiber-Entscheidung H-4); Einmal-Tokens (SHA-256-Hash, 24 h/60 min TTL), Export als JSON, Löschung mit Passwort-Wiederholung (AP-6) |
+| E2E-Tests (Playwright) | implemented | `tests/e2e` (Registrierung/Login, Reise planen/speichern, Affiliate-Redirect), CI-Job `e2e`; Browser-Ausfuehrung in CI (AP-9) |
+| Affiliate-Ausbau (Dublettenprüfung, Reisezeitraum/Saison, Link-Health-Check, Feed-Import, Conversion-Import, weitere Adapter) | implemented | Dublettenpruefung (Partner + Ziel-URL), Saison-Feld, Link-Health-Check `app:affiliate:link-check` (Limit, 1 s Pause, kein Auto-Deaktivieren); Feed-/Conversion-Import bleibt offen bis Betreiberklaerung (H-2/H-7) (AP-8) |
+| Deployment-Check (`app:deployment:check`) | tested | Prueft APP_ENV/APP_DEBUG und alle Pflicht-Secrets (APP_SECRET, DATABASE_URL, MESSENGER_TRANSPORT_DSN, AFFILIATE_ENCRYPTION_KEY), kontrollierter Abbruch; CI-Job mit Beispiel-Umgebung (AP-1) |
+| Startverhalten bei DB-Ausfall | tested | `/health` ohne DB (kein Crash-Loop), `/health/ready` 503, Worker warten mit `--sleep=1` + `restart: unless-stopped` (AP-1) |
+| Backup-/Restore-Skripte (pg_dump) | implemented | `scripts/db/backup.sh` / `restore.sh`; Echtausfuehrung obliegt dem Betreiber (H-5) (AP-2) |
+| PHPUnit gegen PostgreSQL | implemented | CI-Job `postgres-integration`; Schema-Reset je Test (AP-2) |
+| Monitoring (GlitchTip/Sentry), Messenger-Restpunkte | planned | Betreiber-Entscheidung Self-Hosted vs. SaaS (AP-11); Docker-Build + Smoke-Test in CI vorhanden |

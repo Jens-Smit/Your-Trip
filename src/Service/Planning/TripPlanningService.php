@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Planning;
 
+use App\AI\TripPlannerAgentInterface;
 use App\Dto\TripDraft;
+use App\Entity\AiGenerationUsage;
 use App\Dto\TripPlanningRequest;
 use App\Entity\Destination;
 use App\Entity\Place;
@@ -12,7 +14,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Orchestrates trip draft generation: primary AI generator with
- * deterministic fallback, plus plausibility validation.
+ * deterministic fallback, plus plausibility validation and usage
+ * accounting (AP-3).
  */
 final class TripPlanningService
 {
@@ -20,7 +23,10 @@ final class TripPlanningService
         private readonly AiTripDraftGenerator $aiGenerator,
         private readonly DeterministicTripDraftGenerator $fallbackGenerator,
         private readonly TripDraftValidator $validator,
+        private readonly TripPlannerAgentInterface $agent,
+        private readonly AiUsageRecorderInterface $usageRecorder,
         private readonly LoggerInterface $logger,
+        private readonly string $plannerModel,
     ) {
     }
 
@@ -33,14 +39,17 @@ final class TripPlanningService
     {
         $usedAi = false;
         $draft = null;
+        $startedAt = microtime(true);
 
         try {
             $draft = $this->aiGenerator->generate($destination, $request, $places);
             $usedAi = true;
+            $this->recordUsage(true, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_SUCCESS, $startedAt);
         } catch (\Throwable $exception) {
             $this->logger->warning('AI trip draft generation failed, using deterministic fallback.', [
                 'exception' => $exception->getMessage(),
             ]);
+            $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_FALLBACK, $startedAt);
         }
 
         $draft ??= $this->fallbackGenerator->generate($destination, $request, $places);
@@ -52,5 +61,30 @@ final class TripPlanningService
             'warnings' => $warnings,
             'usedAi' => $usedAi,
         ];
+    }
+
+    private function recordUsage(bool $usedAi, string $purpose, string $status, float $startedAt): void
+    {
+        $tokenUsage = $usedAi ? $this->agent->lastTokenUsage() : null;
+        $model = is_array($tokenUsage) && isset($tokenUsage['model']) && is_string($tokenUsage['model'])
+            ? $tokenUsage['model']
+            : ($usedAi ? $this->plannerModel : null);
+
+        try {
+            $this->usageRecorder->record(
+                $purpose,
+                $usedAi,
+                'openai',
+                $model,
+                'trip_planner.v1',
+                $status,
+                $tokenUsage,
+                (int) round((microtime(true) - $startedAt) * 1000),
+            );
+        } catch (\Throwable $exception) {
+            $this->logger->warning('AI usage accounting failed (generation continues).', [
+                'exception' => $exception->getMessage(),
+            ]);
+        }
     }
 }

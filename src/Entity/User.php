@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -27,6 +28,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column]
     private string $password = '';
+
+    #[ORM\Column]
+    private bool $isVerified = false;
+
+    #[ORM\Column(length: 64, nullable: true, unique: true)]
+    private ?string $verificationTokenHash = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $verificationTokenExpiresAt = null;
+
+    #[ORM\Column(length: 64, nullable: true, unique: true)]
+    private ?string $passwordResetTokenHash = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $passwordResetTokenExpiresAt = null;
 
     public function __construct(string $email)
     {
@@ -80,5 +96,59 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function eraseCredentials(): void
     {
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->isVerified;
+    }
+
+    public function markVerified(): void
+    {
+        $this->isVerified = true;
+        $this->verificationTokenHash = null;
+        $this->verificationTokenExpiresAt = null;
+    }
+
+    public function getVerificationTokenHash(): ?string
+    {
+        return $this->verificationTokenHash;
+    }
+
+    public function setVerificationToken(string $tokenHash, \DateTimeImmutable $expiresAt): void
+    {
+        $this->verificationTokenHash = $tokenHash;
+        $this->verificationTokenExpiresAt = $expiresAt;
+    }
+
+    public function isVerificationTokenValid(\DateTimeImmutable $now): bool
+    {
+        return $this->verificationTokenHash !== null
+            && $this->verificationTokenExpiresAt !== null
+            && $this->verificationTokenExpiresAt > $now;
+    }
+
+    public function getPasswordResetTokenHash(): ?string
+    {
+        return $this->passwordResetTokenHash;
+    }
+
+    public function setPasswordResetToken(string $tokenHash, \DateTimeImmutable $expiresAt): void
+    {
+        $this->passwordResetTokenHash = $tokenHash;
+        $this->passwordResetTokenExpiresAt = $expiresAt;
+    }
+
+    public function isPasswordResetTokenValid(\DateTimeImmutable $now): bool
+    {
+        return $this->passwordResetTokenHash !== null
+            && $this->passwordResetTokenExpiresAt !== null
+            && $this->passwordResetTokenExpiresAt > $now;
+    }
+
+    public function clearPasswordResetToken(): void
+    {
+        $this->passwordResetTokenHash = null;
+        $this->passwordResetTokenExpiresAt = null;
     }
 }

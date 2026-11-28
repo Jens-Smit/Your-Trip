@@ -60,3 +60,133 @@ jobs:
         run: vendor/bin/phpunit
         env:
           DATABASE_URL: "sqlite:///var/test.db"
+
+  deployment-check:
+    name: Deployment-Check (Beispiel-Umgebung)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, iconv, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      - name: Deployment-Check with valid example environment
+        run: php bin/console app:deployment:check --skip-database
+        env:
+          APP_ENV: prod
+          APP_DEBUG: 0
+          APP_SECRET: ci-example-secret-32-chars-minimum-000
+          DATABASE_URL: "postgresql://ci:ci@127.0.0.1:5432/ci?serverVersion=16"
+          MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+          AFFILIATE_ENCRYPTION_KEY: "Y2ktZXhhbXBsZS0zMi1ieXRlLWtleS1ub3QtcHJvZCE="
+
+  postgres-integration:
+    name: PHPUnit gegen PostgreSQL (Integration)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: yourtrip
+          POSTGRES_PASSWORD: yourtrip
+          POSTGRES_DB: yourtrip_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U yourtrip"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, iconv, curl, openssl, pdo_sqlite, sqlite3, pdo_pgsql
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      - name: PHPUnit (Unit + Functional, PostgreSQL)
+        run: vendor/bin/phpunit
+        env:
+          DATABASE_URL: "postgresql://yourtrip:yourtrip@127.0.0.1:5432/yourtrip_test?serverVersion=16&charset=utf8"
+          MESSENGER_TRANSPORT_DSN: "sync://"
+
+  e2e:
+    name: E2E (Playwright, Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, iconv, curl, openssl, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        working-directory: tests/e2e
+        run: |
+          npm install
+          npx playwright install chromium --with-deps
+
+      - name: Run E2E tests
+        working-directory: tests/e2e
+        run: npm test
+
+  docker-build:
+    name: Docker-Build (Produktions-Image)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t yourtrip:ci-${{ github.sha }} .
+
+      - name: Smoke test (container startet, Health-Check erreichbar)
+        run: |
+          docker run -d --name yourtrip-smoke \
+            -e APP_ENV=prod -e APP_DEBUG=0 \
+            -e APP_SECRET=ci-example-secret-32-chars-minimum-000 \
+            -e DATABASE_URL="postgresql://ci:ci@127.0.0.1:5432/ci?serverVersion=16" \
+            -e MESSENGER_TRANSPORT_DSN="doctrine://default?auto_setup=0" \
+            -e AFFILIATE_ENCRYPTION_KEY="Y2ktZXhhbXBsZS0zMi1ieXRlLWtleS1ub3QtcHJvZCE=" \
+            -p 8088:80 yourtrip:ci-${{ github.sha }}
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8088/health >/dev/null 2>&1; then
+              echo "Health check OK"
+              docker rm -f yourtrip-smoke
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check failed"
+          docker logs yourtrip-smoke || true
+          docker rm -f yourtrip-smoke
+          exit 1
