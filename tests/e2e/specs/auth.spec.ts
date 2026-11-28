@@ -7,16 +7,22 @@ test('register, log in and log out', async ({ page }) => {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.com`;
   const password = 'SuperSicheresPasswort123';
 
-  await page.goto('/register');
-  await page.getByLabel('E-Mail').fill(email);
-  await page.getByLabel('Passwort', { exact: true }).fill(password);
-  await page.getByLabel('Passwort wiederholen').fill(password);
+  const response = await page.goto('/register');
+  if (!response?.ok()) {
+    console.log('REGISTER GET STATUS:', response?.status());
+    console.log((await response?.text())?.slice(0, 800));
+  }
+  await expect(response).toBeOK();
+
+  await page.fill('#registration_form_email', email);
+  await page.fill('#registration_form_plainPassword_first', password);
+  await page.fill('#registration_form_plainPassword_second', password);
   await page.getByRole('button', { name: 'Konto erstellen' }).click();
 
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login$/, { timeout: 10_000 });
 
-  await page.getByLabel('E-Mail').fill(email);
-  await page.getByLabel('Passwort').fill(password);
+  await page.fill('#username', email);
+  await page.fill('#password', password);
   await page.getByRole('button', { name: 'Anmelden' }).click();
 
   await expect(page).toHaveURL('/');

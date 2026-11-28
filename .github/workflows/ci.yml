@@ -164,6 +164,14 @@ jobs:
         working-directory: tests/e2e
         run: npm test
 
+      - name: Upload E2E test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: tests/e2e/test-results/
+          retention-days: 7
+
   docker-build:
     name: Docker-Build (Produktions-Image)
     runs-on: ubuntu-latest

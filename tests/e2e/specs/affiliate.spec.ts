@@ -6,7 +6,11 @@ import { test, expect } from '@playwright/test';
  */
 test('destination page loads and affiliate redirect rejects invalid ids', async ({ page }) => {
   const response = await page.goto('/destinations');
-  expect(response?.ok()).toBeTruthy();
+  if (!response?.ok()) {
+    console.log('DESTINATIONS STATUS:', response?.status());
+    console.log((await response?.text())?.slice(0, 800));
+  }
+  await expect(response).toBeOK();
 
   const invalid = await page.request.get('/out/affiliate/999999');
   expect([404, 410]).toContain(invalid.status());
