@@ -158,11 +158,13 @@ jobs:
       - name: Prepare E2E database (schema)
         run: php bin/console doctrine:schema:update --force
         env:
-          DATABASE_URL: "sqlite:///./var/e2e.db"
+          DATABASE_URL: "sqlite:///${{ github.workspace }}/var/e2e.db"
 
       - name: Run E2E tests
         working-directory: tests/e2e
         run: npm test
+        env:
+          E2E_DATABASE_URL: "sqlite:///${{ github.workspace }}/var/e2e.db"
 
       - name: Upload E2E test results
         if: failure()
