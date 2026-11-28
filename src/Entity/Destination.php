@@ -12,6 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: DestinationRepository::class)]
 #[ORM\UniqueConstraint(name: 'destination_slug_idx', columns: ['slug'])]
+#[ORM\UniqueConstraint(name: 'destination_geonames_idx', columns: ['geonames_id'])]
 class Destination
 {
     #[ORM\Id]
@@ -42,6 +43,39 @@ class Destination
 
     #[ORM\Column]
     private bool $published = true;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $latitude = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $longitude = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $geonamesId = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $population = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'country_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Country $countryEntity = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Region $region = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?DataSource $dataSource = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastSyncedAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastEnrichedAt = null;
+
+    #[ORM\Column]
+    private bool $manualOverride = false;
 
     /** @var Collection<int, Place> */
     #[ORM\OneToMany(mappedBy: 'destination', targetEntity: Place::class, orphanRemoval: true)]
@@ -74,6 +108,36 @@ class Destination
         return $this->name;
     }
 
+    public function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function setCountry(string $country): void
+    {
+        $this->country = $country;
+    }
+
+    public function setTagline(string $tagline): void
+    {
+        $this->tagline = $tagline;
+    }
+
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
+    public function setBestSeason(string $bestSeason): void
+    {
+        $this->bestSeason = $bestSeason;
+    }
+
+    public function setRecommendedStayDays(int $recommendedStayDays): void
+    {
+        $this->recommendedStayDays = $recommendedStayDays;
+    }
+
     public function getCountry(): string
     {
         return $this->country;
@@ -102,6 +166,102 @@ class Destination
     public function isPublished(): bool
     {
         return $this->published;
+    }
+
+    public function getLatitude(): ?float
+    {
+        return $this->latitude;
+    }
+
+    public function getLongitude(): ?float
+    {
+        return $this->longitude;
+    }
+
+    public function setCoordinates(?float $latitude, ?float $longitude): void
+    {
+        $this->latitude = $latitude;
+        $this->longitude = $longitude;
+    }
+
+    public function getGeonamesId(): ?int
+    {
+        return $this->geonamesId;
+    }
+
+    public function setGeonamesId(?int $geonamesId): void
+    {
+        $this->geonamesId = $geonamesId;
+    }
+
+    public function getPopulation(): ?int
+    {
+        return $this->population;
+    }
+
+    public function setPopulation(?int $population): void
+    {
+        $this->population = $population;
+    }
+
+    public function getCountryEntity(): ?Country
+    {
+        return $this->countryEntity;
+    }
+
+    public function setCountryEntity(?Country $countryEntity): void
+    {
+        $this->countryEntity = $countryEntity;
+    }
+
+    public function getRegion(): ?Region
+    {
+        return $this->region;
+    }
+
+    public function setRegion(?Region $region): void
+    {
+        $this->region = $region;
+    }
+
+    public function getDataSource(): ?DataSource
+    {
+        return $this->dataSource;
+    }
+
+    public function setDataSource(?DataSource $dataSource): void
+    {
+        $this->dataSource = $dataSource;
+    }
+
+    public function getLastSyncedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSyncedAt;
+    }
+
+    public function setLastSyncedAt(?\DateTimeImmutable $lastSyncedAt): void
+    {
+        $this->lastSyncedAt = $lastSyncedAt;
+    }
+
+    public function getLastEnrichedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastEnrichedAt;
+    }
+
+    public function setLastEnrichedAt(?\DateTimeImmutable $lastEnrichedAt): void
+    {
+        $this->lastEnrichedAt = $lastEnrichedAt;
+    }
+
+    public function isManualOverride(): bool
+    {
+        return $this->manualOverride;
+    }
+
+    public function markManualOverride(): void
+    {
+        $this->manualOverride = true;
     }
 
     /** @return Collection<int, Place> */

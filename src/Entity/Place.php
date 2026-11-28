@@ -44,6 +44,19 @@ class Place
     #[ORM\Column]
     private bool $published = true;
 
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $externalId = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'data_source_id', nullable: true, onDelete: 'SET NULL')]
+    private ?DataSource $dataSource = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastSyncedAt = null;
+
+    #[ORM\Column]
+    private bool $manualOverride = false;
+
     #[ORM\ManyToOne(inversedBy: 'places')]
     #[ORM\JoinColumn(nullable: false)]
     private Destination $destination;
@@ -119,8 +132,53 @@ class Place
         return $this->published;
     }
 
+    public function getExternalId(): ?string
+    {
+        return $this->externalId;
+    }
+
+    public function setExternalId(?string $externalId): void
+    {
+        $this->externalId = $externalId;
+    }
+
+    public function getDataSource(): ?DataSource
+    {
+        return $this->dataSource;
+    }
+
+    public function setDataSource(?DataSource $dataSource): void
+    {
+        $this->dataSource = $dataSource;
+    }
+
+    public function getLastSyncedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSyncedAt;
+    }
+
+    public function setLastSyncedAt(?\DateTimeImmutable $lastSyncedAt): void
+    {
+        $this->lastSyncedAt = $lastSyncedAt;
+    }
+
+    public function isManualOverride(): bool
+    {
+        return $this->manualOverride;
+    }
+
+    public function markManualOverride(): void
+    {
+        $this->manualOverride = true;
+    }
+
     public function getDestination(): Destination
     {
         return $this->destination;
+    }
+
+    public function setDestination(Destination $destination): void
+    {
+        $this->destination = $destination;
     }
 }

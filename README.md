@@ -29,6 +29,17 @@ verwendet werden; Schemaänderungen laufen ausschließlich über Doctrine-Migrat
 Ohne `OPENAI_API_KEY` erstellt `TripPlanningService` den Reiseentwurf über den
 deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
 
+## Automatischer Destination-Aufbau
+
+- Europa-Import (Länder, Regionen, Städte) automatisch über GeoNames (CC BY 4.0):
+  `php bin/console app:geo:import` – asynchron via Messenger, Batch je Land.
+- Touristische Inhalte (POIs, Unterkünfte, Aktivitäten) werden bedarfsgesteuert
+  über OpenStreetMap (ODbL) nachgeladen: `php bin/console app:destination:enrich <slug>`.
+- Freitext-Ziele im Wizard werden on demand gefunden/angelegt; eine manuelle
+  CSV-Pflege ist nicht erforderlich (Admin-CSV bleibt optionales Werkzeug).
+- Konfiguration: `GEONAMES_USERNAME`, `OVERPASS_ENDPOINT`; Details, Lizenzen und
+  Datenmodell: `docs/DESTINATIONS.md`.
+
 ## Affiliate-System (Admin)
 
 - Admin-Bereich: `/admin/affiliate` (nur `ROLE_ADMIN`) – Partnerkatalog,

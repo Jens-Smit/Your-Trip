@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Entity\DataSource;
+use App\Entity\Destination;
+use App\Entity\GeoImportRun;
+use App\Repository\AccommodationRepository;
+use App\Repository\ActivityRepository;
+use App\Repository\DestinationRepository;
+use App\Repository\PlaceRepository;
+use App\Tests\Support\FakeTourismDataGateway;
+use App\Tests\Support\TestDestinationFactory;
+use App\Tourism\DestinationEnrichmentService;
+use App\Tourism\Dto\AccommodationRecord;
+use App\Tourism\Dto\ActivityRecord;
+use App\Tourism\Dto\PoiRecord;
+
+/**
+ * Verifies the on-demand tourist enrichment: POIs, accommodations and
+ * activities are fetched once, stored idempotently and refreshed only
+ * after the freshness window (or with force).
+ */
+final class DestinationEnrichmentServiceTest extends FunctionalTestCase
+{
+    private DestinationEnrichmentService $enrichmentService;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        FakeTourismDataGateway::reset();
+        $gateway = self::getContainer()->get(FakeTourismDataGateway::class);
+        \assert($gateway instanceof FakeTourismDataGateway);
+
+        $enrichmentService = self::getContainer()->get(DestinationEnrichmentService::class);
+        \assert($enrichmentService instanceof DestinationEnrichmentService);
+        $this->enrichmentService = $enrichmentService;
+    }
+
+    public function testEnrichCreatesTouristContentAndIsIdempotent(): void
+    {
+        $destination = $this->seedDestinationWithCoords();
+        $this->seedGatewayData();
+
+        $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+        $result = $this->enrichmentService->enrich($destination, $run);
+
+        self::assertSame(['places' => 2, 'accommodations' => 1, 'activities' => 1, 'offers' => 0, 'skipped' => false], $result);
+
+        $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+        $second = $this->enrichmentService->enrich($destination, $run2, force: true);
+
+        self::assertSame(0, $second['places'], 'POIs duerfen nicht dupliziert werden.');
+        self::assertSame(0, $second['accommodations'], 'Unterkuenfte duerfen nicht dupliziert werden.');
+        self::assertSame(0, $second['activities'], 'Aktivitaeten duerfen nicht dupliziert werden.');
+
+        $this->entityManager()->clear();
+        $reloaded = $this->destinationRepository()->findOneBySlugIncludingUnpublished($destination->getSlug());
+        \assert($reloaded !== null);
+
+        self::assertSame(2, $this->placeRepository()->countForDestination($reloaded));
+        self::assertSame(1, $this->accommodationRepository()->countForDestination($reloaded));
+        self::assertSame(1, $this->activityRepository()->countForDestination($reloaded));
+        self::assertNotNull($reloaded->getLastEnrichedAt());
+    }
+
+    public function testFreshDataSkipsApiCalls(): void
+    {
+        $destination = $this->seedDestinationWithCoords();
+        $this->seedGatewayData();
+
+        $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+        $this->enrichmentService->enrich($destination, $run);
+
+        FakeTourismDataGateway::$pois = [];
+        FakeTourismDataGateway::$accommodations = [];
+        FakeTourismDataGateway::$activities = [];
+
+        $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+        $second = $this->enrichmentService->enrich($destination, $run2);
+
+        self::assertTrue($second['skipped'], 'Frische Daten duerfen keine API-Aufrufe ausloesen.');
+        self::assertSame(2, $this->placeRepository()->countForDestination($destination));
+    }
+
+    public function testEnrichRequiresCoordinates(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->flush();
+
+        $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+
+        $this->expectException(\App\Exception\GeoImportException::class);
+        $this->enrichmentService->enrich($destination, $run);
+    }
+
+    private function seedDestinationWithCoords(): Destination
+    {
+        $destination = TestDestinationFactory::destination('luebeck');
+        $destination->setName('Luebeck');
+        $destination->setCoordinates(53.8656, 10.6846);
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->flush();
+
+        return $destination;
+    }
+
+    private function seedGatewayData(): void
+    {
+        FakeTourismDataGateway::$pois = [
+            new PoiRecord('node/1', 'Holstentor', 'sight', 53.8656, 10.6846),
+            new PoiRecord('node/2', 'Buddenbrookhaus', 'museum', 53.8660, 10.6860),
+        ];
+        FakeTourismDataGateway::$accommodations = [
+            new AccommodationRecord('node/3', 'Hotel Stadtpark', 'hotel', 53.87, 10.69, 'Musterstrasse 1'),
+        ];
+        FakeTourismDataGateway::$activities = [
+            new ActivityRecord('node/4', 'Travemuender Strandspaziergang', 'water_sports', 53.96, 10.87),
+        ];
+    }
+
+    private function destinationRepository(): DestinationRepository
+    {
+        $repository = self::getContainer()->get(DestinationRepository::class);
+        \assert($repository instanceof DestinationRepository);
+
+        return $repository;
+    }
+
+    private function placeRepository(): \App\Repository\PlaceRepository
+    {
+        $repository = self::getContainer()->get(\App\Repository\PlaceRepository::class);
+        \assert($repository instanceof \App\Repository\PlaceRepository);
+
+        return $repository;
+    }
+
+    private function accommodationRepository(): AccommodationRepository
+    {
+        $repository = self::getContainer()->get(AccommodationRepository::class);
+        \assert($repository instanceof AccommodationRepository);
+
+        return $repository;
+    }
+
+    private function activityRepository(): ActivityRepository
+    {
+        $repository = self::getContainer()->get(ActivityRepository::class);
+        \assert($repository instanceof ActivityRepository);
+
+        return $repository;
+    }
+}

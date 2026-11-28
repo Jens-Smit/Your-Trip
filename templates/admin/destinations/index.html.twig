@@ -1,0 +1,160 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Destination-Manager &ndash; YourTrip{% endblock %}
+
+{% block body %}
+<h1>Destination-Manager</h1>
+
+<p class="muted">
+    {{ counts.destinations }} Destinationen, {{ counts.countries }} L&auml;nder.
+    Der geografische Basisimport l&auml;uft automatisch &uuml;ber GeoNames (CC BY 4.0),
+    touristische Inhalte &uuml;ber OpenStreetMap (ODbL).
+</p>
+
+<div class="card">
+    <h2>Automatische Importe starten</h2>
+    <form method="post" action="{{ path('app_admin_destinations_import') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_import') }}">
+        <label for="continent">Kontinent</label>
+        <select name="continent" id="continent">
+            <option value="EU">Europa (EU)</option>
+        </select>
+        <button type="submit" class="btn btn-accent">Europa-Import starten</button>
+    </form>
+
+    <form method="post" action="{{ path('app_admin_destinations_import_country') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_import_country') }}">
+        <label for="country">Einzelnes Land (ISO-Code, z. B. DE)</label>
+        <input type="text" name="country" id="country" maxlength="2" placeholder="DE">
+        <button type="submit" class="btn">Land-Import starten</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Destinationen durchsuchen</h2>
+    <form method="get" action="{{ path('app_admin_destinations_index') }}">
+        <label for="q">Suche (Name)</label>
+        <input type="text" name="q" id="q" value="{{ query }}">
+        <label for="country-filter">Land</label>
+        <select name="country" id="country-filter">
+            <option value="0">Alle</option>
+            {% for country in countries %}
+                <option value="{{ country.id }}" {% if country.id == selectedCountry %}selected{% endif %}>{{ country.name }} ({{ country.isoCode }})</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn">Filtern</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Slug</th>
+                <th>Land</th>
+                <th>Region</th>
+                <th>Koordinaten</th>
+                <th>GeoNames-ID</th>
+                <th>Quelle</th>
+                <th>Letzte Anreicherung</th>
+                <th>Manuell</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for destination in destinations %}
+            <tr>
+                <td>{{ destination.name }}</td>
+                <td>{{ destination.slug }}</td>
+                <td>{{ destination.countryEntity ? destination.countryEntity.name : destination.country }}</td>
+                <td>{{ destination.region ? destination.region.name : '&ndash;' }}</td>
+                <td>
+                    {% if destination.latitude is not null %}
+                        {{ destination.latitude|round(3) }}, {{ destination.longitude|round(3) }}
+                    {% else %}&ndash;{% endif %}
+                </td>
+                <td>{{ destination.geonamesId ?: '&ndash;' }}</td>
+                <td>{{ destination.dataSource ? destination.dataSource.name : '&ndash;' }}</td>
+                <td>{{ destination.lastEnrichedAt ? destination.lastEnrichedAt|date('d.m.Y H:i') : '&ndash;' }}</td>
+                <td>{{ destination.manualOverride ? 'ja' : 'nein' }}</td>
+                <td><a href="{{ path('app_admin_destinations_show', { id: destination.id }) }}">Details</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="10">Keine Destinationen gefunden.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Datenquellen</h2>
+    <table>
+        <thead>
+            <tr><th>Quelle</th><th>Lizenz</th><th>Attribution</th><th>Nutzungsbedingungen</th><th>Letzter Lauf</th></tr>
+        </thead>
+        <tbody>
+        {% for source in dataSources %}
+            <tr>
+                <td>{{ source.name }}</td>
+                <td>{{ source.license }}</td>
+                <td>{{ source.attribution }}</td>
+                <td>{{ source.termsUrl }}</td>
+                <td>{{ source.lastRunAt ? source.lastRunAt|date('d.m.Y H:i') : '&ndash;' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Noch keine Importl&auml;ufe erfolgt.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Importl&auml;ufe</h2>
+    <table>
+        <thead>
+            <tr><th>Start</th><th>Scope</th><th>Quelle</th><th>Betreff</th><th>Status</th><th>Z&auml;hle</th><th>Fehler</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for run in runs %}
+            <tr>
+                <td>{{ run.startedAt|date('d.m.Y H:i') }}</td>
+                <td>{{ run.scope }}</td>
+                <td>{{ run.sourceKey }}</td>
+                <td>{{ run.subject }}</td>
+                <td>{{ run.status }}</td>
+                <td>
+                    {{ run.countries }} L / {{ run.regions }} R / {{ run.cities }} St / {{ run.places }} POI / {{ run.accommodations }} U / {{ run.activities }} A
+                </td>
+                <td>{{ run.error ? run.error|slice(0, 80) : '' }}</td>
+                <td>
+                    {% if run.status != 'completed' %}
+                    <form method="post" action="{{ path('app_admin_destinations_retry_run', { id: run.id }) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_retry') }}">
+                        <button type="submit" class="btn">Erneut ausf&uuml;hren</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="8">Keine Importl&auml;ufe vorhanden.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    {% if failedRuns|length > 0 %}
+        <p class="muted">{{ failedRuns|length }} fehlgeschlagene L&auml;ufe (inkl. oben, erneuter Start je Lauf m&ouml;glich).</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>CSV-Import und -Export (optional)</h2>
+    <p><a class="btn" href="{{ path('app_admin_destinations_csv_export') }}">Destinationen als CSV exportieren</a></p>
+
+    <form method="post" action="{{ path('app_admin_destinations_csv_import') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_csv_import') }}">
+        <label for="csv">CSV einf&uuml;gen (Kopfzeile: slug,name,country,latitude,longitude,tagline,description,best_season,recommended_stay_days)</label>
+        <textarea name="csv" id="csv" rows="6" cols="100"></textarea>
+        <button type="submit" class="btn btn-accent">CSV importieren</button>
+    </form>
+    <p class="muted">Manuell importierte Destinationen werden beim automatischen Import nicht &uuml;berschrieben.</p>
+</div>
+{% endblock %}

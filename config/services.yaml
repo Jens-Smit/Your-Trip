@@ -1,4 +1,11 @@
 parameters:
+    app.geonames.min_request_interval_ms: 1200
+    app.overpass.min_request_interval_ms: 2000
+    app.geo.default_min_city_population: 15000
+    app.geo.import_admin2: false
+    app.enrich.ttl_days: 30
+    app.enrich.max_items_per_type: 50
+    app.enrich.search_radius_meters: 15000
 
 services:
     _defaults:

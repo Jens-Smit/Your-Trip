@@ -1,0 +1,235 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tourism;
+
+use App\Entity\Activity;
+use App\Entity\Accommodation;
+use App\Entity\DataSource;
+use App\Entity\Destination;
+use App\Entity\GeoImportRun;
+use App\Entity\Place;
+use App\Exception\GeoImportException;
+use App\Repository\AccommodationRepository;
+use App\Repository\ActivityRepository;
+use App\Repository\DataSourceRepository;
+use App\Repository\PlaceRepository;
+use App\Service\Affiliate\AccommodationOfferMatcher;
+use App\Tourism\Contract\TourismDataGatewayInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\String\Slugger\SluggerInterface;
+
+/**
+ * Enriches a destination with tourist content on demand: sights (Places),
+ * accommodations and activities are fetched from the tourism gateway,
+ * stored idempotently (deduplicated by source and external identifier) and
+ * matched with affiliate offers. A freshness window prevents unnecessary
+ * API calls on repeated requests; manual records are never overwritten.
+ */
+final class DestinationEnrichmentService
+{
+    public function __construct(
+        private readonly TourismDataGatewayInterface $gateway,
+        private readonly PlaceRepository $placeRepository,
+        private readonly AccommodationRepository $accommodationRepository,
+        private readonly ActivityRepository $activityRepository,
+        private readonly DataSourceRepository $dataSourceRepository,
+        private readonly AccommodationOfferMatcher $offerMatcher,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly SluggerInterface $slugger,
+        private readonly LoggerInterface $logger,
+        #[Autowire(param: 'app.enrich.ttl_days')]
+        private readonly int $ttlDays = 30,
+        #[Autowire(param: 'app.enrich.max_items_per_type')]
+        private readonly int $maxItemsPerType = 50,
+    ) {
+    }
+
+    public function isFresh(Destination $destination): bool
+    {
+        $lastEnrichedAt = $destination->getLastEnrichedAt();
+        if ($lastEnrichedAt === null) {
+            return false;
+        }
+
+        $ageDays = (int) $lastEnrichedAt->diff(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('%a');
+
+        return $ageDays < $this->ttlDays;
+    }
+
+    /**
+     * @return array{places: int, accommodations: int, activities: int, offers: int, skipped: bool}
+     */
+    public function enrich(Destination $destination, GeoImportRun $run, bool $force = false): array
+    {
+        if (!$force && $destination->getLastEnrichedAt() !== null) {
+            $ageDays = (int) $destination->getLastEnrichedAt()->diff(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('%a');
+            if ($ageDays < $this->ttlDays) {
+                $this->logger->info('Enrichment skipped: data is still fresh.', ['slug' => $destination->getSlug()]);
+
+                return ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'skipped' => true];
+            }
+        }
+
+        $source = $this->dataSourceRepository->findOrCreate(DataSource::OPENSTREETMAP);
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $counts = ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0];
+
+        if ($destination->getLatitude() === null || $destination->getLongitude() === null) {
+            throw new GeoImportException(sprintf('Destination "%s" hat keine Koordinaten, Anreicherung nicht moeglich.', $destination->getSlug()));
+        }
+
+        foreach ($this->gateway->findPointsOfInterest($destination, $this->maxItemsPerType) as $record) {
+            $this->upsertPlace($destination, $record, $source, $now, $counts, $run);
+        }
+
+        foreach ($this->gateway->findAccommodations($destination, $this->maxItemsPerType) as $record) {
+            $accommodation = $this->upsertAccommodation($destination, $record, $source, $now, $counts, $run);
+
+            if ($accommodation !== null) {
+                $offer = $this->offerMatcher->match($accommodation, $destination);
+                if ($offer !== null) {
+                    ++$counts['offers'];
+                }
+            }
+        }
+
+        foreach ($this->gateway->findActivities($destination, $this->maxItemsPerType) as $record) {
+            $this->upsertActivity($destination, $record, $source, $now, $counts, $run);
+        }
+
+        $destination->setLastEnrichedAt($now);
+        $source->markRun($now);
+        $this->entityManager->flush();
+
+        return [
+            'places' => $counts['places'],
+            'accommodations' => $counts['accommodations'],
+            'activities' => $counts['activities'],
+            'offers' => $counts['offers'],
+            'skipped' => false,
+        ];
+    }
+
+    /**
+     * @param array{places: int, accommodations: int, activities: int, offers: int} $counts
+     */
+    private function upsertPlace(
+        Destination $destination,
+        \App\Tourism\Dto\PoiRecord $record,
+        DataSource $source,
+        \DateTimeImmutable $now,
+        array &$counts,
+        GeoImportRun $run,
+    ): void {
+        $existing = $this->placeRepository->findImported($destination, $source, $record->externalId);
+
+        if ($existing !== null) {
+            if ($existing->isManualOverride()) {
+                return;
+            }
+
+            $existing->setLastSyncedAt($now);
+
+            return;
+        }
+
+        $place = new Place(
+            $destination,
+            $this->placeSlug($destination, $record->name),
+            $record->name,
+            $record->category,
+            sprintf('Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort pruefen.'),
+            $record->latitude,
+            $record->longitude,
+        );
+        $place->setExternalId($record->externalId);
+        $place->setDataSource($source);
+        $place->setLastSyncedAt($now);
+        $this->entityManager->persist($place);
+        ++$counts['places'];
+        $run->incrementPlaces();
+    }
+
+    /**
+     * @param array{places: int, accommodations: int, activities: int, offers: int} $counts
+     */
+    private function upsertAccommodation(
+        Destination $destination,
+        \App\Tourism\Dto\AccommodationRecord $record,
+        DataSource $source,
+        \DateTimeImmutable $now,
+        array &$counts,
+        GeoImportRun $run,
+    ): ?Accommodation {
+        $existing = $this->accommodationRepository->findImported($destination, $source, $record->externalId);
+
+        if ($existing !== null) {
+            if ($existing->isManualOverride()) {
+                return null;
+            }
+
+            $existing->setLastSyncedAt($now);
+
+            return $existing;
+        }
+
+        $accommodation = new Accommodation($destination, $record->name, $record->type, $record->latitude, $record->longitude, $record->externalId);
+        $accommodation->setAddress($record->address);
+        $accommodation->setDataSource($source);
+        $accommodation->setLastSyncedAt($now);
+        $this->entityManager->persist($accommodation);
+        ++$counts['accommodations'];
+        $run->incrementAccommodations();
+
+        return $accommodation;
+    }
+
+    /**
+     * @param array{places: int, accommodations: int, activities: int, offers: int} $counts
+     */
+    private function upsertActivity(
+        Destination $destination,
+        \App\Tourism\Dto\ActivityRecord $record,
+        DataSource $source,
+        \DateTimeImmutable $now,
+        array &$counts,
+        GeoImportRun $run,
+    ): void {
+        $existing = $this->activityRepository->findImported($destination, $source, $record->externalId);
+
+        if ($existing !== null) {
+            if ($existing->isManualOverride()) {
+                return;
+            }
+
+            $existing->setLastSyncedAt($now);
+
+            return;
+        }
+
+        $activity = new Activity($destination, $record->name, $record->category, $record->latitude, $record->longitude, $record->externalId);
+        $activity->setDataSource($source);
+        $activity->setLastSyncedAt($now);
+        $this->entityManager->persist($activity);
+        ++$counts['activities'];
+        $run->incrementActivities();
+    }
+
+    private function placeSlug(Destination $destination, string $name): string
+    {
+        $base = $this->slugger->slug($name)->lower()->toString();
+        $candidate = $base;
+        $suffix = 2;
+
+        while ($this->placeRepository->findOneBy(['slug' => $candidate]) !== null) {
+            $candidate = sprintf('%s-%d', $base, $suffix);
+            ++$suffix;
+        }
+
+        return $candidate;
+    }
+}

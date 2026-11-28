@@ -34,7 +34,11 @@
 | Automatische Affiliate-Linkgenerierung | tested | deterministisch/idempotent, Host-Allowlist, getrennte Speicherung |
 | Affiliate-Angebote auf Destinationseiten | implemented | Kennzeichnung als Werbung/Partnerangebot, `rel="nofollow sponsored"` |
 | Messenger-Worker (Compose) | implemented | `messenger:consume async` + `failed`-Transport, `messenger_messages` via Migration |
-| Admin-Bereich (Destinationen/Places) | planned | |
+| Admin-Bereich (Destinationen/Places) | implemented | Destination-Manager `/admin/destinations`: Suche, Import-/Anreicherungslaeufe, Retry, Duplikate-Merge, CSV-Import/-Export (optional) |
+| Automatischer geografischer Basisimport (Europa) | implemented | GeoNames-Adapter (CC BY 4.0), idempotente Upserts, Messenger-Batches je Land, `app:geo:import`; siehe `docs/DESTINATIONS.md` |
+| Bedarfsgesteuerte Touristen-Anreicherung | implemented | OSM/Overpass-Adapter (ODbL), Frische-Fenster, `app:destination:enrich`; POIs/Unterkuenfte/Aktivitaeten on demand |
+| Freitext-Destinationssuche im Wizard | implemented | `DestinationResolver` legt unbekannte Ziele on demand an; Planung ohne touristische Zusatzdaten moeglich |
+| Affiliate-Zuordnung fuer Unterkuenfte | implemented | `AccommodationOfferMatcher`, nicht blockierend; Linkgenerierung nur mit aktiven, unterstuetzten Partnern |
 | PostGIS | planned | aktuell Float-Koordinaten |
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
 | Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich (Betreiber-Aufgabenplan H-3) |

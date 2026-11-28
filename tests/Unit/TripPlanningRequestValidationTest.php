@@ -28,13 +28,23 @@ final class TripPlanningRequestValidationTest extends TestCase
         self::assertCount(0, $violations);
     }
 
-    public function testEmptyDestinationSlugIsRejected(): void
+    public function testEmptyDestinationSelectionIsRejected(): void
     {
         $request = new TripPlanningRequest();
 
         $violations = $this->validator->validate($request);
 
         self::assertGreaterThan(0, $violations->count());
+    }
+
+    public function testFreeTextDestinationQueryAloneIsValid(): void
+    {
+        $request = new TripPlanningRequest();
+        $request->destinationQuery = 'Luebeck';
+
+        $violations = $this->validator->validate($request);
+
+        self::assertCount(0, $violations);
     }
 
     public function testNegativeAdultsIsRejected(): void

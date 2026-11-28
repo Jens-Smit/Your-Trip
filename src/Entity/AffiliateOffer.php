@@ -68,6 +68,10 @@ class AffiliateOffer
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Place $place = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Accommodation $accommodation = null;
+
     #[ORM\Column(length: 5, nullable: true)]
     private ?string $market = null;
 
@@ -208,6 +212,16 @@ class AffiliateOffer
     public function setPlace(?Place $place): void
     {
         $this->place = $place;
+    }
+
+    public function getAccommodation(): ?Accommodation
+    {
+        return $this->accommodation;
+    }
+
+    public function setAccommodation(?Accommodation $accommodation): void
+    {
+        $this->accommodation = $accommodation;
     }
 
     public function getMarket(): ?string
