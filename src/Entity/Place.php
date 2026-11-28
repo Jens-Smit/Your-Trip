@@ -176,4 +176,9 @@ class Place
     {
         return $this->destination;
     }
+
+    public function setDestination(Destination $destination): void
+    {
+        $this->destination = $destination;
+    }
 }

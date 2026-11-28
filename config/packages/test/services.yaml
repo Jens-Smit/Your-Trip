@@ -8,8 +8,11 @@ parameters:
     env(OVERPASS_ENDPOINT): 'https://overpass.test/api/interpreter'
 
 services:
-    App\Tests\Support\FakeGeoDataGateway: ~
-    App\Tests\Support\FakeTourismDataGateway: ~
+    App\Tests\Support\FakeGeoDataGateway:
+        public: true
+
+    App\Tests\Support\FakeTourismDataGateway:
+        public: true
 
     App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
     App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'

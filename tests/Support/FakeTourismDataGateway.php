@@ -5,33 +5,36 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Entity\Destination;
+use App\Exception\GeoImportException;
 use App\Tourism\Contract\TourismDataGatewayInterface;
 use App\Tourism\Dto\AccommodationRecord;
 use App\Tourism\Dto\ActivityRecord;
 use App\Tourism\Dto\PoiRecord;
 
 /**
- * Deterministic in-memory replacement for the Overpass gateway.
+ * Deterministic in-memory replacement for the Overpass gateway. Storage is
+ * static because the functional test kernel reboots between requests and
+ * would otherwise discard instance state.
  */
 final class FakeTourismDataGateway implements TourismDataGatewayInterface
 {
     /** @var list<PoiRecord> */
-    public array $pois = [];
+    public static array $pois = [];
 
     /** @var list<AccommodationRecord> */
-    public array $accommodations = [];
+    public static array $accommodations = [];
 
     /** @var list<ActivityRecord> */
-    public array $activities = [];
+    public static array $activities = [];
 
-    public bool $fail = false;
+    public static bool $fail = false;
 
-    public function reset(): void
+    public static function reset(): void
     {
-        $this->pois = [];
-        $this->accommodations = [];
-        $this->activities = [];
-        $this->fail = false;
+        self::$pois = [];
+        self::$accommodations = [];
+        self::$activities = [];
+        self::$fail = false;
     }
 
     /** @return list<PoiRecord> */
@@ -39,7 +42,7 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
     {
         $this->assertHealthy();
 
-        return array_slice($this->pois, 0, $limit);
+        return array_slice(self::$pois, 0, $limit);
     }
 
     /** @return list<AccommodationRecord> */
@@ -47,7 +50,7 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
     {
         $this->assertHealthy();
 
-        return array_slice($this->accommodations, 0, $limit);
+        return array_slice(self::$accommodations, 0, $limit);
     }
 
     /** @return list<ActivityRecord> */
@@ -55,13 +58,13 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
     {
         $this->assertHealthy();
 
-        return array_slice($this->activities, 0, $limit);
+        return array_slice(self::$activities, 0, $limit);
     }
 
     private function assertHealthy(): void
     {
-        if ($this->fail) {
-            throw new \App\Exception\GeoImportException('Fake tourism gateway failure.');
+        if (self::$fail) {
+            throw new GeoImportException('Fake tourism gateway failure.');
         }
     }
 }

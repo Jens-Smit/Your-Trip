@@ -4,41 +4,44 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Exception\GeoImportException;
 use App\Geo\Contract\GeoDataGatewayInterface;
 use App\Geo\Dto\CityRecord;
 use App\Geo\Dto\CountryRecord;
 use App\Geo\Dto\RegionRecord;
 
 /**
- * Deterministic in-memory replacement for the GeoNames gateway.
+ * Deterministic in-memory replacement for the GeoNames gateway. Storage is
+ * static because the functional test kernel reboots between requests and
+ * would otherwise discard instance state.
  */
 final class FakeGeoDataGateway implements GeoDataGatewayInterface
 {
     /** @var list<CountryRecord> */
-    public array $countries = [];
+    public static array $countries = [];
 
     /** @var array<string, list<RegionRecord>> */
-    public array $regionsByCountry = [];
+    public static array $regionsByCountry = [];
 
     /** @var array<int, list<RegionRecord>> */
-    public array $subRegionsByParent = [];
+    public static array $subRegionsByParent = [];
 
     /** @var array<string, list<CityRecord>> */
-    public array $citiesByCountry = [];
+    public static array $citiesByCountry = [];
 
     /** @var array<string, CityRecord> lowercase name => record */
-    public array $citiesByName = [];
+    public static array $citiesByName = [];
 
-    public bool $fail = false;
+    public static bool $fail = false;
 
-    public function reset(): void
+    public static function reset(): void
     {
-        $this->countries = [];
-        $this->regionsByCountry = [];
-        $this->subRegionsByParent = [];
-        $this->citiesByCountry = [];
-        $this->citiesByName = [];
-        $this->fail = false;
+        self::$countries = [];
+        self::$regionsByCountry = [];
+        self::$subRegionsByParent = [];
+        self::$citiesByCountry = [];
+        self::$citiesByName = [];
+        self::$fail = false;
     }
 
     /** @return list<CountryRecord> */
@@ -47,7 +50,7 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
         $this->assertHealthy();
 
         return array_values(array_filter(
-            $this->countries,
+            self::$countries,
             static fn (CountryRecord $record): bool => strtoupper($continentCode) === 'EU',
         ));
     }
@@ -57,7 +60,7 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
     {
         $this->assertHealthy();
 
-        return $this->regionsByCountry[strtoupper($countryIso)] ?? [];
+        return self::$regionsByCountry[strtoupper($countryIso)] ?? [];
     }
 
     /** @return list<RegionRecord> */
@@ -65,7 +68,7 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
     {
         $this->assertHealthy();
 
-        return $this->subRegionsByParent[$parentGeonamesId] ?? [];
+        return self::$subRegionsByParent[$parentGeonamesId] ?? [];
     }
 
     /** @return list<CityRecord> */
@@ -73,7 +76,7 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
     {
         $this->assertHealthy();
 
-        $cities = $this->citiesByCountry[strtoupper($countryIso)] ?? [];
+        $cities = self::$citiesByCountry[strtoupper($countryIso)] ?? [];
 
         return array_values(array_filter(
             $cities,
@@ -85,7 +88,7 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
     {
         $this->assertHealthy();
 
-        $record = $this->citiesByName[mb_strtolower(trim($name))] ?? null;
+        $record = self::$citiesByName[mb_strtolower(trim($name))] ?? null;
         if ($record !== null && $countryIso !== null && $record->countryIso !== strtoupper($countryIso)) {
             return null;
         }
@@ -93,26 +96,26 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
         return $record;
     }
 
-    public function addCountry(CountryRecord $record): void
+    public static function addCountry(CountryRecord $record): void
     {
-        $this->countries[] = $record;
+        self::$countries[] = $record;
     }
 
-    public function addRegion(string $countryIso, RegionRecord $record): void
+    public static function addRegion(string $countryIso, RegionRecord $record): void
     {
-        $this->regionsByCountry[strtoupper($countryIso)][] = $record;
+        self::$regionsByCountry[strtoupper($countryIso)][] = $record;
     }
 
-    public function addCity(CityRecord $record): void
+    public static function addCity(CityRecord $record): void
     {
-        $this->citiesByCountry[$record->countryIso][] = $record;
-        $this->citiesByName[mb_strtolower($record->name)] = $record;
+        self::$citiesByCountry[$record->countryIso][] = $record;
+        self::$citiesByName[mb_strtolower($record->name)] = $record;
     }
 
     private function assertHealthy(): void
     {
-        if ($this->fail) {
-            throw new \App\Exception\GeoImportException('Fake gateway failure.');
+        if (self::$fail) {
+            throw new GeoImportException('Fake gateway failure.');
         }
     }
 }

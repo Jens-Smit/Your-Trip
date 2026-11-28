@@ -26,7 +26,6 @@ use App\Repository\PlaceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -172,14 +171,12 @@ final class DestinationAdminController extends AbstractController
     }
 
     #[Route('/csv/export', name: 'app_admin_destinations_csv_export', methods: ['GET'])]
-    public function csvExport(): StreamedResponse
+    public function csvExport(): Response
     {
         $all = $this->destinationRepository->findBy([], ['name' => 'ASC']);
         $csv = $this->csvService->export($all);
 
-        $response = new StreamedResponse(static function () use ($csv): void {
-            echo $csv;
-        });
+        $response = new Response($csv);
         $response->headers->set('Content-Type', 'text/csv; charset=utf-8');
         $response->headers->set('Content-Disposition', 'attachment; filename="destinations.csv"');
 
@@ -231,7 +228,9 @@ final class DestinationAdminController extends AbstractController
 
         foreach ($this->placeRepository->findBy(['destination' => $source]) as $place) {
             \assert($place instanceof Place);
+            $source->getPlaces()->removeElement($place);
             $place->setDestination($target);
+            $target->getPlaces()->add($place);
         }
 
         foreach ($this->accommodationRepository->findBy(['destination' => $source]) as $accommodation) {

@@ -35,7 +35,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
         'beach_resort' => 'beach',
     ];
 
-    /** @var array<string, string> additional OSM keys/values mapped to internal POI categories */
+    /** @var array<string, array<string, string>> additional OSM keys/values mapped to internal POI categories */
     private const array POI_EXTRA_TAGS = [
         'natural' => ['beach' => 'beach'],
         'historic' => ['castle' => 'castle', 'monument' => 'monument'],
@@ -110,7 +110,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
 
         $records = [];
         foreach ($elements as $element) {
-            $value = $element['tags']['tourism'] ?? null;
+            $value = $this->tags($element)['tourism'] ?? null;
             if (!is_string($value) || !isset(self::ACCOMMODATION_TAGS[$value])) {
                 continue;
             }
@@ -134,19 +134,19 @@ final class OverpassGateway implements TourismDataGatewayInterface
 
         $records = [];
         foreach ($elements as $element) {
-            $value = $element['tags']['leisure'] ?? null;
+            $value = $this->tags($element)['leisure'] ?? null;
             if (!is_string($value) || !isset(self::ACTIVITY_TAGS[$value])) {
                 continue;
             }
 
             $coordinates = $this->coordinates($element);
-            $name = trim((string) ($element['tags']['name'] ?? ''));
+            $name = trim($this->stringVal($this->tags($element)['name'] ?? ''));
             if ($name === '' || $coordinates === null) {
                 continue;
             }
 
             $records[] = new ActivityRecord(
-                sprintf('%s/%s', (string) ($element['type'] ?? 'n'), (string) ($element['id'] ?? '')),
+                $this->externalId($element),
                 $name,
                 self::ACTIVITY_TAGS[$value],
                 $coordinates[0],
@@ -190,15 +190,16 @@ final class OverpassGateway implements TourismDataGatewayInterface
 
         try {
             $response = $this->httpClient->request('POST', $this->endpoint, ['body' => ['data' => $query]]);
-            $body = $response->toArray(throw: false);
+            $raw = $response->getContent(throw: false);
         } catch (TransportExceptionInterface $exception) {
             throw new GeoImportException('Overpass-API nicht erreichbar.', 0, $exception);
         }
 
-        if (is_array($body['elements'] ?? null)) {
-            /** @var list<array<string, mixed>> $elements */
-            $elements = $body['elements'];
+        $decoded = json_decode((string) $raw, true, 64);
+        $elements = is_array($decoded) ? ($decoded['elements'] ?? null) : null;
 
+        if (is_array($elements)) {
+            /** @var list<array<string, mixed>> $elements */
             return $elements;
         }
 
@@ -213,6 +214,43 @@ final class OverpassGateway implements TourismDataGatewayInterface
         return sprintf('%s~"^(%s)$"', $key, implode('|', $values));
     }
 
+    /**
+     * @param array<string, mixed> $element
+     *
+     * @return array<string, mixed>
+     */
+    private function tags(array $element): array
+    {
+        $tags = $element['tags'] ?? [];
+
+        return is_array($tags) ? $tags : [];
+    }
+
+    private function stringVal(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    private function floatVal(mixed $value): float
+    {
+        if (is_float($value) || is_int($value) || (is_string($value) && $value !== '')) {
+            return (float) $value;
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     */
+    private function externalId(array $element): string
+    {
+        $type = $this->stringVal($element['type'] ?? 'n');
+        $id = $element['id'] ?? '';
+
+        return sprintf('%s/%s', $type !== '' ? $type : 'n', is_int($id) ? (string) $id : $this->stringVal($id));
+    }
+
     private function leisureFilter(): string
     {
         return $this->tagFilter('leisure', array_keys(self::ACTIVITY_TAGS));
@@ -223,11 +261,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
      */
     private function poiCategory(array $element): ?string
     {
-        $tags = $element['tags'] ?? [];
-        if (!is_array($tags)) {
-            return null;
-        }
-
+        $tags = $this->tags($element);
         $tourism = $tags['tourism'] ?? null;
         if (is_string($tourism) && isset(self::POI_TAGS[$tourism])) {
             return self::POI_TAGS[$tourism];
@@ -249,13 +283,13 @@ final class OverpassGateway implements TourismDataGatewayInterface
     private function poiRecord(array $element, string $category): ?PoiRecord
     {
         $coordinates = $this->coordinates($element);
-        $name = trim((string) ($element['tags']['name'] ?? ''));
+        $name = trim($this->stringVal($this->tags($element)['name'] ?? ''));
         if ($name === '' || $coordinates === null) {
             return null;
         }
 
         return new PoiRecord(
-            sprintf('%s/%s', (string) ($element['type'] ?? 'n'), (string) ($element['id'] ?? '')),
+            $this->externalId($element),
             $name,
             $category,
             $coordinates[0],
@@ -269,21 +303,22 @@ final class OverpassGateway implements TourismDataGatewayInterface
     private function accommodationRecord(array $element, string $type): ?AccommodationRecord
     {
         $coordinates = $this->coordinates($element);
-        $name = trim((string) ($element['tags']['name'] ?? ''));
+        $tags = $this->tags($element);
+        $name = trim($this->stringVal($tags['name'] ?? ''));
         if ($name === '' || $coordinates === null) {
             return null;
         }
 
         $addressParts = array_filter([
-            (string) ($element['tags']['addr:street'] ?? ''),
-            (string) ($element['tags']['addr:housenumber'] ?? ''),
-            (string) ($element['tags']['addr:postcode'] ?? ''),
-            (string) ($element['tags']['addr:city'] ?? ''),
+            $this->stringVal($tags['addr:street'] ?? ''),
+            $this->stringVal($tags['addr:housenumber'] ?? ''),
+            $this->stringVal($tags['addr:postcode'] ?? ''),
+            $this->stringVal($tags['addr:city'] ?? ''),
         ], static fn (string $part): bool => $part !== '');
         $address = $addressParts === [] ? null : implode(' ', $addressParts);
 
         return new AccommodationRecord(
-            sprintf('%s/%s', (string) ($element['type'] ?? 'n'), (string) ($element['id'] ?? '')),
+            $this->externalId($element),
             $name,
             $type,
             $coordinates[0],
@@ -299,12 +334,13 @@ final class OverpassGateway implements TourismDataGatewayInterface
      */
     private function coordinates(array $element): ?array
     {
-        if (isset($element['lat']) && isset($element['lon'])) {
-            return [(float) $element['lat'], (float) $element['lon']];
+        if (isset($element['lat'], $element['lon'])) {
+            return [$this->floatVal($element['lat']), $this->floatVal($element['lon'])];
         }
 
-        if (isset($element['center']['lat'], $element['center']['lon'])) {
-            return [(float) $element['center']['lat'], (float) $element['center']['lon']];
+        $center = $element['center'] ?? null;
+        if (is_array($center) && isset($center['lat'], $center['lon'])) {
+            return [$this->floatVal($center['lat']), $this->floatVal($center['lon'])];
         }
 
         return null;

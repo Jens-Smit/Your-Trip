@@ -44,7 +44,8 @@ final class EnrichDestinationCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        $slug = (string) $input->getArgument('slug');
+        $slugArgument = $input->getArgument('slug');
+        $slug = is_string($slugArgument) ? $slugArgument : '';
         /** @var Destination|null $destination */
         $destination = $this->destinationRepository->findOneBySlugIncludingUnpublished($slug);
 

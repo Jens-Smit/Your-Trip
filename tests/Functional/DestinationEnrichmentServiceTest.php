@@ -25,17 +25,15 @@ use App\Tourism\Dto\PoiRecord;
  */
 final class DestinationEnrichmentServiceTest extends FunctionalTestCase
 {
-    private FakeTourismDataGateway $gateway;
     private DestinationEnrichmentService $enrichmentService;
 
     protected function setUp(): void
     {
         parent::setUp();
 
+        FakeTourismDataGateway::reset();
         $gateway = self::getContainer()->get(FakeTourismDataGateway::class);
         \assert($gateway instanceof FakeTourismDataGateway);
-        $gateway->reset();
-        $this->gateway = $gateway;
 
         $enrichmentService = self::getContainer()->get(DestinationEnrichmentService::class);
         \assert($enrichmentService instanceof DestinationEnrichmentService);
@@ -77,9 +75,9 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $this->enrichmentService->enrich($destination, $run);
 
-        $this->gateway->pois = [];
-        $this->gateway->accommodations = [];
-        $this->gateway->activities = [];
+        FakeTourismDataGateway::$pois = [];
+        FakeTourismDataGateway::$accommodations = [];
+        FakeTourismDataGateway::$activities = [];
 
         $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $second = $this->enrichmentService->enrich($destination, $run2);
@@ -113,14 +111,14 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
 
     private function seedGatewayData(): void
     {
-        $this->gateway->pois = [
+        FakeTourismDataGateway::$pois = [
             new PoiRecord('node/1', 'Holstentor', 'sight', 53.8656, 10.6846),
             new PoiRecord('node/2', 'Buddenbrookhaus', 'museum', 53.8660, 10.6860),
         ];
-        $this->gateway->accommodations = [
+        FakeTourismDataGateway::$accommodations = [
             new AccommodationRecord('node/3', 'Hotel Stadtpark', 'hotel', 53.87, 10.69, 'Musterstrasse 1'),
         ];
-        $this->gateway->activities = [
+        FakeTourismDataGateway::$activities = [
             new ActivityRecord('node/4', 'Travemuender Strandspaziergang', 'water_sports', 53.96, 10.87),
         ];
     }

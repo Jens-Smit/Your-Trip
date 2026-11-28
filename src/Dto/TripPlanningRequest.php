@@ -21,7 +21,7 @@ final class TripPlanningRequest
         self::MOBILITY_BIKE,
     ];
 
-    public string $destinationSlug = '';
+    public ?string $destinationSlug = null;
 
     #[Assert\Length(max: 120)]
     public ?string $destinationQuery = null;
@@ -63,7 +63,7 @@ final class TripPlanningRequest
     #[Assert\Callback]
     public function validateDestination(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
     {
-        if (trim($this->destinationSlug) === '' && trim((string) $this->destinationQuery) === '') {
+        if (trim($this->destinationSlug ?? '') === '' && trim($this->destinationQuery ?? '') === '') {
             $context->buildViolation('Bitte waehle ein Reiseziel oder gib ein eigenes an.')
                 ->atPath('destinationSlug')
                 ->addViolation();

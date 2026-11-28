@@ -20,8 +20,13 @@ final class OverpassGatewayTest extends TestCase
         $client = new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
             self::assertSame('POST', $method);
             self::assertSame('https://overpass.test/api/interpreter', $url);
-            self::assertStringContainsString('nwr[tourism~"^(attraction', (string) ($options['body']['data'] ?? ''));
-            self::assertStringContainsString('nwr[natural~"^(beach)$"]', (string) ($options['body']['data'] ?? ''));
+            $body = $options['body'] ?? '';
+            $bodyString = is_string($body) ? $body : '';
+            parse_str($bodyString, $formFields);
+            $queryData = $formFields['data'] ?? '';
+            $overpassQuery = is_string($queryData) ? $queryData : '';
+            self::assertStringContainsString('nwr[tourism~"^(attraction', $overpassQuery);
+            self::assertStringContainsString('nwr[natural~"^(beach)$"]', $overpassQuery);
 
             return new MockResponse(json_encode([
                 'elements' => [

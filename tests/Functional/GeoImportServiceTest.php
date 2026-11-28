@@ -22,17 +22,15 @@ use App\Tests\Support\FakeGeoDataGateway;
  */
 final class GeoImportServiceTest extends FunctionalTestCase
 {
-    private FakeGeoDataGateway $gateway;
     private GeoImportService $importService;
 
     protected function setUp(): void
     {
         parent::setUp();
 
+        FakeGeoDataGateway::reset();
         $gateway = self::getContainer()->get(FakeGeoDataGateway::class);
         \assert($gateway instanceof FakeGeoDataGateway);
-        $gateway->reset();
-        $this->gateway = $gateway;
 
         $importService = self::getContainer()->get(GeoImportService::class);
         \assert($importService instanceof GeoImportService);
@@ -131,9 +129,9 @@ final class GeoImportServiceTest extends FunctionalTestCase
 
     private function seedGermany(): void
     {
-        $this->gateway->addCountry(new CountryRecord(2921044, 'DE', 'Deutschland', 51.0, 10.0));
-        $this->gateway->addRegion('DE', new RegionRecord(32622001, '01', 'Schleswig-Holstein', 'admin1', 54.2, 9.9, null));
-        $this->gateway->addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, 32622001));
-        $this->gateway->addCity(new CityRecord(2935521, 'Berlin', 'DE', 52.5167, 13.3833, 3426354, null));
+        FakeGeoDataGateway::addCountry(new CountryRecord(2921044, 'DE', 'Deutschland', 51.0, 10.0));
+        FakeGeoDataGateway::addRegion('DE', new RegionRecord(32622001, '01', 'Schleswig-Holstein', 'admin1', 54.2, 9.9, null));
+        FakeGeoDataGateway::addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, 32622001));
+        FakeGeoDataGateway::addCity(new CityRecord(2935521, 'Berlin', 'DE', 52.5167, 13.3833, 3426354, null));
     }
 }

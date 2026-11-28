@@ -146,7 +146,7 @@ final class PlanController extends AbstractController
 
     private function resolveDestination(TripPlanningRequest $request): ?\App\Entity\Destination
     {
-        $query = trim((string) $request->destinationQuery);
+        $query = trim($request->destinationQuery ?? '');
 
         if ($query !== '') {
             try {
@@ -159,12 +159,12 @@ final class PlanController extends AbstractController
                 return $destination;
             }
 
-            if ($request->destinationSlug === '') {
+            if (($request->destinationSlug ?? '') === '') {
                 return null;
             }
         }
 
-        return $this->destinationRepository->findOneBySlug($request->destinationSlug);
+        return $this->destinationRepository->findOneBySlug($request->destinationSlug ?? '');
     }
 
     private function findSession(string $token): TripPlanningSession

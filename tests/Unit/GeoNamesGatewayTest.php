@@ -7,7 +7,6 @@ namespace App\Tests\Unit;
 use App\Exception\GeoImportException;
 use App\Geo\GeoNamesGateway;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -42,7 +41,7 @@ final class GeoNamesGatewayTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new GeoNamesGateway($client, new NullLogger(), 'demo', 0);
+        $gateway = new GeoNamesGateway($client, 'demo', 0);
         $cities = $gateway->findCities('DE', 100000);
 
         self::assertCount(2, $cities);
@@ -64,7 +63,7 @@ final class GeoNamesGatewayTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new GeoNamesGateway($client, new NullLogger(), 'demo', 0);
+        $gateway = new GeoNamesGateway($client, 'demo', 0);
         self::assertSame([], $gateway->findCities('DE', 15000));
     }
 
@@ -78,7 +77,7 @@ final class GeoNamesGatewayTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new GeoNamesGateway($client, new NullLogger(), 'demo', 0);
+        $gateway = new GeoNamesGateway($client, 'demo', 0);
         $city = $gateway->findCityByName('Luebeck', 'DE');
 
         self::assertNotNull($city);
@@ -94,7 +93,7 @@ final class GeoNamesGatewayTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new GeoNamesGateway($client, new NullLogger(), 'demo', 0);
+        $gateway = new GeoNamesGateway($client, 'demo', 0);
 
         $this->expectException(GeoImportException::class);
         $gateway->findCountries('EU');
@@ -106,7 +105,7 @@ final class GeoNamesGatewayTest extends TestCase
             throw new \LogicException('Must not be called.');
         });
 
-        $gateway = new GeoNamesGateway($client, new NullLogger(), '', 0);
+        $gateway = new GeoNamesGateway($client, '', 0);
 
         $this->expectException(GeoImportException::class);
         $gateway->findCountries('EU');

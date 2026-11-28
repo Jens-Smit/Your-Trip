@@ -33,6 +33,9 @@ final class GeoImportRunRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * @return list<GeoImportRun>
+     */
     public function findFailed(): array
     {
         /** @var list<GeoImportRun> $result */

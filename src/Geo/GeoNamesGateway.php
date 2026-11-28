@@ -9,7 +9,6 @@ use App\Geo\Dto\CityRecord;
 use App\Geo\Dto\CountryRecord;
 use App\Geo\Dto\RegionRecord;
 use App\Exception\GeoImportException;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -29,7 +28,6 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
-        private readonly LoggerInterface $logger,
         #[Autowire(env: 'GEONAMES_USERNAME')]
         private readonly string $username,
         #[Autowire(param: 'app.geonames.min_request_interval_ms')]
@@ -57,9 +55,9 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
             $records[] = new CountryRecord(
                 $this->intVal($entry['geonameId'] ?? null),
                 strtoupper($isoCode),
-                (string) ($entry['name'] ?? ''),
-                (float) ($entry['lat'] ?? 0.0),
-                (float) ($entry['lng'] ?? 0.0),
+                $this->stringVal($entry['name'] ?? ''),
+                $this->floatVal($entry['lat'] ?? 0),
+                $this->floatVal($entry['lng'] ?? 0),
             );
         }
 
@@ -121,10 +119,10 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
 
                 $records[] = new CityRecord(
                     $this->intVal($entry['geonameId'] ?? null),
-                    (string) ($entry['name'] ?? ''),
-                    strtoupper((string) ($entry['countryCode'] ?? $countryIso)),
-                    (float) ($entry['lat'] ?? 0.0),
-                    (float) ($entry['lng'] ?? 0.0),
+                    $this->stringVal($entry['name'] ?? ''),
+                    strtoupper($this->stringVal($entry['countryCode'] ?? $countryIso)),
+                    $this->floatVal($entry['lat'] ?? 0),
+                    $this->floatVal($entry['lng'] ?? 0),
                     is_int($population) ? $population : null,
                     $this->optionalIntVal($entry['adminId1'] ?? null),
                 );
@@ -156,10 +154,10 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
             $population = $entry['population'] ?? null;
             $candidates[] = new CityRecord(
                 $this->intVal($entry['geonameId'] ?? null),
-                (string) ($entry['name'] ?? ''),
-                strtoupper((string) ($entry['countryCode'] ?? '')),
-                (float) ($entry['lat'] ?? 0.0),
-                (float) ($entry['lng'] ?? 0.0),
+                $this->stringVal($entry['name'] ?? ''),
+                strtoupper($this->stringVal($entry['countryCode'] ?? '')),
+                $this->floatVal($entry['lat'] ?? 0),
+                $this->floatVal($entry['lng'] ?? 0),
                 is_int($population) ? $population : null,
                 $this->optionalIntVal($entry['adminId1'] ?? null),
             );
@@ -207,7 +205,7 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
 
         $status = is_array($body['status'] ?? null) ? $body['status'] : null;
         if (is_array($status) && is_string($status['message'] ?? null)) {
-            throw new GeoImportException(sprintf('GeoNames-Fehler: %s', mb_substr((string) $status['message'], 0, 300)));
+            throw new GeoImportException(sprintf('GeoNames-Fehler: %s', mb_substr(is_string($status['message']) ? $status['message'] : '', 0, 300)));
         }
 
         throw new GeoImportException('Unerwartete Antwort der GeoNames-API.');
@@ -220,11 +218,11 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
     {
         return new RegionRecord(
             $this->intVal($entry['geonameId'] ?? null),
-            (string) ($entry['adminCode1'] ?? $this->intVal($entry['geonameId'] ?? null)),
-            (string) ($entry['name'] ?? ''),
+            $this->stringVal($entry['adminCode1'] ?? '') !== '' ? $this->stringVal($entry['adminCode1'] ?? '') : (string) $this->intVal($entry['geonameId'] ?? null),
+            $this->stringVal($entry['name'] ?? ''),
             $type,
-            (float) ($entry['lat'] ?? 0.0),
-            (float) ($entry['lng'] ?? 0.0),
+            $this->floatVal($entry['lat'] ?? 0),
+            $this->floatVal($entry['lng'] ?? 0),
             $parentGeonamesId,
         );
     }
@@ -233,7 +231,7 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
      * GeoNames supports the predefined city filters cities500, cities1000,
      * cities5000 and cities15000; everything else is filtered locally.
      */
-    private function populationBucket(int $minPopulation): ?string
+    private function populationBucket(int $minPopulation): string
     {
         if ($minPopulation <= 500) {
             return 'cities500';
@@ -252,15 +250,33 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
 
     private function intVal(mixed $value): int
     {
-        return is_int($value) ? $value : (int) $value;
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_float($value) || (is_string($value) && $value !== '')) {
+            return (int) $value;
+        }
+
+        return 0;
     }
 
     private function optionalIntVal(mixed $value): ?int
     {
-        if ($value === null || $value === '') {
-            return null;
+        return is_int($value) ? $value : null;
+    }
+
+    private function stringVal(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    private function floatVal(mixed $value): float
+    {
+        if (is_float($value) || is_int($value) || (is_string($value) && $value !== '')) {
+            return (float) $value;
         }
 
-        return is_int($value) ? $value : (int) $value;
+        return 0.0;
     }
 }

@@ -20,10 +20,8 @@ final class PlanDestinationQueryTest extends FunctionalTestCase
     {
         parent::setUp();
 
-        $gateway = self::getContainer()->get(FakeGeoDataGateway::class);
-        \assert($gateway instanceof FakeGeoDataGateway);
-        $gateway->reset();
-        $gateway->addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
+        FakeGeoDataGateway::reset();
+        FakeGeoDataGateway::addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
     }
 
     public function testTripCanBePlannedToUnknownDestinationByFreeText(): void

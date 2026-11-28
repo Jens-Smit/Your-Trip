@@ -58,7 +58,8 @@ final class GeoImportCommand extends Command
             return Command::SUCCESS;
         }
 
-        $continent = strtoupper((string) $input->getOption('continent'));
+        $continentOption = $input->getOption('continent');
+        $continent = strtoupper(is_string($continentOption) ? $continentOption : '');
         $this->messageBus->dispatch(new ImportGeoHierarchyMessage($continent !== '' ? $continent : Continent::EUROPE));
         $io->success(sprintf('Import fuer Kontinent %s wurde an den Messenger uebergeben. Laender werden als einzelne Batches verarbeitet.', $continent));
 

@@ -9,8 +9,3 @@ framework:
             App\Message\ImportGeoHierarchyMessage: async
             App\Message\ImportCountryMessage: async
             App\Message\EnrichDestinationMessage: async
-        retry_strategy:
-            default:
-                max_retries: 3
-                multiplier: 4
-                delay: 2000

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Geo;
 
+use App\Geo\Contract\GeoDataGatewayInterface;
 use App\Entity\Destination;
 use App\Message\EnrichDestinationMessage;
 use App\Repository\DestinationRepository;

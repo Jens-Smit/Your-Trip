@@ -21,13 +21,8 @@ final class AdminDestinationManagerTest extends FunctionalTestCase
     {
         parent::setUp();
 
-        $geoGateway = self::getContainer()->get(FakeGeoDataGateway::class);
-        \assert($geoGateway instanceof FakeGeoDataGateway);
-        $geoGateway->reset();
-
-        $tourismGateway = self::getContainer()->get(FakeTourismDataGateway::class);
-        \assert($tourismGateway instanceof FakeTourismDataGateway);
-        $tourismGateway->reset();
+        FakeGeoDataGateway::reset();
+        FakeTourismDataGateway::reset();
     }
 
     public function testAnonymousUserIsRedirectedToLogin(): void
@@ -98,9 +93,7 @@ final class AdminDestinationManagerTest extends FunctionalTestCase
         $this->entityManager()->persist($destination);
         $this->entityManager()->flush();
 
-        $tourismGateway = self::getContainer()->get(FakeTourismDataGateway::class);
-        \assert($tourismGateway instanceof FakeTourismDataGateway);
-        $tourismGateway->pois = [
+        FakeTourismDataGateway::$pois = [
             new \App\Tourism\Dto\PoiRecord('node/1', 'Holstentor', 'sight', 53.8656, 10.6846),
         ];
 
@@ -162,7 +155,7 @@ final class AdminDestinationManagerTest extends FunctionalTestCase
         $source = TestDestinationFactory::destination('luebeck');
         $source->setName('Luebeck');
         $target = TestDestinationFactory::destination('luebeck-2');
-        $target->setName('Luebeck (neu)');
+        $target->setName('Luebeck');
         $this->entityManager()->persist($source);
         $this->entityManager()->persist($target);
 
@@ -183,10 +176,12 @@ final class AdminDestinationManagerTest extends FunctionalTestCase
 
         $placeRepository = self::getContainer()->get(PlaceRepository::class);
         \assert($placeRepository instanceof PlaceRepository);
-        self::assertSame(1, $placeRepository->countForDestination($target));
-
         $destinationRepository = self::getContainer()->get(DestinationRepository::class);
         \assert($destinationRepository instanceof DestinationRepository);
+
+        $reloadedTarget = $destinationRepository->findOneBySlugIncludingUnpublished('luebeck-2');
+        \assert($reloadedTarget !== null);
+        self::assertSame(1, $placeRepository->countForDestination($reloadedTarget));
         self::assertNull($destinationRepository->findOneBySlugIncludingUnpublished('luebeck'));
     }
 
@@ -204,9 +199,7 @@ final class AdminDestinationManagerTest extends FunctionalTestCase
 
     private function seedGermanyInFakeGateway(): void
     {
-        $geoGateway = self::getContainer()->get(FakeGeoDataGateway::class);
-        \assert($geoGateway instanceof FakeGeoDataGateway);
-        $geoGateway->addCountry(new CountryRecord(2921044, 'DE', 'Deutschland', 51.0, 10.0));
-        $geoGateway->addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
+        FakeGeoDataGateway::addCountry(new CountryRecord(2921044, 'DE', 'Deutschland', 51.0, 10.0));
+        FakeGeoDataGateway::addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
     }
 }

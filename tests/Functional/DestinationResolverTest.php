@@ -18,17 +18,15 @@ use App\Tests\Support\TestDestinationFactory;
  */
 final class DestinationResolverTest extends FunctionalTestCase
 {
-    private FakeGeoDataGateway $gateway;
     private DestinationResolver $resolver;
 
     protected function setUp(): void
     {
         parent::setUp();
 
+        FakeGeoDataGateway::reset();
         $gateway = self::getContainer()->get(FakeGeoDataGateway::class);
         \assert($gateway instanceof FakeGeoDataGateway);
-        $gateway->reset();
-        $this->gateway = $gateway;
 
         $resolver = self::getContainer()->get(DestinationResolver::class);
         \assert($resolver instanceof DestinationResolver);
@@ -37,7 +35,7 @@ final class DestinationResolverTest extends FunctionalTestCase
 
     public function testUnknownDestinationIsCreatedAndEnrichedOnDemand(): void
     {
-        $this->gateway->addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
+        FakeGeoDataGateway::addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
 
         $destination = $this->resolver->resolve('Luebeck');
 

@@ -73,15 +73,18 @@ final class DestinationCsvService
                 continue;
             }
 
-            $fields = str_getcsv($line);
+            $fields = str_getcsv($line, ',', '"', '\\');
             if (count($fields) !== 9 || trim((string) $fields[0]) === '') {
                 ++$counts['skipped'];
                 continue;
             }
 
-            $slug = trim((string) $fields[0]);
-            $name = trim((string) $fields[1]);
-            $country = trim((string) $fields[2]);
+            /** @var list<string> $fields */
+            $fields = array_map(static fn (mixed $field): string => is_string($field) ? $field : '', $fields);
+
+            $slug = trim($fields[0]);
+            $name = trim($fields[1]);
+            $country = trim($fields[2]);
             $latitude = $fields[3] !== '' ? (float) $fields[3] : null;
             $longitude = $fields[4] !== '' ? (float) $fields[4] : null;
 
