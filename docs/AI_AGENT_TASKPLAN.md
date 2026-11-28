@@ -1,0 +1,139 @@
+# AI-Agent-Aufgabenplan – YourTrip Release-Finalisierung und Affiliate-Ausbau
+
+**Stand:** 2026-11-28
+**Verbindliche Grundlagen:** [Implementierungsauftrag](IMPLEMENTIERUNGSAUFTRAG.md) · [Release-Readiness-Audit](YourTrip_Release_Readiness_Audit.md) · `ARCHITECTURE.md` · `AI_ARCHITECTURE.md` · `DATABASE.md` · `SECURITY.md` · `ROADMAP.md` · `feature-status.md` · [AFFILIATE_PARTNERS](AFFILIATE_PARTNERS.md)
+
+**Teilung der Verantwortung:** Alles in diesem Dokument erledigt der Coding-Agent (AI-Agent). Alles in [FINAL_TASKS_HUMAN.md](FINAL_TASKS_HUMAN.md) erledigt ausschließlich der Betreiber (Hume): Partner-Registrierung, Freigaben, Zugangsdaten, Produktionsgeheimnisse, rechtliche Endprüfung, Release-GO. Der Agent simuliert oder automatisiert diese Schritte niemals (Implementierungsauftrag, Abschnitte 9 und 10).
+
+## Arbeitsweise (verbindlich, aus Implementierungsauftrag Abschnitt 1)
+
+1. Vor jedem Paket den aktuellen Repository-Stand prüfen; dieser Plan kann veraltet sein.
+2. Ein Arbeitspaket pro Auftrag, in der Priorität P0 vor P1 vor P2. Kein P0-Paket überspringen.
+3. Keine Attrappen, Demo-Integrationen oder TODO-Kommentare statt Implementierung.
+4. Schemaänderungen ausschließlich über Doctrine-Migrationen; gegen leere und bestehende Datenbank testen; keine destruktive Migration ohne Backup-/Rollback-Plan.
+5. Keine erfundenen API-Endpunkte, -Felder, Partner-IDs, Provisionssätze oder Tracking-Parameter; nur offizielle, verifizierte Partnerdokumentation. Unverifizierbares als manuell zu klären dokumentieren.
+6. Kein Scraping von Partnerportalen, keine automatisierte Partner-Anmeldung, keine Nutzung nicht dokumentierter Endpunkte.
+7. Partner-Credentials nur verschlüsselt (`SecretCipher`, `AFFILIATE_ENCRYPTION_KEY`), niemals in Logs, Twig, JSON-Responses oder Exceptions.
+8. Nach jedem Paket ausführen: `vendor/bin/phpunit`, `vendor/bin/phpstan analyse`, `composer audit`, `php bin/console doctrine:schema:validate`; danach `feature-status.md` und betroffene Dokumentation aktualisieren.
+9. Abschlussbericht je Paket nach Abschnitt 23 des Implementierungsauftrags. Niemals Live-Status behaupten, der nicht mit einem Test belegt ist.
+
+## Bestandsaufnahme gegen den Implementierungsauftrag (Stand 2026-11-28)
+
+**Erledigt (nicht erneut umsetzen):**
+
+- Teil B Affiliate-Kern: Status-Lifecycle mit validierten Übergängen und Audit-Log, Partnerkatalog (`config/packages/affiliate.yaml`), Onboarding-Assistent, verschlüsselte Credentials (AES-256-GCM, Fail-closed), Verbindungstest, Testlink, Aktivierung nur nach Betreiberbestätigung, Angebotsverwaltung, Klick-Statistik, Redirect-Sicherheit (HTTPS, Host-Allowlist, CRLF-Schutz, GET-only, Rate Limit 60/Stunde).
+- Travelpayouts-Adapter gegen die offizielle Links-API (HTTP-Mock-Tests; nicht als live bestätigt).
+- Migration `Version20260201120000` (Bestandsdaten erhalten, Altangebote erhalten Modus `manual`).
+- Audit P0.1 bis P0.7 (soweit dort abgehakt), Messenger-Worker in `compose.yaml` inkl. `failed`-Transport, 101 PHPUnit-Tests, PHPStan Level 9, `composer audit` ohne Advisories.
+
+**Teilweise erledigt:** P0.1 (Deployment-Check offen), P0.2 (Startverhalten bei DB-Ausfall offen), P0.4 (Bestandsmigration-Test offen), P0.8 (Betreiberangaben und fachkundige Prüfung offen), P1.1 (Retry/Idempotenz-Test/Überwachung offen), P1.3 (Admin redaktionell offen), P1.8 (Log-Retention offen).
+
+**Offen:** P1.2, P1.4, P1.5, P1.6-Rest (Login/Registrierung), P1.7, P1.9-Entscheidung, P1.10-Rest, P1.11 sowie der P2-Katalog (siehe Arbeitspakete unten und Audit-Abschnitte 3 bis 5).
+
+## Arbeitspakete
+
+### AP-1 (P0) Deployment-Prüfungen und Startverhalten
+
+- [ ] Deployment-Check (Command oder CI-Job), der `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN` und `AFFILIATE_ENCRYPTION_KEY` prüft und bei fehlenden oder unsicheren Werten kontrolliert abbricht (Audit P0.1).
+- [ ] Startverhalten bei nicht erreichbarer Datenbank sauber definieren: Readiness liefert 503, Liveness bleibt ohne Crash-Loop, Worker warten kontrolliert (Audit P0.2).
+- Abnahme: Check läuft in CI gegen eine Beispiel-Umgebung; Fehlkonfiguration bricht kontrolliert ab.
+
+### AP-2 (P1) Datenbank: Bestandsmigration, PostgreSQL-Integration, Restore-Dokumentation
+
+- [ ] Migration gegen eine Datenbank mit vorherigem Release-Schema testen und dokumentieren (Audit P0.4).
+- [ ] Rollback- beziehungsweise Forward-Fix-Strategie dokumentieren.
+- [ ] Repository-/Handler-Integrationstests gegen PostgreSQL ausführen (CI-PostgreSQL-Service vorhanden; Audit P1.2).
+- [ ] Backup- und Restore-Schritte (pg_dump/Wiederherstellung) skripten und dokumentieren; Echtausführung des Restore-Tests obliegt dem Betreiber (FINAL_TASKS H-5).
+- Abnahme: Migration läuft gegen Bestands- und Leerschema; Restore-Schritte sind ohne Spezialwissen wiederholbar.
+
+### AP-3 (P1) KI-Betrieb: Nutzung, Kosten, Grenzen
+
+- [ ] Je Generierung persistieren: `usedAi`, Provider, Modell, Promptversion, Ergebnisstatus, Laufzeit, Fallback-Nutzung (`token_usage` über Agent-Metadaten; Audit P1.4).
+- [ ] Maximale Token, Wiederholungen und Kosten pro Nutzer/Zeitraum begrenzen (Konfigurationswerte, dokumentiert).
+- [ ] Fallback-Ergebnisse in der UI transparent als solche kennzeichnen.
+- [ ] Fehlerlogs ohne API-Schlüssel und ohne unnötige personenbezogene Inhalte; Regressionstests für fehlerhaftes JSON, Timeouts und Provider-Ausfall.
+- [ ] Symfony-AI-Beta-Abhängigkeiten bewusst bewerten (Lockfile fixiert; Upgrade-Strategie dokumentiert).
+- Abnahme: Kosten und Fehlerraten sind auswertbar; unlimitierte KI-Nutzung ist nicht möglich.
+
+### AP-4 (P1) Reiseplan-Validierung erweitern
+
+- [ ] Tagesanzahl/-indizes zum angefragten Zeitraum prüfen; doppelte oder widersprüchliche Aktivitäten erkennen (Audit P1.5).
+- [ ] Negative Kosten, ungültige Place-Referenzen und unbekannte Place-Slugs ablehnen.
+- [ ] Budgetsumme konsistent berechnen; Mobilitätsart bei der Reisezeitberechnung berücksichtigen oder die Berechnung ausdrücklich als grobe Schätzung kennzeichnen.
+- [ ] Luftlinienentfernung nicht als echte Fahrstrecke oder bestätigte Fahrzeit darstellen; fehlende Geodaten als Warnung ausgeben.
+- [ ] Evaluierungsfälle (Familienreise, Rundreise, kurzer Aufenthalt, knappe Budgets) als Regressionstests pflegen.
+- Abnahme: ungültige Drafts werden nicht ungeprüft persistiert; Warnungen sind für Nutzer verständlich.
+
+### AP-5 (P1) Rate Limiting vervollständigen
+
+- [ ] Login und Registrierung rate-limitieren (login_throttling beziehungsweise cache-basierter Limiter; Audit P1.6, Vorgabe Abschnitt 7).
+- [ ] Anonyme Planungssitzungen pro Kontext begrenzen, ohne unnötige personenbezogene Daten dauerhaft zu speichern.
+- [ ] Vertrauenswürdige Proxies dokumentiert konfigurieren (`X-Forwarded-For` nicht ungeprüft als Client-IP behandeln).
+- [ ] Limits und Fehlermeldungen dokumentieren.
+- Abnahme: Missbrauch kann Kosten nicht unbegrenzt erhöhen; normale Nutzer werden nicht unverhältnismäßig blockiert.
+- Hinweis: Plan-Wizard, Companion und Affiliate-Redirect sind bereits rate-limitiert.
+
+### AP-6 (P1) Benutzerkonto vervollständigen
+
+- [ ] E-Mail-Verifikation mit zeitlich begrenztem Einmal-Token (`MAILER_DSN` als Konfigurationsfeld; Versanddienst entscheidet der Betreiber, FINAL_TASKS H-4).
+- [ ] Passwort-Reset mit zeitlich begrenztem Einmal-Token.
+- [ ] Kontolöschung mit erneuter Authentifizierung; Behandlung abhängiger Daten und Aufbewahrungsregeln dokumentiert.
+- [ ] Datenexport (Reisen, Aktivitäten, Profildaten).
+- [ ] Fehlermeldungen ohne Offenlegung vorhandener E-Mail-Adressen; Tests für alle Pfade.
+- Abnahme: Nutzer können Konto verifizieren, wiederherstellen, exportieren und löschen (Audit P1.7). Erst danach dürfen entsprechende Aussagen auf der Rechtsseite veröffentlicht werden.
+
+### AP-7 (P1) Retention und Datenminimierung abschließen
+
+- [ ] Aufbewahrungsfristen für Logs definieren und umsetzen (Audit P1.8).
+- [ ] Datenminimierung bei KI-Prompts gegenüber externen Anbietern dokumentieren.
+- Abnahme: Löschprozesse sind getestet, nachvollziehbar und wiederholbar.
+
+### AP-8 (P1) Affiliate-Ausbau (nur mit verifizierten Partnergrundlagen)
+
+- [ ] Dublettenprüfung für Angebote (Partner plus Ziel-URL; Vorgabe Abschnitt 14).
+- [ ] Optionales Feld Reisezeitraum/Saison an `AffiliateOffer` inkl. Doctrine-Migration.
+- [ ] Link-Health-Check als Command mit vorsichtiger Frequenz und konfigurierbarem Limit, ohne aggressive Crawling-Last.
+- [ ] Angebotsimport (`AffiliateOfferImporterInterface`) nur für freigegebene offizielle Feeds/APIs; idempotent; Importfehler überschreiben keine korrekten Bestandsdaten.
+- [ ] Conversion-Import (`AffiliateConversionImporterInterface`) erst nach Klärung von Report-API-Zugang und Nutzungsbedingungen mit dem Betreiber (Travelpayouts; FINAL_TASKS H-7); externe Transaktions-ID idempotent; Status pending/approved/rejected/paid abbilden (Vorgabe Abschnitt 16).
+- [ ] Weitere Adapter (Booking.com/CJ, GetYourGuide, Expedia Creator) erst nach manueller Verifikation der offiziellen Linkwerkzeuge durch den Betreiber; vorher keine Implementierung.
+- [ ] Keine Provisionen aus Klicks schätzen; Reporting trennt Klicks und importierte Conversions klar.
+- Abnahme: jede neue Funktion hat Unit- und Functional-Tests mit HTTP-Mocks; kein Test löst echte Partneraufrufe aus.
+
+### AP-9 (P1) E2E-Tests
+
+- [ ] Playwright (oder vergleichbares Werkzeug) integrieren; produktionsnahe Compose-Konfiguration testbar machen (Audit P1.11).
+- [ ] Kernabläufe testen: Registrierung/Login, Reise planen, Ergebnis ansehen, Reise speichern, Reise öffnen/bearbeiten, Companion, Affiliate-Link öffnen, pausierter Partner wird nicht beworben.
+- [ ] JavaScript-Fehler und fehlende Assets als Testfehler behandeln; typische Mobile-Viewports prüfen.
+- Abnahme: Kernworkflows laufen automatisiert im Browser; ein Release hängt nicht allein an grünen Unit-Tests.
+
+### AP-10 (P1) Initialdaten und redaktioneller Admin-Bereich
+
+- [ ] Reproduzierbare Fixtures für Entwicklung und Tests; dokumentierter, idempotenter Importweg für Destinationen und Places (Audit P1.3).
+- [ ] Datenquelle, Lizenz/Nutzungsbedingungen und Aktualisierungsdatum pro Datensatz speichern.
+- [ ] Admin-Bereich für Destinationen/Places (anlegen, bearbeiten, veröffentlichen, deaktivieren), `ROLE_ADMIN` plus CSRF.
+- [ ] Vor Livegang mindestens eine qualitativ geprüfte Destination mit ausreichend Places (Inhaltsentscheidung: Betreiber).
+- Abnahme: frische Umgebung ist mit dokumentiertem Prozess befüllbar; Admin pflegt Inhalte ohne Datenbankzugriff.
+
+### AP-11 (P2) Betrieb und Qualität (nach stabilem Kern)
+
+- [ ] Monitoring: Fehlertracking (z. B. GlitchTip), Correlation-IDs, Alarmierung; Messenger-Queue-Überwachung (Audit P2.1).
+- [ ] Messenger-Restpunkte: Retry-Strategie bewusst konfigurieren, Idempotenz- und Doppelzustellungstest, Worker-Deployment-Automatisierung (Audit P1.1).
+- [ ] CI/CD: Docker-Build in CI, Image-Schwachstellenprüfung, unveränderliches Tag, Deployment mit Smoke Tests und kontrollierten Migrationen (Audit P2.3).
+- [ ] Dependency-Management: Update-Strategie und Sicherheitsupdates dokumentieren (Audit P2.4).
+- [ ] SEO-Grundlagen: Title/Meta, Canonical, Open Graph, robots.txt, Sitemap, saubere 404-Seiten (Audit P2.5).
+- [ ] Accessibility-Basics prüfen und beheben (Audit P2.6).
+- [ ] Produkt- und KI-Qualitätsmetriken datenschutzkonform erfassen (Audit P2.7).
+- [ ] Tailwind-Build statt manuellem CSS, Stimulus-Controller (ROADMAP; bewusst P2).
+
+### AP-12 (fortlaufend) Dokumentation und Berichte
+
+- [ ] Nach jedem Paket `feature-status.md`, die betroffenen technischen Dokumente und das Audit aktualisieren (Status, Datum, betroffene Dateien, Testergebnis).
+- [ ] Abschlussbericht je Paket nach Vorgabe Abschnitt 23; Release-Empfehlung nur mit belegten Tests (`GO`, `GO mit Einschränkungen`, `NO-GO`).
+
+## Reihenfolge und Abhängigkeiten
+
+1. AP-1 zuerst (P0).
+2. AP-3, AP-4, AP-5 sind unabhängig voneinander umsetzbar.
+3. AP-6 benötigt die Mailer-Entscheidung des Betreibers (FINAL_TASKS H-4).
+4. AP-8: Dublettenprüfung, Saison-Feld und Link-Health-Check sind unabhängig umsetzbar; Feed- und Conversion-Import warten auf Betreiberklärungen (H-2, H-7); weitere Adapter warten auf die manuelle Verifikation der Linkwerkzeuge.
+5. AP-9 nach AP-1 und AP-5; AP-10 vor dem Livegang-Inhalt; AP-11 nach stabilem Release-Kandidaten.
