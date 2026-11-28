@@ -26,9 +26,27 @@
 - Migration `Version20260201120000` (Bestandsdaten erhalten, Altangebote erhalten Modus `manual`).
 - Audit P0.1 bis P0.7 (soweit dort abgehakt), Messenger-Worker in `compose.yaml` inkl. `failed`-Transport, 101 PHPUnit-Tests, PHPStan Level 9, `composer audit` ohne Advisories.
 
-**Teilweise erledigt:** P0.1 (Deployment-Check offen), P0.2 (Startverhalten bei DB-Ausfall offen), P0.4 (Bestandsmigration-Test offen), P0.8 (Betreiberangaben und fachkundige Prüfung offen), P1.1 (Retry/Idempotenz-Test/Überwachung offen), P1.3 (Admin redaktionell offen), P1.8 (Log-Retention offen).
+**Teilweise erledigt:** P0.1 (Deployment-Check offen), P0.2 (Startverhalten bei DB-Ausfall offen), P0.4 (Bestandsmigration-Test offen), P0.8 (Betreiberangaben und fachkundige Prüfung offen), P1.1 (Retry/Idempotenz-Test/Überwachung offen), P1.3 (weitgehend umgesetzt, siehe Release-Prüfung), P1.8 (Log-Retention offen).
 
 **Offen:** P1.2, P1.4, P1.5, P1.6-Rest (Login/Registrierung), P1.7, P1.9-Entscheidung, P1.10-Rest, P1.11 sowie der P2-Katalog (siehe Arbeitspakete unten und Audit-Abschnitte 3 bis 5).
+
+**Release-Prüfung 2026-11-28 (verifiziert gegen den Code, PR #5 berücksichtigt):**
+
+Erledigt seit der letzten Planung (PR #5, `7b61327`): AP-10 weitgehend umgesetzt – GeoNames-Basisimport (CC BY 4.0, `DataSource`-Herkunft, idempotent), Overpass-Anreicherung (ODbL), Destination-Manager `/admin/destinations` (Suche, Import-/Anreicherungsläufe, Retry, Duplikate-Merge, CSV-Import/-Export), Freitext-Destinationssuche im Wizard, Affiliate-Matching für Unterkünfte.
+
+Verifiziert offen (Belege je Punkt im Audit, Abschnitt „Release-Prüfung“):
+
+- AP-5: kein Rate Limiting für Login/Registrierung (`config/packages/security.yaml` ohne `login_throttling`).
+- AP-6: kein `symfony/mailer` in `composer.json`, keine `MAILER_DSN` – E-Mail-Verifikation, Passwort-Reset, Datenexport und Kontolöschung sind nicht implementiert. Hinweis: AP-6 erfordert zusätzlich `composer require symfony/mailer` inklusive Lockfile-Update und ist daher nur in einer Umgebung mit Composer-Laufzeit sauber umsetzbar.
+- AP-9: kein Playwright, kein E2E-Verzeichnis unter `tests/`.
+- AP-1-Rest: kein Deployment-Check (kein Command in `src/Command`).
+- AP-2-Rest: keine Backup-/Restore-Skripte (kein `pg_dump` im Repository); PHPUnit läuft weiter auf SQLite.
+- AP-3: keine `token_usage`-Erfassung.
+- AP-4: Validator-Erweiterungen offen.
+- AP-8-Rest: Dublettenprüfung für Angebote, Reisezeitraum/Saison-Feld, Link-Health-Check, Feed-/Conversion-Import nicht im Code.
+- AP-11: kein Monitoring/Fehlertracking (kein Sentry/GlitchTip).
+
+Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); minimal für GO sind AP-5, AP-6, AP-1-Rest, AP-9 sowie Backup-/Restore-Skripte. Der CI-Status der letzten Commits ist über die GitHub-API nicht abrufbar; vor einer GO-Entscheidung auf der Actions-Seite prüfen.
 
 ## Arbeitspakete
 

@@ -31,7 +31,7 @@ Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):
 |---|---|---|---|
 | § 3 | Audit als verbindliche Arbeitsliste | Gesamtdokument | wird fortlaufend synchron gehalten |
 | § 4 | Produktion, Infrastruktur, Messenger | P0.1, P0.2, P1.1, P2.1–P2.3 | Kern umgesetzt; offen: Deployment-Check, Startverhalten bei DB-Ausfall, Retry-/Idempotenz-/Überwachungspunkte, Monitoring, Backup/Restore-Test |
-| § 5 | Datenbank und Datenbestand | P0.4, P1.2, P1.3 | Migrationen umgesetzt; offen: Bestandsmigration-Test, PostgreSQL-Integrationstests, Initialdaten und redaktioneller Admin |
+| § 5 | Datenbank und Datenbestand | P0.4, P1.2, P1.3 | Migrationen umgesetzt; Importweg und redaktioneller Admin umgesetzt (PR #5); offen: Bestandsmigration-Test, PostgreSQL-Integrationstests, produktiver Initialdatenbestand |
 | § 6 | Reiseplanung und KI-Qualität | P1.4, P1.5 | DTO-/Fallback-Validierung umgesetzt; offen: KI-Nutzungs-/Kostenerfassung, Validator-Erweiterungen, Evaluierungsfälle |
 | § 7 | Konten, Datenschutz, Sicherheit | P0.5–P0.7, P1.6–P1.8, P0.8 | Kern umgesetzt; offen: Rate Limiting Login/Registrierung, Konto-Funktionen, Log-Retention, Endprüfung Rechtstexte (Betreiber) |
 | § 8 | Frontend und End-to-End | P0.3, P1.9, P1.11, P2.6 | Assets ausgeliefert; offen: Tailwind/Stimulus (P2), Karten-Entscheidung, E2E-Tests, Accessibility-Check |
@@ -43,6 +43,29 @@ Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):
 | § 23 | Abschlussbericht | Abschnitt 9 (Release-Entscheidung) | ausstehend bis Abschluss der offenen P0/P1-Punkte |
 
 Arbeitsliste des Coding-Agenten: `docs/AI_AGENT_TASKPLAN.md` (AP-1 bis AP-12). Manuelle Aufgaben des Betreibers: `docs/FINAL_TASKS_HUMAN.md` (H-1 bis H-7).
+
+## Release-Prüfung (Update 2026-11-28, dritter Stand)
+
+Statische Verifikation des Repository-Stands auf `main` (inkl. PR #5, `7b61327`); jeder Punkt wurde gegen den Code geprüft.
+
+**Neu umgesetzt (PR #5):**
+
+- Automatischer Destination-Aufbau: GeoNames-Basisimport (CC BY 4.0, `DataSource`-Herkunft, idempotente Upserts, Messenger-Batches, `app:geo:import`), Overpass-/OSM-Anreicherung (ODbL, `app:destination:enrich`), Destination-Manager `/admin/destinations` (Suche, Import-/Anreicherungsläufe, Retry, Duplikate-Merge, CSV-Import/-Export), Freitext-Destinationssuche im Wizard, Affiliate-Matching für Unterkünfte (`AccommodationOfferMatcher`), Migration `Version20260301120000`.
+- CI: PostgreSQL-Service, Doctrine-Migrationen und Schema-Validierung, Composer-Audit, PHPStan Level 9, PHPUnit (SQLite).
+
+**Verifiziert offen (jeweils gegen den Code geprüft):**
+
+- P1.6-Rest / AP-5: kein Rate Limiting für Login und Registrierung (`config/packages/security.yaml` enthält kein `login_throttling`).
+- P1.7 / AP-6: kein `symfony/mailer` in `composer.json`, keine `MAILER_DSN` in `.env.example`; E-Mail-Verifikation, Passwort-Reset, Datenexport und Kontolöschung sind nicht implementiert. AP-6 erfordert zusätzlich eine Composer-Abhängigkeit samt Lockfile-Update.
+- P1.11 / AP-9: keine Playwright- beziehungsweise sonstigen E2E-Tests (`tests/` enthält nur Unit und Functional).
+- P0.1-Rest / AP-1: kein Deployment-Check (kein Command unter `src/Command`).
+- P2.2-Rest / AP-2: keine Backup-/Restore-Skripte im Repository (kein `pg_dump`); PHPUnit läuft weiter gegen SQLite, PostgreSQL-Integrationstests offen.
+- P1.4 / AP-3: keine `token_usage`- beziehungsweise Kostenerfassung.
+- P1.5 / AP-4: Validator-Erweiterungen offen.
+- P1.10-Rest / AP-8: Dublettenprüfung für Angebote, Reisezeitraum-/Saison-Feld, Link-Health-Check, Feed-/Conversion-Import nicht im Code.
+- P2.1-Rest / AP-11: kein Monitoring/Fehlertracking (kein Sentry/GlitchTip).
+
+**Einschätzung:** Weiterhin NO-GO gemäß Abschnitt 8. Die vier Betreiber-Aufgaben (Affiliate-Konten H-1/H-2, Rechtstexte H-3, Secrets H-4, VPS/Deployment H-5) sind zutreffend, aber nicht ausreichend. Minimal für GO: AP-5, AP-6, AP-1-Rest, AP-9 sowie Backup-/Restore-Skripte; AP-3 und AP-4 werden für einen sauberen MVP ebenfalls empfohlen. Der CI-Status der letzten Commits konnte über die API nicht abgefragt werden und ist vor der GO-Entscheidung auf der Actions-Seite zu prüfen.
 
 ---
 
@@ -440,16 +463,16 @@ Ohne veröffentlichte Destinationen und Places ist die Reiseplanung für neue Nu
 ### Aufgaben
 
 - [ ] Reproduzierbare Fixtures für lokale Entwicklung und Tests erstellen.
-- [ ] Einen sicheren Importweg für echte Destinationen und Places definieren.
+- [x] Einen sicheren Importweg für echte Destinationen und Places definieren. (umgesetzt: `app:geo:import`, `app:destination:enrich`, Admin-Import; PR #5)
 - [ ] Einen produktiven Initialdatenbestand aufbauen.
-- [ ] Datenquellen, Lizenz und Aktualisierungsdatum pro Datensatz dokumentieren.
+- [x] Datenquellen, Lizenz und Aktualisierungsdatum pro Datensatz dokumentieren. (`DataSource`-Zuordnung, `lastSyncedAt`/`lastEnrichedAt`; GeoNames CC BY 4.0, OSM ODbL)
 - [ ] Admin-Authentifizierung und `ROLE_ADMIN`-Zuweisung sicher regeln.
-- [ ] Destinationen und Places im Admin pflegen, veröffentlichen und deaktivieren können.
+- [x] Destinationen und Places im Admin pflegen, veröffentlichen und deaktivieren können. (`/admin/destinations`, PR #5)
 - [x] Affiliate-Partner und Angebote verwalten können. (umgesetzt: `/admin/affiliate`)
 - [ ] Vor Veröffentlichung mindestens eine vollständige, qualitativ geprüfte Destination mit ausreichend Places bereitstellen.
 - [ ] Definieren, wie veraltete, unvollständige oder nicht mehr verfügbare Orte behandelt werden.
 
-Umsetzungspaket für die offenen Punkte: `docs/AI_AGENT_TASKPLAN.md`, AP-10 (Fixtures, idempotenter Importweg, redaktioneller Admin-Bereich).
+AP-10 ist mit PR #5 weitgehend umgesetzt (Importweg, Anreicherung, Admin-Manager, Datenherkunft). Offen: produktiver Initialdatenbestand und qualitativ geprüfte Inhalte vor Veröffentlichung.
 
 ### Abnahme
 
@@ -818,7 +841,7 @@ Die Reihenfolge berücksichtigt technische Abhängigkeiten. Nicht mit visuellen 
 ## Sprint 3 – Kernprodukt vollständig betreibbar machen
 
 - [x] P1.1 Produktions-Messenger (Kern umgesetzt; Restpunkte: Retry-Strategie, Idempotenz-Test, Queue-Überwachung, Deployment-Automatisierung, siehe `docs/AI_AGENT_TASKPLAN.md`, AP-11)
-- [ ] P1.3 Initialdaten und Admin-/Redaktionsweg (AP-10)
+- [x] P1.3 Initialdaten und Admin-/Redaktionsweg (AP-10 weitgehend umgesetzt; offen: produktiver Initialdatenbestand)
 - [ ] P1.4 KI-Fehlerverhalten und Kostenkontrolle (AP-3)
 - [ ] P1.5 Reiseplan-Validierung (AP-4)
 - [x] P1.10 Affiliate-Angebote produktiv pflegen (Kern umgesetzt; Restpunkte siehe P1.10 und AP-8)
@@ -911,6 +934,8 @@ Ein Release darf erst freigegeben werden, wenn alle Pflichtpunkte bestätigt sin
 **Noch nicht Ready to Release.**
 
 Das ist keine Aussage, dass die vorhandene Implementierung schlecht ist. Das Fundament ist bereits vorhanden. Die Blocker liegen vor allem bei Produktionshärtung, reproduzierbarem Datenbankaufbau, CSRF und Eingabevalidierung, Asset-/Deployment-Konfiguration sowie den noch offenen Betriebs- und Datenschutzfunktionen.
+
+**Update 2026-11-28 (Release-Prüfung):** Weiterhin NO-GO. Die aktuelle, gegen den Code verifizierte Punkteliste liegt im Abschnitt „Release-Prüfung“. Minimalkriterien für GO: AP-5 (Rate Limiting Login/Registrierung), AP-6 (Konto-Funktionen inkl. Datenexport/Kontolöschung), AP-1-Rest (Deployment-Check), AP-9 (E2E-Tests) sowie Backup-/Restore-Skripte; zusätzlich werden AP-3 und AP-4 für einen sauberen MVP empfohlen.
 
 ## Minimaler öffentlicher Releaseumfang
 
