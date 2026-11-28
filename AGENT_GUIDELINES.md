@@ -17,3 +17,11 @@ Verbindlich (Entwicklungsplan, Abschnitt 20):
 13. Vor Abschluss: `vendor/bin/phpunit`, `vendor/bin/phpstan analyse`.
 14. Doku und `feature-status.md` aktualisieren.
 15. Keine bestehenden Funktionen ohne dokumentierte Migration entfernen.
+16. Verbindliche Arbeitslisten sind der Implementierungsauftrag (`docs/IMPLEMENTIERUNGSAUFTRAG.md`) und der AI-Agent-Aufgabenplan (`docs/AI_AGENT_TASKPLAN.md`); ein Arbeitspaket pro Auftrag, P0 vor P1 vor P2.
+17. Keine erfundenen API-Endpunkte, -Felder, Partner-IDs, Provisionssätze oder Tracking-Parameter; nur offizielle, verifizierte Partnerdokumentation.
+18. Keine automatisierte Partner-Anmeldung, kein Scraping von Partnerportalen, keine Nutzung nicht dokumentierter Endpunkte, keine Umgehung von Freigaben.
+19. Partner-Credentials nur verschlüsselt (`SecretCipher`, `AFFILIATE_ENCRYPTION_KEY`); niemals in Logs, Twig, JSON-Responses oder Exceptions.
+20. Ein Partner wird niemals eigenständig als aktiv markiert; Aktivierung nur nach Bestätigung des Testlinks durch den Betreiber.
+21. Migrationen gegen leere und bestehende Datenbank testen; keine destruktive Migration ohne Backup-/Rollback-Plan.
+22. Aufgaben aus `docs/FINAL_TASKS_HUMAN.md` (Registrierung, Freigaben, Zugangsdaten, Geheimnisse, Release-GO) niemals automatisieren oder simulieren.
+23. Nach jedem Arbeitspaket Abschlussbericht nach Abschnitt 23 des Implementierungsauftrags; keine ungetesteten Live-Behauptungen.

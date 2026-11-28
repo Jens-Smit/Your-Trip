@@ -1,6 +1,9 @@
 # Architektur
 
 Modularer Symfony-Monolith (siehe Entwicklungsplan Abschnitt 7).
+Verbindliche Vorgabe für Release-Finalisierung und Affiliate-Ausbau:
+`docs/IMPLEMENTIERUNGSAUFTRAG.md` (Arbeitslisten: `docs/AI_AGENT_TASKPLAN.md`,
+`docs/FINAL_TASKS_HUMAN.md`).
 
 ## Module
 
@@ -43,6 +46,7 @@ Modularer Symfony-Monolith (siehe Entwicklungsplan Abschnitt 7).
 - **Credentials:** `SecretCipher` (AES-256-GCM, Schlüssel aus `AFFILIATE_ENCRYPTION_KEY`, außerhalb der DB) + `CredentialVault` (Maskierung, Fail-closed).
 - **Redirect/Tracking:** `/out/affiliate/{id}` prüft Partner-Status (aktiv, nicht pausiert, nicht abgelaufen), bevorzugt den verifizierten Affiliate-Link, loggt Klicks datensparsam (keine IP/Referrer) und ist rate-limitiert.
 - **Admin:** `/admin/affiliate` (Partnerübersicht, Onboarding-Assistent, Credentials, Verbindungstest, Testlink, Aktivierung, Angebotsverwaltung, Audit-Log); `ROLE_ADMIN` + CSRF.
+- **Offene Ausbaustufen:** Dublettenprüfung, Reisezeitraum/Saison-Feld, Link-Health-Check, Feed-Import und Conversion-Import sowie weitere Adapter sind in `docs/AI_AGENT_TASKPLAN.md` (AP-8) geplant; Feed-/Conversion-Import und neue Adapter erst nach Klärung der Nutzungsbedingungen und manueller Verifikation der Linkwerkzeuge durch den Betreiber (`docs/FINAL_TASKS_HUMAN.md`).
 
 ## Entscheidungen
 

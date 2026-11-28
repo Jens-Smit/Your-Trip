@@ -34,3 +34,9 @@
 - Koordinaten aktuell als Float; für räumliche Suchen ist PostGIS geplant
   (Migration dokumentiert folgen).
 - Schema-Änderungen laufen über Doctrine-Migrationen (`migrations/`).
+
+## Geplante Erweiterungen (docs/AI_AGENT_TASKPLAN.md)
+
+- `AffiliateOffer`: optionales Reisezeitraum-/Saison-Feld (AP-8) – mit Doctrine-Migration.
+- KI-Nutzungserfassung je Generierung (Modell, Ergebnisstatus, Laufzeit, `token_usage`, Fallback-Nutzung) (AP-3) – mit Migration.
+- Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) erweitern `User` und erzeugen abbhängige Entitäten (AP-6) – mit Migration.

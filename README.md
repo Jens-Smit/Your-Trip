@@ -81,9 +81,21 @@ PostgreSQL-Datenbank aus.
   `FallbackResource` auf `public/index.php`, nur `public/` ist erreichbar,
   `.env*`-Dateien werden nicht ins Image kopiert (`.dockerignore`).
 
+## Release-Planung
+
+- Verbindliche Vorgabe: [docs/IMPLEMENTIERUNGSAUFTRAG.md](docs/IMPLEMENTIERUNGSAUFTRAG.md)
+- Arbeitsliste des Coding-Agenten: [docs/AI_AGENT_TASKPLAN.md](docs/AI_AGENT_TASKPLAN.md) (AP-1 bis AP-12)
+- Manuelle Aufgaben des Betreibers (Partner-Anmeldung, Freigaben, Zugangsdaten, Geheimnisse, Livegang): [docs/FINAL_TASKS_HUMAN.md](docs/FINAL_TASKS_HUMAN.md)
+- Arbeitsliste und Prüfstand: [docs/YourTrip_Release_Readiness_Audit.md](docs/YourTrip_Release_Readiness_Audit.md)
+
 ## Dokumente
 
 - [docs/knowledge-base/](docs/knowledge-base/README.md) – verifizierte Setups (PHP 8.4, Symfony 7.4, Symfony AI, PostgreSQL, Tailwind, E2E, CI, Quality Gate)
+- [docs/IMPLEMENTIERUNGSAUFTRAG.md](docs/IMPLEMENTIERUNGSAUFTRAG.md) – verbindlicher Implementierungsauftrag Release/Affiliate
+- [docs/AI_AGENT_TASKPLAN.md](docs/AI_AGENT_TASKPLAN.md) – Aufgabenplan für Coding-Agenten
+- [docs/FINAL_TASKS_HUMAN.md](docs/FINAL_TASKS_HUMAN.md) – finale Aufgaben des Betreibers
+- [docs/AFFILIATE_PARTNERS.md](docs/AFFILIATE_PARTNERS.md) – Affiliate-Partnerdokumentation
+- [docs/YourTrip_Release_Readiness_Audit.md](docs/YourTrip_Release_Readiness_Audit.md) – Release-Audit und Arbeitsliste
 - [ARCHITECTURE.md](ARCHITECTURE.md) – Module und Architektur-Entscheidungen
 - [DATABASE.md](DATABASE.md) – Datenmodell und Regeln
 - [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md) – Agenten, Prompts, Validierung

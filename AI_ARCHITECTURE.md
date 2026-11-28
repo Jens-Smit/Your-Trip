@@ -43,5 +43,4 @@ Die Domänen-Logik hängt nur an den Ports – Unit-Tests brauchen keinen API-Ke
 ## Kosten-Nachvollziehbarkeit
 
 Token-Usage des Agenten kann über `$agent->call()->getMetadata()->get('token_usage')`
-ausgelesen werden (siehe offizielle Doku); Logging der Kosten je Generierung ist
-in der ROADMAP (Phase 9) hinterlegt.
+ausgelesen werden (siehe offizielle Doku); Erfassung und Persistenz je Generierung (Modell, Laufzeit, `token_usage`, Fallback-Nutzung, Kosten) ist als AP-3 im AI-Agent-Aufgabenplan (`docs/AI_AGENT_TASKPLAN.md`) geplant.

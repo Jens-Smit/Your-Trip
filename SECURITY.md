@@ -26,7 +26,9 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
 - Anonyme Planungssitzungen über 64-Zeichen-Zufallstoken, keine Sequential-IDs;
   Tokens laufen nach 48 Stunden ab (HTTP 404 danach), Antworten mit
   `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
-- Rate Limiting: cache-basiert für den Plan-Wizard und den Companion.
+- Rate Limiting: cache-basiert für den Plan-Wizard, den Companion und den
+  Affiliate-Redirect (`/out/affiliate/{id}`, 60 Anfragen/Stunde). Geplant: Login
+  und Registrierung (`docs/AI_AGENT_TASKPLAN.md`, AP-5).
 - Secrets: keine produktiven Secrets im Repository oder Docker-Image;
   `APP_SECRET`, `DATABASE_URL` etc. werden ausschließlich zur Laufzeit injiziert.
 - Bereinigung: `app:planning-sessions:purge` löscht abgelaufene anonyme
@@ -34,5 +36,6 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
 - Health/Readiness: `/health` und `/health/ready` (Datenbank-Check).
 - Affiliate-Klicks werden datensparsam (ohne IP, ohne Referrer) protokolliert.
 
-Geplant / Roadmap: Cookie-Consent, Datenexport/-Löschung, Monitoring
-(GlitchTip), Backup-/Restore-Tests. Rechtstexte vor Livegang fachkundig prüfen.
+Geplant / Roadmap: Rate Limiting für Login/Registrierung (AP-5), Cookie-Consent,
+Datenexport/-Löschung (AP-6), Monitoring (GlitchTip), Backup-/Restore-Tests (AP-2).
+Rechtstexte vor Livegang fachkundig prüfen (Betreiber, `docs/FINAL_TASKS_HUMAN.md`, H-3).
