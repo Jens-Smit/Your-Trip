@@ -9,6 +9,7 @@
 2. **Kein Scraping, keine undokumentierten Endpunkte, keine erfundenen Parameter.** Es werden ausschließlich offizielle Registrierungsseiten, Linkwerkzeuge und öffentlich dokumentierte APIs verwendet.
 3. **Keine Affiliate-Integration ist "live", bis der Partner in YourTrip den Status `active` erreicht hat** – das erfordert eine vollständige Konfiguration, einen erzeugten Testlink und eine explizite Bestätigung des Testlinks durch den Betreiber (siehe Onboarding-Assistent unter `/admin/affiliate`).
 4. **Klicks sind keine Conversions.** Conversions/Provisionen werden nur angezeigt, wenn ein offizieller, erlaubter Import existiert. YourTrip schätzt keine Umsätze.
+5. Grundlage für Priorisierung und Ausbaustufen ist der Implementierungsauftrag (`docs/IMPLEMENTIERUNGSAUFTRAG.md`); offene technische Ausbaustufen liegen im Aufgabenplan des Coding-Agenten (`docs/AI_AGENT_TASKPLAN.md`, AP-8), manuelle Partner-Schritte im Betreiber-Aufgabenplan (`docs/FINAL_TASKS_HUMAN.md`).
 
 ## Onboarding-Prozess (im Admin-Bereich `/admin/affiliate`)
 
@@ -105,6 +106,13 @@ Der Katalog liegt in `config/packages/affiliate.yaml` und ist die verbindliche Q
 - **Offizielle Seite:** https://www.axa-schengen.com/ (Anmeldung laut offizieller Seite über Tradedoubler)
 - **Integrationsstatus:** Katalog/Checkliste; manueller Modus
 - **Letzte Verifikation:** 2026-11-28
+
+## Offene Ausbaustufen (Stand 2026-11-28)
+
+- Dublettenprüfung für Angebote, optionales Reisezeitraum-/Saison-Feld und Link-Health-Check: geplant in `docs/AI_AGENT_TASKPLAN.md` (AP-8).
+- Angebotsimport aus offiziellen Feeds/APIs: erst nach Freigabe und Klärung der Nutzungsbedingungen durch den Betreiber (AP-8, H-7).
+- Conversion-Import (Travelpayouts-Reports): erst nach Klärung von Report-API-Zugang und Nutzungsbedingungen (AP-8, H-7).
+- Weitere Adapter (Booking.com/CJ, GetYourGuide, Expedia Creator): erst nach manueller Verifikation der offiziellen Linkwerkzeuge durch den Betreiber (H-2).
 
 ## Conversions und Provisionen
 

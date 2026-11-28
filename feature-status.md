@@ -20,7 +20,7 @@
 | Affiliate-Redirect (kein Open Redirect) | tested | HTTPS + Host-Allowlist, 404 bei Verstoß; nur GET |
 | Affiliate-Klick-Tracking | tested | datensparsam, ohne IP/Referrer |
 | CSRF-Schutz aller POST-Aktionen | tested | inkl. Logout; 403 bei ungültigem Token |
-| Rate Limiting | implemented | Cache-basiert, Plan-Wizard + Companion |
+| Rate Limiting | implemented | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login/Registrierung offen (Aufgabenplan AP-5) |
 | Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
 | Frontend-Assets | implemented | CSS aus `public/css`, Apache-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
@@ -37,4 +37,9 @@
 | Admin-Bereich (Destinationen/Places) | planned | |
 | PostGIS | planned | aktuell Float-Koordinaten |
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
-| Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich |
+| Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich (Betreiber-Aufgabenplan H-3) |
+| Release-Planung: Implementierungsauftrag und Aufgabenpläne | implemented | `docs/IMPLEMENTIERUNGSAUFTRAG.md` (verbindliche Vorgabe), `docs/AI_AGENT_TASKPLAN.md` (Coding-Agent), `docs/FINAL_TASKS_HUMAN.md` (Betreiber) |
+| KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | planned | Aufgabenplan AP-3 |
+| Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) | planned | Aufgabenplan AP-6; erfordert Mailer-Entscheidung des Betreibers (H-4) |
+| E2E-Tests (Playwright) | planned | Aufgabenplan AP-9 |
+| Affiliate-Ausbau (Dublettenprüfung, Reisezeitraum/Saison, Link-Health-Check, Feed-Import, Conversion-Import, weitere Adapter) | planned | Aufgabenplan AP-8; Feed-/Conversion-Import erst nach Klärung durch den Betreiber (H-2/H-7) |
