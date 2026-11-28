@@ -173,6 +173,12 @@ jobs:
       - name: Prepare E2E database (schema)
         run: php bin/console doctrine:schema:update --force
 
+      - name: Seed E2E destination
+        run: >
+          php bin/console dbal:run-sql "INSERT INTO destination
+          (slug, name, country, tagline, description, best_season, recommended_stay_days, published, manual_override)
+          VALUES ('luebeck', 'Luebeck', 'Deutschland', 'E2E-Seed', 'E2E-Seed', 'Sommer', 2, 1, 1)"
+
       - name: Run E2E tests
         working-directory: tests/e2e
         run: npm test
