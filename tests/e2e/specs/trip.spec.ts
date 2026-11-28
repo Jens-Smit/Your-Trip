@@ -9,7 +9,7 @@ test('plan a trip via free-text destination', async ({ page }) => {
     console.log('PLAN GET STATUS:', response?.status());
     console.log((await response?.text())?.slice(0, 800));
   }
-  await expect(response).toBeOK();
+  expect(response?.ok(), `${response?.status()}`).toBeTruthy();
 
   await page.fill('#trip_planning_request_destinationQuery', 'Luebeck');
   await page.fill('#trip_planning_request_adults', '2');

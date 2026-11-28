@@ -12,7 +12,7 @@ test('register, log in and log out', async ({ page }) => {
     console.log('REGISTER GET STATUS:', response?.status());
     console.log((await response?.text())?.slice(0, 800));
   }
-  await expect(response).toBeOK();
+  expect(response?.ok(), `${response?.status()}`).toBeTruthy();
 
   await page.fill('#registration_form_email', email);
   await page.fill('#registration_form_plainPassword_first', password);
