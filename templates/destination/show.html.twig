@@ -25,6 +25,20 @@
     {% endfor %}
 </div>
 
+{% if affiliateOffers %}
+<h2>Partnerangebote</h2>
+<p class="muted">Werbung / Partnerangebote: YourTrip erh&auml;lt bei Buchung ggf. eine Provision. Der Link f&uuml;hrt zum externen Partner.</p>
+<div class="card-grid">
+    {% for offer in affiliateOffers %}
+        <div class="card affiliate-offer">
+            <h3>{{ offer.title }}</h3>
+            <p class="muted">{{ {'accommodation': 'Unterkunft', 'flight': 'Flug', 'rail': 'Bahn', 'car_rental': 'Mietwagen', 'transfer': 'Transfer', 'tour': 'Tour / Aktivit&auml;t', 'insurance': 'Versicherung', 'other': 'Angebot'}[offer.category] }}</p>
+            <a href="{{ path('app_affiliate_out', { id: offer.id }) }}" rel="nofollow sponsored noopener" target="_blank">Zum Partnerangebot ({{ offer.partner.name }})</a>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
 <p style="margin-top: 2rem;">
     <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Individuelle Reise nach {{ destination.name }} planen</a>
 </p>

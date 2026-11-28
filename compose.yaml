@@ -15,9 +15,44 @@ services:
       start_period: 60s
     volumes:
       - database_data:/var/lib/postgresql/data:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
+      # You may use a bind-mounted host directory instead, so it is harder to accidentally remove the volume and lose all your data!
       # - ./docker/db/data:/var/lib/postgresql/data:rw
 ###< doctrine/doctrine-bundle ###
+
+  php:
+    build: .
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: 0
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: ${DATABASE_URL}
+      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
+      DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+    restart: unless-stopped
+
+  worker:
+    build: .
+    depends_on:
+      php:
+        condition: service_started
+      database:
+        condition: service_healthy
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: 0
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: ${DATABASE_URL}
+      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
+      DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+    restart: unless-stopped
+    command: ["bin/console", "messenger:consume", "async", "--time-limit=3600", "--limit=100", "--sleep=1"]
 
 volumes:
 ###> doctrine/doctrine-bundle ###

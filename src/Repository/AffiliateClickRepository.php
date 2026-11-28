@@ -31,4 +31,23 @@ final class AffiliateClickRepository extends ServiceEntityRepository
 
         return $count;
     }
+
+    public function countForPartner(int $partnerId, ?\DateTimeImmutable $since = null): int
+    {
+        $qb = $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->join('c.offer', 'o')
+            ->where('o.partner = :partnerId')
+            ->setParameter('partnerId', $partnerId);
+
+        if ($since !== null) {
+            $qb->andWhere('c.clickedAt >= :since')
+                ->setParameter('since', $since);
+        }
+
+        /** @var int $count */
+        $count = $qb->getQuery()->getSingleScalarResult();
+
+        return $count;
+    }
 }

@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Affiliate-Verwaltung – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Affiliate-Partner</h1>
+
+<p><a class="btn btn-accent" href="{{ path('app_admin_affiliate_partner_new') }}">Partner hinzuf&uuml;gen</a></p>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Partner</th>
+                <th>Netzwerk</th>
+                <th>Status</th>
+                <th>Linktyp</th>
+                <th>Aktive Angebote</th>
+                <th>Klicks (30 T.)</th>
+                <th>Letzte Pr&uuml;fung</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for partner in partners %}
+            {% set stat = stats[partner.id] %}
+            <tr>
+                <td>{{ partner.name }}</td>
+                <td>{{ partner.network }}</td>
+                <td>
+                    {{ partner.status.value }}
+                    {% if not partner.active %}<span class="muted">(pausiert)</span>{% endif %}
+                    {% if partner.lastError %}<span class="muted">Fehler gespeichert</span>{% endif %}
+                </td>
+                <td>{{ partner.linkMode }}</td>
+                <td>{{ stat.offers }}</td>
+                <td>{{ stat.clicks30d }}</td>
+                <td>{{ partner.lastCheckedAt ? partner.lastCheckedAt|date('d.m.Y H:i') : '–' }}</td>
+                <td><a href="{{ path('app_admin_affiliate_partner_show', { id: partner.id }) }}">Onboarding &amp; Details</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="8">Noch keine Partner angelegt.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p class="muted">Conversions/Umsatz werden erst angezeigt, sobald ein verifizierter Conversion-Import existiert. Klicks sind keine Conversions.</p>
+
+<p><a href="{{ path('app_admin_affiliate_audit') }}">Audit-Log anzeigen</a></p>
+{% endblock %}

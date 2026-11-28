@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Affiliate-Partner hinzuf&uuml;gen – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Partner hinzuf&uuml;gen</h1>
+
+{% if errors %}
+    <div class="flash flash-warning"><ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul></div>
+{% endif %}
+
+<form method="post" class="card">
+    <input type="hidden" name="_token" value="{{ csrf_token('affiliate_partner_new') }}">
+
+    <h3>1. Partner aus dem Katalog w&auml;hlen oder individuell anlegen</h3>
+    <label for="catalogKey">Partnerkatalog</label>
+    <select name="catalogKey" id="catalogKey">
+        <option value="">– individueller Partner (manueller Modus) –</option>
+        {% for entry in catalog.all %}
+            <option value="{{ entry.key }}" {% if data.catalogKey == entry.key %}selected{% endif %}>{{ entry.label }} ({{ entry.network }})</option>
+        {% endfor %}
+    </select>
+    <p class="muted">Katalogpartner bringen Checkliste, Registrierungslink und die dokumentierte Konfiguration mit.</p>
+
+    <label for="name">Partnername (optional bei Katalogpartner)</label>
+    <input type="text" id="name" name="name" value="{{ data.name }}" maxlength="100">
+
+    <label for="allowedHosts">Erlaubte HTTPS-Zielhosts (Komma-getrennt)</label>
+    <input type="text" id="allowedHosts" name="allowedHosts" value="{{ data.allowedHosts }}" required placeholder="z. B. partner.example, bookings.partner.example">
+    <p class="muted">Nur HTTPS-URLs mit genau diesen Hosts k&ouml;nnen sp&auml;ter beworben werden. Keine Wildcards.</p>
+
+    <button type="submit" class="btn btn-accent">Partner anlegen und Onboarding starten</button>
+</form>
+{% endblock %}

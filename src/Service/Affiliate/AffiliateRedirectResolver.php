@@ -4,17 +4,32 @@ declare(strict_types=1);
 
 namespace App\Service\Affiliate;
 
+use App\Affiliate\AffiliateUrlGuard;
 use App\Entity\AffiliateOffer;
 use App\Exception\UnsafeAffiliateRedirectException;
 
 final class AffiliateRedirectResolver
 {
+    public function __construct(
+        private readonly AffiliateUrlGuard $urlGuard,
+    ) {
+    }
+
     /**
-     * Validates the stored target URL of an offer against the partner's
-     * allowlist before any redirect happens (no open redirects).
+     * Resolves the redirect target of an offer. Prefers the generated and
+     * verified affiliate URL; falls back to the canonical target URL if no
+     * affiliate link exists (legacy/manual offers). Both variants are
+     * validated against HTTPS and the partner host allowlist before any
+     * redirect happens (no open redirects).
      */
     public function resolveTargetUrl(AffiliateOffer $offer): string
     {
+        $affiliateUrl = $offer->getAffiliateUrl();
+
+        if ($affiliateUrl !== null && $affiliateUrl !== '') {
+            return $this->urlGuard->assertValidAffiliateUrl($offer->getPartner(), $affiliateUrl);
+        }
+
         $targetUrl = $offer->getTargetUrl();
 
         $scheme = parse_url($targetUrl, PHP_URL_SCHEME);
@@ -33,6 +48,6 @@ final class AffiliateRedirectResolver
             );
         }
 
-        return $targetUrl;
+        return $this->urlGuard->assertValidTargetUrl($offer->getPartner(), $targetUrl);
     }
 }

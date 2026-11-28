@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Repository\AffiliateOfferRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,7 @@ final class DestinationController extends AbstractController
     public function __construct(
         private readonly DestinationRepository $destinationRepository,
         private readonly PlaceRepository $placeRepository,
+        private readonly AffiliateOfferRepository $affiliateOfferRepository,
     ) {
     }
 
@@ -37,6 +39,7 @@ final class DestinationController extends AbstractController
         return $this->render('destination/show.html.twig', [
             'destination' => $destination,
             'places' => $this->placeRepository->findByDestination($destination),
+            'affiliateOffers' => $this->affiliateOfferRepository->findAdvertisedForDestination($destination),
         ]);
     }
 }

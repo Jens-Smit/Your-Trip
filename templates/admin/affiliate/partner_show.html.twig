@@ -1,0 +1,179 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ partner.name }} – Affiliate-Onboarding – YourTrip{% endblock %}
+
+{% block body %}
+<h1>{{ partner.name }}</h1>
+<p class="muted">
+    Netzwerk: {{ partner.network }} &middot; Status: <strong>{{ partner.status.value }}</strong>
+    {% if not partner.active %} &middot; pausiert{% endif %}
+    {% if partner.statusReason %} &middot; Grund: {{ partner.statusReason }}{% endif %}
+    {% if partner.lastError %} &middot; <span class="muted">letzter Fehler: {{ partner.lastError }}</span>{% endif %}
+</p>
+
+<h2>1. Registrierung beim Partner (manuell durch den Betreiber)</h2>
+<div class="card">
+    {% if entry %}
+        {% if entry.registrationUrl %}
+            <p>Offizielle Registrierungsseite: <a href="{{ entry.registrationUrl }}" rel="noopener noreferrer" target="_blank">{{ entry.registrationUrl }}</a></p>
+        {% else %}
+            <p class="muted">Registrierungsseite manuell kl&auml;ren (siehe docs/AFFILIATE_PARTNERS.md).</p>
+        {% endif %}
+        <h3>Checkliste</h3>
+        <ul>
+            {% for item in entry.checklist %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+        {% if entry.docsUrl %}<p class="muted">Offizielle Doku: <a href="{{ entry.docsUrl }}" rel="noopener noreferrer" target="_blank">{{ entry.docsUrl }}</a></p>{% endif %}
+        <p class="muted">{{ entry.notes }}</p>
+    {% else %}
+        <p class="muted">Individueller Partner: Registrierung, Vertragsannahme und Freigabe erfolgen direkt beim Partner. Links hier im manuellen Modus hinterlegen.</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_admin_affiliate_partner_status', { id: partner.id }) }}" class="inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('affiliate_status') }}">
+        <input type="hidden" name="status" value="registration_started">
+        <button type="submit" class="btn">Registrierung gestartet</button>
+    </form>
+    <form method="post" action="{{ path('app_admin_affiliate_partner_status', { id: partner.id }) }}" class="inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('affiliate_status') }}">
+        <input type="hidden" name="status" value="pending_approval">
+        <button type="submit" class="btn">Warte auf Freigabe</button>
+    </form>
+    <form method="post" action="{{ path('app_admin_affiliate_partner_status', { id: partner.id }) }}" class="inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('affiliate_status') }}">
+        <input type="hidden" name="status" value="rejected">
+        <input type="text" name="reason" placeholder="Ablehnungsgrund (ohne Zugangsdaten)">
+        <button type="submit" class="btn">Abgelehnt</button>
+    </form>
+</div>
+
+<h2>2. Konfiguration nach Freigabe durch den Partner</h2>
+<div class="card">
+    {% if entry and entry.credentialFields is not empty %}
+        <form method="post" action="{{ path('app_admin_affiliate_partner_credentials', { id: partner.id }) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('affiliate_credentials') }}">
+            {% for field in entry.credentialFields %}
+                <label for="cred_{{ field.key }}">{{ field.label }}{% if field.required %} *{% endif %}</label>
+                {% if field.secret %}
+                    <input type="password" id="cred_{{ field.key }}" name="cred_{{ field.key }}" autocomplete="off" placeholder="{{ secretFields[field.key] ? secretFields[field.key] : 'leer lassen zum Beibehalten' }}">
+                {% else %}
+                    <input type="text" id="cred_{{ field.key }}" name="cred_{{ field.key }}" value="{{ settings[field.key] ?? '' }}">
+                {% endif %}
+                <p class="muted">{{ field.help }}</p>
+            {% endfor %}
+            <button type="submit" class="btn btn-accent">Konfiguration speichern</button>
+            <p class="muted">Geheimnisse werden verschl&uuml;sselt gespeichert und nie im Klartext zur&uuml;ckgegeben.</p>
+        </form>
+    {% else %}
+        <p class="muted">F&uuml;r diesen Partner sind keine automatisierten Zugangsdaten erforderlich. Affiliate-Links werden manuell hinterlegt.</p>
+    {% endif %}
+
+    <h3>Verbindung testen</h3>
+    <form method="post" action="{{ path('app_admin_affiliate_partner_test_connection', { id: partner.id }) }}" class="inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('affiliate_test_connection') }}">
+        <button type="submit" class="btn">Verbindung testen</button>
+    </form>
+    <p class="muted">Letzte Pr&uuml;fung: {{ partner.lastCheckedAt ? partner.lastCheckedAt|date('d.m.Y H:i') : '–' }}</p>
+</div>
+
+<h2>3. Testlink erzeugen und pr&uuml;fen</h2>
+<div class="card">
+    {% if partner.linkMode == 'manual' %}
+        <form method="post" action="{{ path('app_admin_affiliate_partner_test_link', { id: partner.id }) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('affiliate_test_link') }}">
+            <label for="manualTestUrl">Vom Partner erzeugter Test-Affiliate-Link (HTTPS)</label>
+            <input type="url" id="manualTestUrl" name="manualTestUrl" value="{{ partner.testAffiliateUrl }}" placeholder="https://…">
+            <button type="submit" class="btn">Testlink hinterlegen</button>
+        </form>
+    {% else %}
+        <form method="post" action="{{ path('app_admin_affiliate_partner_test_link', { id: partner.id }) }}" class="inline-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('affiliate_test_link') }}">
+            <button type="submit" class="btn btn-accent">Testlink automatisch erzeugen</button>
+        </form>
+        <p class="muted">Ziel-URL: {{ settings['test_url'] ?? 'fehlt' }}</p>
+    {% endif %}
+
+    {% if partner.testAffiliateUrl %}
+        <p>Testlink (erzeugt am {{ partner.testGeneratedAt|date('d.m.Y H:i') }}):<br>
+            <a href="{{ partner.testAffiliateUrl }}" rel="noopener noreferrer nofollow" target="_blank">{{ partner.testAffiliateUrl }}</a>
+        </p>
+        <form method="post" action="{{ path('app_admin_affiliate_partner_confirm_test', { id: partner.id }) }}" class="inline-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('affiliate_confirm_test') }}">
+            <button type="submit" class="btn">Testlink ge&ouml;ffnet und gepr&uuml;ft – best&auml;tigen</button>
+        </form>
+        <p class="muted">Best&auml;tigt am: {{ partner.testConfirmedAt ? partner.testConfirmedAt|date('d.m.Y H:i') : 'noch nicht' }}</p>
+    {% endif %}
+</div>
+
+<h2>4. Aktivierung</h2>
+<div class="card">
+    <p class="muted">Aktivierung erfordert: Status "testing", vollst&auml;ndige Konfiguration, erzeugten und best&auml;tigten Testlink.</p>
+    <form method="post" action="{{ path('app_admin_affiliate_partner_status', { id: partner.id }) }}" class="inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('affiliate_status') }}">
+        <input type="hidden" name="status" value="active">
+        <button type="submit" class="btn btn-accent">Partner aktivieren</button>
+    </form>
+    {% if partner.status.value == 'active' %}
+        <form method="post" action="{{ path('app_admin_affiliate_partner_pause', { id: partner.id }) }}" class="inline-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('affiliate_pause') }}">
+            <button type="submit" class="btn">Pausieren</button>
+        </form>
+    {% elseif partner.status.value == 'paused' %}
+        <form method="post" action="{{ path('app_admin_affiliate_partner_resume', { id: partner.id }) }}" class="inline-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('affiliate_resume') }}">
+            <button type="submit" class="btn">Fortsetzen</button>
+        </form>
+    {% endif %}
+</div>
+
+<h2>Angebote</h2>
+<div class="card">
+    <p><a class="btn" href="{{ path('app_admin_affiliate_offer_new', { partnerId: partner.id }) }}">Angebot anlegen</a></p>
+    <table>
+        <thead>
+            <tr><th>Titel</th><th>Kategorie</th><th>Link</th><th>Aktiv</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for offer in offers %}
+            <tr>
+                <td>{{ offer.title }}</td>
+                <td>{{ offer.category }}</td>
+                <td>
+                    {% if offer.affiliateUrl %}
+                        automatisch generiert ({{ offer.linkType }}{{ offer.builderVersion ? ', ' ~ offer.builderVersion }})
+                    {% else %}
+                        <span class="muted">kein Affiliate-Link hinterlegt</span>
+                    {% endif %}
+                </td>
+                <td>{{ offer.active ? 'ja' : 'nein' }}</td>
+                <td><a href="{{ path('app_admin_affiliate_offer_edit', { id: offer.id }) }}">bearbeiten</a></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Noch keine Angebote.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="muted">Klicks (30 Tage): {{ clicks30d }} &middot; Klicks gesamt: {{ clicksTotal }}. Es werden keine IPs, Referrer oder personenbezogenen Daten gespeichert.</p>
+</div>
+
+<h2>Audit-Log</h2>
+<div class="card">
+    <table>
+        <thead><tr><th>Zeit</th><th>Aktion</th><th>Details</th><th>Akteur</th></tr></thead>
+        <tbody>
+        {% for log in auditLog %}
+            <tr>
+                <td>{{ log.createdAt|date('d.m.Y H:i') }}</td>
+                <td>{{ log.action }}</td>
+                <td>{{ log.detail ? log.detail|json_encode }}</td>
+                <td>{{ log.actorEmail ?? '–' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4">Keine Eintr&auml;ge.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p><a href="{{ path('app_admin_affiliate_index') }}">zur &Uuml;bersicht</a></p>
+{% endblock %}

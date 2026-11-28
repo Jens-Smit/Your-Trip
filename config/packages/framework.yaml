@@ -5,6 +5,7 @@ parameters:
     env(AI_PLANNER_MODEL): 'gpt-4o-mini'
     env(AI_COMPANION_MODEL): 'gpt-4o-mini'
     env(DEFAULT_URI): 'http://localhost'
+    env(AFFILIATE_ENCRYPTION_KEY): ''
 
 framework:
     secret: '%env(APP_SECRET)%'
@@ -22,3 +23,10 @@ framework:
         utf8: true
     validation:
         email_validation_mode: html5
+    http_client:
+        scoped_clients:
+            app.affiliate.http_client:
+                scope: '~^https://api\\.travelpayouts\\.com/'
+                timeout: 10
+                max_duration: 20
+

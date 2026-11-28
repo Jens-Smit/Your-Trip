@@ -10,19 +10,26 @@
   Messenger-Generierung, deterministische Validierung, Fallback, Vorschau
 - Phase 6: Reisen speichern, Tagesplanung bearbeiten (Aktivitäten hinzufügen/entfernen)
 - Phase 7 (Kern): Affiliate-Partner/-Angebote, kontrollierter Redirect mit
-  Host-Allowlist, Klick-Tracking
+  Host-Allowlist, Klick-Tracking – erweitert um Partner-Onboarding-Lifecycle,
+  Adapterarchitektur (Travelpayouts implementiert), verschlüsselte Credentials,
+  automatische/manuelle Linkgenerierung, Admin-Bereich und Audit-Log
+  (`docs/AFFILIATE_PARTNERS.md`)
 - Phase 8 (Kern): Travel Companion (kontextbezogener Agent, ändert keine Pläne)
 
 ## Nächste Schritte
 
-1. Doctrine-Migrationen aus dem Schema erzeugen und in CI absichern
-2. Redis/Messenger-Transport für Prod, Retention-Job für anonyme Sessions
+1. Doctrine-Migrationen erledigt (CI migriert leere PostgreSQL-DB, inkl.
+   `messenger_messages`); Restore-Test für Produktionsbackups dokumentieren
+2. Messenger-Worker in Produktion (Compose-Service vorhanden), Retention-Job für anonyme Sessions
 3. Kartenansicht (MapLibre) und Favoriten
 4. Rate Limiting (Login, KI-Endpunkte), Cookie-/Consent-Management
-5. Admin-Bereich (Destinationen, Places, Partner redaktionell pflegen)
+5. Admin-Bereich erweitern (Destinationen/Places redaktionell pflegen); Affiliate-Bereich ist umgesetzt
 6. KI-Kosten-Logging (`token_usage`), Analytics-Metriken (Plan 15)
 7. Tailwind-Build statt manuellem CSS, Stimulus-Controller (Plan 7.3)
 8. PostGIS für räumliche Suchen (Migration der Koordinatenspalten)
 9. E2E-Tests der kritischen Workflows (Plan 16.3) erweitern
+10. Affiliate: weitere Adapter nach manueller Verifikation (Booking.com/CJ,
+    GetYourGuide, Expedia Creator), Conversion-Import nur mit offiziellem
+    Report-Zugang, Angebotsimporte aus freigegebenen Feeds
 
 Nicht-Ziele für Release 1 bleiben wie im Plan (Abschnitt 2.3).

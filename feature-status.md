@@ -28,7 +28,13 @@
 | Apache-Fallback-Routing im Docker-Image | implemented | `FallbackResource`, nur `public/` erreichbar, `.dockerignore` |
 | Kartenansicht (MapLibre) | planned | Nicht Teil des ersten Releaseversprechens |
 | Favoriten | planned | |
-| Admin-Bereich | planned | |
+| Admin-Bereich (Affiliate) | implemented | Partner-Onboarding, Credentials (verschlüsselt), Testlink, Angebotsverwaltung, Audit-Log; nur `ROLE_ADMIN` |
+| Affiliate-Partnerkatalog + Status-Lifecycle | tested | `docs/AFFILIATE_PARTNERS.md`; Aktivierung nur nach bestätigtem Testlink |
+| Affiliate-Adapter (Travelpayouts) | implemented | offizielle Links-API (verifiziert), HTTP-Mock-Tests; nicht als live bestätigt |
+| Automatische Affiliate-Linkgenerierung | tested | deterministisch/idempotent, Host-Allowlist, getrennte Speicherung |
+| Affiliate-Angebote auf Destinationseiten | implemented | Kennzeichnung als Werbung/Partnerangebot, `rel="nofollow sponsored"` |
+| Messenger-Worker (Compose) | implemented | `messenger:consume async` + `failed`-Transport, `messenger_messages` via Migration |
+| Admin-Bereich (Destinationen/Places) | planned | |
 | PostGIS | planned | aktuell Float-Koordinaten |
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
 | Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich |
