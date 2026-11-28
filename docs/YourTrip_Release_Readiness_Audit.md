@@ -18,8 +18,31 @@ Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):
 - **P1.1 Messenger-Worker**: `failed`-Transport konfiguriert, Worker-Service in `compose.yaml` (`messenger:consume async --time-limit`), `messenger_messages` wird über Migration angelegt; `symfony/doctrine-messenger` ergänzt.
 - **Tests**: 101 PHPUnit-Tests grün (u. a. neue Unit-Tests für Builder/Krypto/Status/Redirect mit HTTP-Mocks und Functional-Tests für Admin-Onboarding, Credentials-Verschlüsselung, Redirect/Tracking, Rechteprüfung); PHPStan Level 9 grün; `composer audit` ohne Advisories.
 - **Offen (nicht automatisiert prüfbar hier)**: Restore-Test Produktionsbackup, E2E-Browsertests (keine Browser-Runtime in der Sandbox), Live-Verifikation der Partner-API mit echten Credentials, rechtliche Endprüfung, PostgreSQL-Migrationstest gegen bestehende Datenbank (CI prüft leere DB).
+- **Planungsdokumente ergänzt (Update 2026-11-28, zweiter Stand):**
+  - Der verbindliche Implementierungsauftrag (Release-Finalisierung und automatisiertes Affiliate-System) ist als `docs/IMPLEMENTIERUNGSAUFTRAG.md` im Repository hinterlegt.
+  - `docs/AI_AGENT_TASKPLAN.md` ist die priorisierte Arbeitsliste des Coding-Agenten (AP-1 bis AP-12 mit Abnahmekriterien).
+  - `docs/FINAL_TASKS_HUMAN.md` bündelt alle Aufgaben, die ausschließlich der Betreiber (Hume) erledigt: Partner-Registrierung und Freigaben, Zugangsdaten, Produktionsgeheimnisse, rechtliche Endprüfung, Backup-/Restore-Echtest, Release-GO.
 
 > **Wichtiger Prüfhinweis:** Dieses Dokument basiert auf dem Inhalt des bereitgestellten ZIP-Snapshots. Es wurden Dateien, Konfigurationen, Routen, Templates, Abhängigkeiten und vorhandene Tests statisch geprüft. Die Anwendung wurde in dieser Prüfung nicht installiert, gestartet oder deployt. CI, PHPUnit, PHPStan, Composer Audit und ein echter Produktionsstart müssen deshalb zusätzlich ausgeführt werden. Ein als „vorhanden“ beschriebener Test bedeutet nicht, dass er in dieser Prüfung erfolgreich ausgeführt wurde.
+
+## Zuordnung zum Implementierungsauftrag (Update 2026-11-28)
+
+| Vorgabe | Thema | Referenz hier | Status |
+|---|---|---|---|
+| § 3 | Audit als verbindliche Arbeitsliste | Gesamtdokument | wird fortlaufend synchron gehalten |
+| § 4 | Produktion, Infrastruktur, Messenger | P0.1, P0.2, P1.1, P2.1–P2.3 | Kern umgesetzt; offen: Deployment-Check, Startverhalten bei DB-Ausfall, Retry-/Idempotenz-/Überwachungspunkte, Monitoring, Backup/Restore-Test |
+| § 5 | Datenbank und Datenbestand | P0.4, P1.2, P1.3 | Migrationen umgesetzt; offen: Bestandsmigration-Test, PostgreSQL-Integrationstests, Initialdaten und redaktioneller Admin |
+| § 6 | Reiseplanung und KI-Qualität | P1.4, P1.5 | DTO-/Fallback-Validierung umgesetzt; offen: KI-Nutzungs-/Kostenerfassung, Validator-Erweiterungen, Evaluierungsfälle |
+| § 7 | Konten, Datenschutz, Sicherheit | P0.5–P0.7, P1.6–P1.8, P0.8 | Kern umgesetzt; offen: Rate Limiting Login/Registrierung, Konto-Funktionen, Log-Retention, Endprüfung Rechtstexte (Betreiber) |
+| § 8 | Frontend und End-to-End | P0.3, P1.9, P1.11, P2.6 | Assets ausgeliefert; offen: Tailwind/Stimulus (P2), Karten-Entscheidung, E2E-Tests, Accessibility-Check |
+| § 9–§ 17 | Affiliate-System | P1.10, Abschnitt „Umsetzungsstand“ | weitgehend umgesetzt (Statusmodell, Partnerkatalog, Onboarding, Credentials, Admin, Adapter Travelpayouts, Redirect/Tracking); offen: Dublettenprüfung, Link-Health-Check, Feed-Import, Conversion-Import, Reisezeitraum/Saison, weitere Adapter |
+| § 18–§ 19 | Partnerkatalog, keine unerlaubte Automatisierung | `docs/AFFILIATE_PARTNERS.md` | 8 Kandidaten dokumentiert; nur Travelpayouts adapterseitig implementiert; kein Partner live bestätigt |
+| § 20 | Tests | Abschnitt „Umsetzungsstand“ | 101 PHPUnit-Tests grün (HTTP-Mocks); E2E offen |
+| § 21 | Migration und Rückwärtskompatibilität | `Version20260201120000` | umgesetzt: Bestand erhalten, Altangebote erhalten Modus `manual` |
+| § 22 | Dokumentation | alle Projektdokumente | mit diesem Update erfolgt |
+| § 23 | Abschlussbericht | Abschnitt 9 (Release-Entscheidung) | ausstehend bis Abschluss der offenen P0/P1-Punkte |
+
+Arbeitsliste des Coding-Agenten: `docs/AI_AGENT_TASKPLAN.md` (AP-1 bis AP-12). Manuelle Aufgaben des Betreibers: `docs/FINAL_TASKS_HUMAN.md` (H-1 bis H-7).
 
 ---
 
@@ -102,7 +125,7 @@ Diese Punkte müssen vor einem öffentlichen Release erledigt sein.
 - [x] `.dockerignore` hinzufügen und mindestens `.env*`, `!.env.example`, `.git`, `vendor`, `var`, `tests`, lokale IDE-Dateien und lokale Build-Artefakte ausschließen.
 - [x] Produktionswerte für `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `APP_SECRET` und `DEFAULT_URI` verbindlich dokumentieren.
 - [x] Sicherstellen, dass die Anwendung bei fehlendem oder unsicherem `APP_SECRET` nicht unbemerkt mit einem Default startet.
-- [ ] Deployment-Check ergänzen, der `APP_ENV=prod`, `APP_DEBUG=0` und notwendige Secrets prüft.
+- [ ] Deployment-Check ergänzen, der `APP_ENV=prod`, `APP_DEBUG=0` und notwendige Secrets prüft. (`docs/AI_AGENT_TASKPLAN.md`, AP-1)
 
 ### Abnahmekriterien
 
@@ -134,7 +157,7 @@ Damit ist nicht belegt, dass Routen wie `/destinations`, `/login`, `/plan/new` o
 - [x] Zugriff auf `.env`, `composer.json`, `composer.lock`, `src/`, `config/`, `var/` und sonstige Projektdateien von außen verhindern.
 - [x] Docker-Image mit produktiven Einstellungen bauen.
 - [x] Container-Healthcheck ergänzen.
-- [ ] Startverhalten bei nicht erreichbarer Datenbank sauber definieren.
+- [ ] Startverhalten bei nicht erreichbarer Datenbank sauber definieren. (`docs/AI_AGENT_TASKPLAN.md`, AP-1)
 
 ### Abnahmekriterien
 
@@ -166,7 +189,7 @@ Die Dokumentation beschreibt Tailwind bereits, die Implementierung ist aber laut
 ### Umzusetzende Änderungen
 
 - [x] Einen verbindlichen Asset-Weg auswählen: Symfony AssetMapper mit TailwindBundle oder ein anderer dokumentierter Build-Prozess.
-- [ ] Tailwind CSS installieren und reproduzierbar konfigurieren.
+- [ ] Tailwind CSS installieren und reproduzierbar konfigurieren. (bewusst P2, `docs/AI_AGENT_TASKPLAN.md`, AP-11)
 - [ ] Design-Tokens aus dem bestehenden CSS in Tailwind übernehmen.
 - [x] `templates/base.html.twig` auf den tatsächlich erzeugten Asset-Pfad umstellen.
 - [ ] StimulusBundle und Stimulus-Controller integrieren, sobald interaktive Funktionen damit umgesetzt werden.
@@ -199,13 +222,13 @@ Der Ordner `migrations/` enthält nur `.gitkeep`. Die README empfiehlt aktuell `
 
 - [x] Initiale Doctrine-Migration aus dem aktuellen Entity-Modell erzeugen.
 - [x] Migration gegen eine leere PostgreSQL-Datenbank testen.
-- [ ] Migration gegen eine Datenbank mit vorherigem Release testen.
+- [ ] Migration gegen eine Datenbank mit vorherigem Release testen. (`docs/AI_AGENT_TASKPLAN.md`, AP-2)
 - [x] Migrationen in CI ausführen.
 - [x] `doctrine:schema:validate` in CI ergänzen.
 - [x] `doctrine:schema:update --force` aus dem Produktions-README und aus dem regulären Releaseprozess entfernen.
 - [x] Datenbankmigrationen als kontrollierten Deployment-Schritt ausführen.
 - [x] Backup vor potenziell destruktiven Migrationen sicherstellen.
-- [ ] Rollback- beziehungsweise Forward-Fix-Strategie dokumentieren.
+- [ ] Rollback- beziehungsweise Forward-Fix-Strategie dokumentieren. (AP-2)
 
 ### Abnahmekriterien
 
@@ -273,7 +296,7 @@ Die globale CSRF-Aktivierung ergänzt nicht automatisch Tokens in beliebige HTML
 - [x] `startMinutes` auf `0..1439` begrenzen.
 - [x] `durationMinutes` auf einen fachlich sinnvollen Bereich begrenzen.
 - [x] Sicherstellen, dass das Aktivitätsende innerhalb des zulässigen Tages liegt.
-- [ ] Doppelte oder widersprüchliche Aktivitäten fachlich behandeln.
+- [ ] Doppelte oder widersprüchliche Aktivitäten fachlich behandeln. (`docs/AI_AGENT_TASKPLAN.md`, AP-4)
 - [x] Companion-Fragen auf Mindest- und Maximallänge begrenzen.
 - [x] Leere, überlange und unerwartete Parameter sauber ablehnen.
 - [x] Fehler verständlich anzeigen, ohne interne Exceptions preiszugeben.
@@ -327,20 +350,20 @@ Im Ergebnis-Template wird anonymen Nutzern ein POST-Button zum Speichern angezei
 - `templates/base.html.twig`
 - gegebenenfalls neue Legal-Templates
 
-### Festgestellter Stand
+### Festgestellter Stand (Update 2026-11-28)
 
-Die Legal-Seite enthält Platzhalter und den Hinweis, dass die Texte vor Veröffentlichung geprüft werden müssen. Sie enthält außerdem eine veraltete Gesetzesreferenz auf das TMG. Die Datenschutzaussagen beschreiben Funktionen beziehungsweise Retention, die im Code noch nicht vollständig umgesetzt sind.
+Die Legal-Seite beschreibt inzwischen die tatsächlichen Datenflüsse (Reiseplanung, KI-Verarbeitung über OpenAI, Nutzerkonto, Affiliate-Kennzeichnung, Hosting/Logs, Speicherfristen, Rechtsgrundlagen) und referenziert § 5 DDG statt der früheren TMG-Referenz. Verbleibend: Betreiberangaben im Impressum (Firmierung, Anschrift, Kontakt, USt-IdNr.), ein veröffentlichter Kontaktweg für Datenschutzanfragen und die fachkundige Endprüfung vor Livegang – alles Aufgaben des Betreibers (`docs/FINAL_TASKS_HUMAN.md`, H-3). Aussagen über Kontolöschung und Datenexport dürfen erst mit Umsetzung der Konto-Funktionen (`docs/AI_AGENT_TASKPLAN.md`, AP-6) veröffentlicht werden.
 
 ### Umzusetzende Änderungen
 
-- [ ] Vollständiges Impressum mit korrekten Anbieterangaben erstellen.
+- [ ] Vollständiges Impressum mit korrekten Anbieterangaben erstellen. (Betreiberangaben, `docs/FINAL_TASKS_HUMAN.md`, H-3)
 - [ ] Datenschutzerklärung mit tatsächlichen Datenflüssen und eingesetzten Dienstleistern erstellen.
 - [ ] OpenAI-/KI-Verarbeitung, Hosting, Datenbank, Logs, E-Mail-Dienst und Affiliate-Partner berücksichtigen.
 - [ ] Rechtsgrundlagen, Speicherfristen, Empfänger und Drittlandtransfers prüfen.
 - [ ] Affiliate-Kennzeichnung an konkreten Angebotsstellen sichtbar integrieren.
 - [ ] Cookie-/Tracking-Konzept anhand tatsächlich verwendeter Technologien festlegen.
 - [ ] Kontaktmöglichkeit für Datenschutzanfragen bereitstellen.
-- [ ] Rechtstexte fachkundig prüfen lassen.
+- [ ] Rechtstexte fachkundig prüfen lassen. (H-3)
 - [ ] Aussagen über Datenlöschung und Retention erst veröffentlichen, wenn sie technisch umgesetzt und getestet sind.
 
 ### Abnahmekriterien
@@ -368,11 +391,11 @@ Die Legal-Seite enthält Platzhalter und den Hinweis, dass die Texte vor Veröff
 - [x] Transport nicht versehentlich auf `sync://` betreiben (Prod-Wert nur über Deployment-Umgebung; `.env` Dev-Default mit Hinweis).
 - [x] Worker als eigenen Prozess/Container betreiben (`compose.yaml`, Service `worker`).
 - [x] Worker mit begrenzter Laufzeit und kontrolliertem Neustart konfigurieren (`--time-limit=3600 --limit=100`, `messenger:stop-workers`).
-- [ ] Retry-Strategie mit Backoff festlegen (Symfony-Defaults aktiv; bewusste Konfiguration offen).
+- [ ] Retry-Strategie mit Backoff festlegen (Symfony-Defaults aktiv; bewusste Konfiguration offen). (`docs/AI_AGENT_TASKPLAN.md`, AP-11)
 - [x] Failed-Message-Queue aktivieren und dokumentieren (`failure_transport: failed`, README).
-- [ ] Idempotenz und doppelte Zustellung testen.
-- [ ] Queue-Länge, Jobdauer und Fehlerquote überwachen.
-- [ ] Worker-Deployment und Worker-Neustart nach Release automatisieren.
+- [ ] Idempotenz und doppelte Zustellung testen. (AP-11)
+- [ ] Queue-Länge, Jobdauer und Fehlerquote überwachen. (AP-11)
+- [ ] Worker-Deployment und Worker-Neustart nach Release automatisieren. (AP-11)
 
 ### Abnahme
 
@@ -385,12 +408,12 @@ Die Legal-Seite enthält Platzhalter und den Hinweis, dass die Texte vor Veröff
 
 ### Aufgaben
 
-- [ ] CI um PostgreSQL-Service ergänzen.
-- [ ] Integrationstests gegen dieselbe Hauptdatenbanktechnologie wie in Produktion ausführen.
+- [x] CI um PostgreSQL-Service ergänzen. (Service aktiv, siehe P2.3 und README)
+- [ ] Integrationstests gegen dieselbe Hauptdatenbanktechnologie wie in Produktion ausführen. (`docs/AI_AGENT_TASKPLAN.md`, AP-2)
 - [ ] SQLite-Tests behalten, wo sie sinnvoll und schnell sind.
 - [ ] PostgreSQL-spezifische Constraints, JSON-Felder, Indizes und Transaktionen prüfen.
 - [ ] Verbindungs- und Pool-Konfiguration für die Hostingumgebung festlegen.
-- [ ] Datenbank-Backup und Restore testen.
+- [ ] Datenbank-Backup und Restore testen. (Restore-Echtest: Betreiber, `docs/FINAL_TASKS_HUMAN.md`, H-5)
 
 ### Abnahme
 
@@ -422,9 +445,11 @@ Ohne veröffentlichte Destinationen und Places ist die Reiseplanung für neue Nu
 - [ ] Datenquellen, Lizenz und Aktualisierungsdatum pro Datensatz dokumentieren.
 - [ ] Admin-Authentifizierung und `ROLE_ADMIN`-Zuweisung sicher regeln.
 - [ ] Destinationen und Places im Admin pflegen, veröffentlichen und deaktivieren können.
-- [ ] Affiliate-Partner und Angebote verwalten können.
+- [x] Affiliate-Partner und Angebote verwalten können. (umgesetzt: `/admin/affiliate`)
 - [ ] Vor Veröffentlichung mindestens eine vollständige, qualitativ geprüfte Destination mit ausreichend Places bereitstellen.
 - [ ] Definieren, wie veraltete, unvollständige oder nicht mehr verfügbare Orte behandelt werden.
+
+Umsetzungspaket für die offenen Punkte: `docs/AI_AGENT_TASKPLAN.md`, AP-10 (Fixtures, idempotenter Importweg, redaktioneller Admin-Bereich).
 
 ### Abnahme
 
@@ -515,6 +540,8 @@ Der Validator prüft bereits doppelte Tagesindizes, leere Tage, ungewöhnlich vi
 - [ ] Bei Reverse Proxy die vertrauenswürdigen Proxy-Adressen korrekt konfigurieren.
 - [ ] Keine ungeprüften `X-Forwarded-For`-Header als echte Client-IP behandeln.
 
+Hinweis (Stand 2026-11-28): Plan-Wizard, Companion und Affiliate-Redirect sind bereits cache-basiert rate-limitiert (Redirect: 60 Anfragen/Stunde). Offen sind Login und Registrierung (`docs/AI_AGENT_TASKPLAN.md`, AP-5).
+
 ### Abnahme
 
 - [ ] Missbrauch kann Kosten und Ressourcen nicht unbegrenzt erhöhen.
@@ -588,16 +615,18 @@ Die Kartenansicht ist im Feature-Status als `planned` markiert. Es gibt einen `D
 
 ### Aufgaben
 
-- [ ] Affiliate-Partner und Angebote im Admin pflegen können.
-- [ ] Angebote auf Aktivität, Gültigkeit und Ziel-URL prüfen.
-- [ ] Abgelaufene oder deaktivierte Angebote aus öffentlichen Seiten entfernen.
-- [ ] Affiliate-Kennzeichnung direkt am Angebot ergänzen.
+- [x] Affiliate-Partner und Angebote im Admin pflegen können. (`/admin/affiliate`, `ROLE_ADMIN` + CSRF)
+- [x] Angebote auf Aktivität, Gültigkeit und Ziel-URL prüfen. (`AffiliateOfferRepository::isAdvertised`, `AffiliateRedirectResolver`)
+- [x] Abgelaufene oder deaktivierte Angebote aus öffentlichen Seiten entfernen. (`findAdvertisedForDestination`; 404 beim Redirect)
+- [x] Affiliate-Kennzeichnung direkt am Angebot ergänzen. (Werbungs-/Partnerkennzeichnung, `rel="nofollow sponsored"`)
 - [x] Redirect-Route explizit auf `GET` beschränken.
-- [ ] Host-Allowlist und HTTPS-Prüfung mit negativen Tests absichern.
-- [ ] Klicktracking gegen Bots und wiederholte Aufrufe angemessen behandeln.
-- [ ] Prüfen, ob Partner Sub-ID-/Tracking-Parameter verlangen.
-- [ ] Conversion-Import erst integrieren, wenn Partnerdaten und Nutzungsrechte vorliegen.
-- [ ] Reporting für Klicks und, falls verfügbar, Provisionen bereitstellen.
+- [x] Host-Allowlist und HTTPS-Prüfung mit negativen Tests absichern. (`AffiliateRedirectResolverTest`, `AffiliateLinkGeneratorTest`)
+- [x] Klicktracking gegen Bots und wiederholte Aufrufe angemessen behandeln. (Rate Limit 60/Stunde am Redirect; datensparsam ohne IP/Referrer)
+- [x] Prüfen, ob Partner Sub-ID-/Tracking-Parameter verlangen. (Travelpayouts dokumentiert; je weiteren Partner beim Onboarding prüfen)
+- [ ] Conversion-Import erst integrieren, wenn Partnerdaten und Nutzungsrechte vorliegen. (Report-Zugang durch Betreiber klären, `docs/FINAL_TASKS_HUMAN.md`, H-7)
+- [x] Reporting für Klicks und, falls verfügbar, Provisionen bereitstellen. (Klick-Statistik im Admin; Provisionen erst mit Conversion-Import)
+
+Offen aus dem Implementierungsauftrag (§ 14/§ 16, siehe `docs/AI_AGENT_TASKPLAN.md`, AP-8): Dublettenprüfung, optionales Reisezeitraum-/Saison-Feld, Link-Health-Check, Angebotsimport aus freigegebenen Feeds, Conversion-Import, weitere Adapter erst nach manueller Verifikation der Linkwerkzeuge durch den Betreiber.
 
 ### Abnahme
 
@@ -788,11 +817,11 @@ Die Reihenfolge berücksichtigt technische Abhängigkeiten. Nicht mit visuellen 
 
 ## Sprint 3 – Kernprodukt vollständig betreibbar machen
 
-- [ ] P1.1 Produktions-Messenger
-- [ ] P1.3 Initialdaten und Admin-/Redaktionsweg
-- [ ] P1.4 KI-Fehlerverhalten und Kostenkontrolle
-- [ ] P1.5 Reiseplan-Validierung
-- [ ] P1.10 Affiliate-Angebote produktiv pflegen
+- [x] P1.1 Produktions-Messenger (Kern umgesetzt; Restpunkte: Retry-Strategie, Idempotenz-Test, Queue-Überwachung, Deployment-Automatisierung, siehe `docs/AI_AGENT_TASKPLAN.md`, AP-11)
+- [ ] P1.3 Initialdaten und Admin-/Redaktionsweg (AP-10)
+- [ ] P1.4 KI-Fehlerverhalten und Kostenkontrolle (AP-3)
+- [ ] P1.5 Reiseplan-Validierung (AP-4)
+- [x] P1.10 Affiliate-Angebote produktiv pflegen (Kern umgesetzt; Restpunkte siehe P1.10 und AP-8)
 
 **Ergebnis:** Ein neuer Nutzer kann mit echten Inhalten eine Reise planen und ein verlässliches Ergebnis erhalten.
 
@@ -919,4 +948,6 @@ Für jedes Arbeitspaket gilt:
 9. Keine Folgeaufgabe beginnen, wenn ein P0-Arbeitspaket nicht erfolgreich abgeschlossen ist.
 
 **Empfohlener erster Coding-Agent-Auftrag:** Sprint 1 vollständig umsetzen, aber jede Teilaufgabe in einem eigenen Pull Request beziehungsweise klar abgegrenzten Commit halten. Anschließend Sprint 2 beginnen.
+
+**Verbindliche Arbeitsliste für Coding-Agenten:** `docs/AI_AGENT_TASKPLAN.md` (Arbeitspakete AP-1 bis AP-12 mit Priorität, Aufgaben und Abnahmekriterien). Alle Aufgaben, die der Betreiber manuell erledigen muss, liegen in `docs/FINAL_TASKS_HUMAN.md` und dürfen niemals automatisiert oder simuliert werden (Implementierungsauftrag, Abschnitte 9 und 10).
 
