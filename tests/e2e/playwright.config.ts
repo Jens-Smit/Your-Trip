@@ -22,7 +22,7 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'php -S 127.0.0.1:8090 -t ../../public ../../public/index.php',
+    command: 'php -S 127.0.0.1:8090 -t ../../public router.php',
     url: 'http://127.0.0.1:8090/health',
     reuseExistingServer: false,
     timeout: 30_000,
