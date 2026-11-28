@@ -23,7 +23,17 @@ abstract class FunctionalTestCase extends WebTestCase
         parent::setUp();
 
         $this->client = self::createClient();
+        $this->clearRateLimiterCache();
         $this->createSchema();
+    }
+
+    private function clearRateLimiterCache(): void
+    {
+        foreach (['cache.app', 'cache.rate_limiter'] as $poolId) {
+            $pool = self::getContainer()->get($poolId);
+            \assert($pool instanceof \Psr\Cache\CacheItemPoolInterface);
+            $pool->clear();
+        }
     }
 
     protected function entityManager(): EntityManagerInterface
@@ -90,6 +100,15 @@ abstract class FunctionalTestCase extends WebTestCase
 
         $entityManager = $this->entityManager();
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
-        (new SchemaTool($entityManager))->createSchema($metadata);
+        $schemaTool = new SchemaTool($entityManager);
+
+        // When the suite runs against a persistent PostgreSQL test database
+        // (CI integration run, AP-2) the schema must be reset between tests.
+        try {
+            $schemaTool->dropSchema($metadata);
+        } catch (\Throwable) {
+        }
+
+        $schemaTool->createSchema($metadata);
     }
 }

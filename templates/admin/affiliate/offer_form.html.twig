@@ -51,6 +51,9 @@
     <label for="expiresAt">Ablaufdatum (optional, JJJJ-MM-TT)</label>
     <input type="date" id="expiresAt" name="expiresAt" value="{{ offer and offer.expiresAt ? offer.expiresAt|date('Y-m-d') : '' }}">
 
+    <label for="travelSeason">Reisezeitraum/Saison (optional, max. 100 Zeichen)</label>
+    <input type="text" id="travelSeason" name="travelSeason" value="{{ offer ? offer.travelSeason|default('') : '' }}" maxlength="100">
+
     <label><input type="checkbox" name="active" value="1" {% if offer == null or offer.active %}checked{% endif %}> aktiv</label>
 
     <button type="submit" class="btn btn-accent">Speichern{% if partner.linkMode != 'manual' %} und Affiliate-Link generieren{% endif %}</button>

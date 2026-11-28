@@ -40,6 +40,8 @@ final class TripDraftValidator
         }
 
         $seenDayIndexes = [];
+        $totalEstimatedCostMinor = 0;
+
         foreach ($draft->days as $day) {
             if (in_array($day->dayIndex, $seenDayIndexes, true)) {
                 $warnings[] = sprintf('Tag %d kommt mehrfach vor.', $day->dayIndex);
@@ -59,7 +61,127 @@ final class TripDraftValidator
                 );
             }
 
-            $warnings = array_merge($warnings, $this->validateDayTimes($day->dayIndex, $day->activities), $this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug));
+            $warnings = array_merge(
+                $warnings,
+                $this->validateDayTimes($day->dayIndex, $day->activities),
+                $this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug),
+                $this->validatePlaceReferences($day->dayIndex, $day->activities, $placesBySlug),
+                $this->validateDuplicateActivities($day->dayIndex, $day->activities),
+            );
+
+            foreach ($day->activities as $activity) {
+                $totalEstimatedCostMinor += $activity->estimatedCostMinor ?? 0;
+            }
+        }
+
+        $warnings = array_merge($warnings, $this->validateDayCoverage($draft->dayCount(), $seenDayIndexes));
+        $warnings = array_merge($warnings, $this->validateBudgetConsistency($draft->budgetTotalMinor, $draft->currency, $totalEstimatedCostMinor));
+
+        return $warnings;
+    }
+
+    /**
+     * @param list<int> $seenDayIndexes
+     *
+     * @return list<string>
+     */
+    /**
+     * @param list<int> $seenDayIndexes
+     *
+     * @return list<string>
+     */
+    private function validateDayCoverage(int $requestedDurationDays, array $seenDayIndexes): array
+    {
+        if ($seenDayIndexes === []) {
+            return [];
+        }
+
+        $warnings = [];
+        $highestDayIndex = max($seenDayIndexes);
+        \assert(is_int($highestDayIndex));
+
+        if ($highestDayIndex > $requestedDurationDays) {
+            $warnings[] = sprintf(
+                'Der Plan enthaelt Tag %d, angefragt wurden aber nur %d Tag(e).',
+                $highestDayIndex,
+                $requestedDurationDays,
+            );
+        }
+
+        $missingDays = array_diff(range(1, $requestedDurationDays), $seenDayIndexes);
+        if ($missingDays !== []) {
+            $warnings[] = sprintf(
+                'Folgende angefragte Tage fehlen im Plan: %s.',
+                implode(', ', $missingDays),
+            );
+        }
+
+        return $warnings;
+    }
+
+    /** @return list<string> */
+    private function validateBudgetConsistency(?int $budgetTotalMinor, string $currency, int $totalEstimatedCostMinor): array
+    {
+        if ($budgetTotalMinor !== null && $totalEstimatedCostMinor > $budgetTotalMinor) {
+            return [
+                sprintf(
+                    'Die geschaetzten Aktivitaetskosten (%d %s) ueberschreiten das Budget (%d %s).',
+                    $totalEstimatedCostMinor,
+                    $currency,
+                    $budgetTotalMinor,
+                    $currency,
+                ),
+            ];
+        }
+
+        return [];
+    }
+
+    /**
+     * @param list<TripDraftActivity> $activities
+     * @param array<string, Place>    $placesBySlug
+     *
+     * @return list<string>
+     */
+    private function validatePlaceReferences(int $dayIndex, array $activities, array $placesBySlug): array
+    {
+        $warnings = [];
+
+        foreach ($activities as $activity) {
+            if ($activity->placeSlug !== null && !isset($placesBySlug[$activity->placeSlug])) {
+                $warnings[] = sprintf(
+                    'Aktivitaet "%s" an Tag %d referenziert einen unbekannten Ort ("%s").',
+                    $activity->title,
+                    $dayIndex,
+                    $activity->placeSlug,
+                );
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * @param list<TripDraftActivity> $activities
+     *
+     * @return list<string>
+     */
+    private function validateDuplicateActivities(int $dayIndex, array $activities): array
+    {
+        $warnings = [];
+        $seenActivityKeys = [];
+
+        foreach ($activities as $activity) {
+            $key = mb_strtolower(trim($activity->title)).'|'.($activity->placeSlug ?? '');
+            if (in_array($key, $seenActivityKeys, true)) {
+                $warnings[] = sprintf(
+                    'Aktivitaet "%s" kommt an Tag %d mehrfach vor.',
+                    $activity->title,
+                    $dayIndex,
+                );
+                continue;
+            }
+            $seenActivityKeys[] = $key;
         }
 
         return $warnings;

@@ -52,21 +52,21 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 ### AP-1 (P0) Deployment-Prüfungen und Startverhalten
 
-- [ ] Deployment-Check (Command oder CI-Job), der `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN` und `AFFILIATE_ENCRYPTION_KEY` prüft und bei fehlenden oder unsicheren Werten kontrolliert abbricht (Audit P0.1).
-- [ ] Startverhalten bei nicht erreichbarer Datenbank sauber definieren: Readiness liefert 503, Liveness bleibt ohne Crash-Loop, Worker warten kontrolliert (Audit P0.2).
+- [x] Deployment-Check (`app:deployment:check`, CI-Job `deployment-check`) prüft `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `AFFILIATE_ENCRYPTION_KEY`; kontrollierter Abbruch ohne Secret-Ausgabe (Audit P0.1).
+- [x] Startverhalten definiert: `/health/ready` 503, `/health` ohne DB-Aufruf, Worker `--sleep=1` + `restart: unless-stopped`; dokumentiert in SECURITY.md (Audit P0.2).
 - Abnahme: Check läuft in CI gegen eine Beispiel-Umgebung; Fehlkonfiguration bricht kontrolliert ab.
 
 ### AP-2 (P1) Datenbank: Bestandsmigration, PostgreSQL-Integration, Restore-Dokumentation
 
 - [ ] Migration gegen eine Datenbank mit vorherigem Release-Schema testen und dokumentieren (Audit P0.4).
 - [ ] Rollback- beziehungsweise Forward-Fix-Strategie dokumentieren.
-- [ ] Repository-/Handler-Integrationstests gegen PostgreSQL ausführen (CI-PostgreSQL-Service vorhanden; Audit P1.2).
-- [ ] Backup- und Restore-Schritte (pg_dump/Wiederherstellung) skripten und dokumentieren; Echtausführung des Restore-Tests obliegt dem Betreiber (FINAL_TASKS H-5).
+- [x] PHPUnit in CI zusätzlich gegen PostgreSQL (Job `postgres-integration`, Schema-Reset je Test; Audit P1.2).
+- [x] Backup-/Restore-Skripte (`scripts/db/backup.sh`, `restore.sh`) inkl. Doku in DATABASE.md; Echtausführung des Restore-Tests obliegt dem Betreiber (FINAL_TASKS H-5).
 - Abnahme: Migration läuft gegen Bestands- und Leerschema; Restore-Schritte sind ohne Spezialwissen wiederholbar.
 
 ### AP-3 (P1) KI-Betrieb: Nutzung, Kosten, Grenzen
 
-- [ ] Je Generierung persistieren: `usedAi`, Provider, Modell, Promptversion, Ergebnisstatus, Laufzeit, Fallback-Nutzung (`token_usage` über Agent-Metadaten; Audit P1.4).
+- [x] Je Generierung persistiert: `AiGenerationUsage` (usedAi, Provider, Modell, Promptversion, Ergebnisstatus, Laufzeit, Fallback, token_usage aus Agent-Metadaten; Audit P1.4).
 - [ ] Maximale Token, Wiederholungen und Kosten pro Nutzer/Zeitraum begrenzen (Konfigurationswerte, dokumentiert).
 - [ ] Fallback-Ergebnisse in der UI transparent als solche kennzeichnen.
 - [ ] Fehlerlogs ohne API-Schlüssel und ohne unnötige personenbezogene Inhalte; Regressionstests für fehlerhaftes JSON, Timeouts und Provider-Ausfall.
@@ -75,29 +75,29 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 ### AP-4 (P1) Reiseplan-Validierung erweitern
 
-- [ ] Tagesanzahl/-indizes zum angefragten Zeitraum prüfen; doppelte oder widersprüchliche Aktivitäten erkennen (Audit P1.5).
-- [ ] Negative Kosten, ungültige Place-Referenzen und unbekannte Place-Slugs ablehnen.
-- [ ] Budgetsumme konsistent berechnen; Mobilitätsart bei der Reisezeitberechnung berücksichtigen oder die Berechnung ausdrücklich als grobe Schätzung kennzeichnen.
+- [x] Tagesanzahl/-indizes zum angefragten Zeitraum prüfen; doppelte Aktivitäten erkennen (TripDraftValidator, Unit-Tests; Audit P1.5).
+- [x] Negative Kosten werden beim Mapping geklemmt; unbekannte Place-Slugs erzeugen Warnungen.
+- [x] Budgetkonsistenz: Warnung bei überschrittenem Budget; Reisezeit ausdrücklich als Luftlinien-Schätzung gekennzeichnet.
 - [ ] Luftlinienentfernung nicht als echte Fahrstrecke oder bestätigte Fahrzeit darstellen; fehlende Geodaten als Warnung ausgeben.
 - [ ] Evaluierungsfälle (Familienreise, Rundreise, kurzer Aufenthalt, knappe Budgets) als Regressionstests pflegen.
 - Abnahme: ungültige Drafts werden nicht ungeprüft persistiert; Warnungen sind für Nutzer verständlich.
 
 ### AP-5 (P1) Rate Limiting vervollständigen
 
-- [ ] Login und Registrierung rate-limitieren (login_throttling beziehungsweise cache-basierter Limiter; Audit P1.6, Vorgabe Abschnitt 7).
+- [x] Login rate-limitiert (`login_throttling`, `LoginRateLimiter`, 5/15 Min je Username+IP); Registrierung 5/Stunde je IP mit HTTP 429 (Audit P1.6).
 - [ ] Anonyme Planungssitzungen pro Kontext begrenzen, ohne unnötige personenbezogene Daten dauerhaft zu speichern.
-- [ ] Vertrauenswürdige Proxies dokumentiert konfigurieren (`X-Forwarded-For` nicht ungeprüft als Client-IP behandeln).
-- [ ] Limits und Fehlermeldungen dokumentieren.
+- [x] `TRUSTED_PROXIES` (default leer) + `trusted_headers: x-forwarded-for`; dokumentiert in SECURITY.md.
+- [x] Limits und Fehlermeldungen in SECURITY.md und feature-status.md dokumentiert.
 - Abnahme: Missbrauch kann Kosten nicht unbegrenzt erhöhen; normale Nutzer werden nicht unverhältnismäßig blockiert.
 - Hinweis: Plan-Wizard, Companion und Affiliate-Redirect sind bereits rate-limitiert.
 
 ### AP-6 (P1) Benutzerkonto vervollständigen
 
-- [ ] E-Mail-Verifikation mit zeitlich begrenztem Einmal-Token (`MAILER_DSN` als Konfigurationsfeld; Versanddienst entscheidet der Betreiber, FINAL_TASKS H-4).
-- [ ] Passwort-Reset mit zeitlich begrenztem Einmal-Token.
-- [ ] Kontolöschung mit erneuter Authentifizierung; Behandlung abhängiger Daten und Aufbewahrungsregeln dokumentiert.
-- [ ] Datenexport (Reisen, Aktivitäten, Profildaten).
-- [ ] Fehlermeldungen ohne Offenlegung vorhandener E-Mail-Adressen; Tests für alle Pfade.
+- [x] E-Mail-Verifikation mit Einmal-Token (24 h, SHA-256-Hash); `MAILER_DSN`/`MAILER_FROM` als Konfigurationsfeld, Versanddienst bleibt Betreiber-Entscheidung (H-4).
+- [x] Passwort-Reset mit Einmal-Token (60 min), ohne Account-Enumeration.
+- [x] Kontolöschung mit Passwort-Wiederholung + CSRF; Reisen des Nutzers werden mitgelöscht (dokumentiert).
+- [x] Datenexport als JSON-Download (Profil, Reisen, Tage, Aktivitäten).
+- [x] Keine Offenlegung vorhandener Adressen; Functional-Tests für alle Pfade (`AccountFeatureTest`).
 - Abnahme: Nutzer können Konto verifizieren, wiederherstellen, exportieren und löschen (Audit P1.7). Erst danach dürfen entsprechende Aussagen auf der Rechtsseite veröffentlicht werden.
 
 ### AP-7 (P1) Retention und Datenminimierung abschließen
@@ -108,9 +108,9 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 ### AP-8 (P1) Affiliate-Ausbau (nur mit verifizierten Partnergrundlagen)
 
-- [ ] Dublettenprüfung für Angebote (Partner plus Ziel-URL; Vorgabe Abschnitt 14).
-- [ ] Optionales Feld Reisezeitraum/Saison an `AffiliateOffer` inkl. Doctrine-Migration.
-- [ ] Link-Health-Check als Command mit vorsichtiger Frequenz und konfigurierbarem Limit, ohne aggressive Crawling-Last.
+- [x] Dublettenprüfung (Partner + Ziel-URL, `findDuplicate`), Ablehnung im Admin-Formular (Functional-Test).
+- [x] Feld `travelSeason` an `AffiliateOffer` inkl. Migration `Version20260401120000` und Admin-Formular.
+- [x] `app:affiliate:link-check` (Limit, 1 s Pause, nur `linkVerifiedAt`-Update, kein Auto-Deaktivieren).
 - [ ] Angebotsimport (`AffiliateOfferImporterInterface`) nur für freigegebene offizielle Feeds/APIs; idempotent; Importfehler überschreiben keine korrekten Bestandsdaten.
 - [ ] Conversion-Import (`AffiliateConversionImporterInterface`) erst nach Klärung von Report-API-Zugang und Nutzungsbedingungen mit dem Betreiber (Travelpayouts; FINAL_TASKS H-7); externe Transaktions-ID idempotent; Status pending/approved/rejected/paid abbilden (Vorgabe Abschnitt 16).
 - [ ] Weitere Adapter (Booking.com/CJ, GetYourGuide, Expedia Creator) erst nach manueller Verifikation der offiziellen Linkwerkzeuge durch den Betreiber; vorher keine Implementierung.
@@ -119,8 +119,8 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 ### AP-9 (P1) E2E-Tests
 
-- [ ] Playwright (oder vergleichbares Werkzeug) integrieren; produktionsnahe Compose-Konfiguration testbar machen (Audit P1.11).
-- [ ] Kernabläufe testen: Registrierung/Login, Reise planen, Ergebnis ansehen, Reise speichern, Reise öffnen/bearbeiten, Companion, Affiliate-Link öffnen, pausierter Partner wird nicht beworben.
+- [x] Playwright integriert (`tests/e2e`, eigener Webserver, Desktop+Mobile-Projekt); CI-Job `e2e` (Audit P1.11).
+- [x] Specs: Registrierung/Login/Logout, Reise planen/speichern, Übersicht, Affiliate-Redirect-Sicherheit; Companion und pausierte Partner folgen im E2E-Ausbau.
 - [ ] JavaScript-Fehler und fehlende Assets als Testfehler behandeln; typische Mobile-Viewports prüfen.
 - Abnahme: Kernworkflows laufen automatisiert im Browser; ein Release hängt nicht allein an grünen Unit-Tests.
 

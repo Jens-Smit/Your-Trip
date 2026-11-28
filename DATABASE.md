@@ -46,3 +46,25 @@
 - `AffiliateOffer`: optionales Reisezeitraum-/Saison-Feld (AP-8) – mit Doctrine-Migration.
 - KI-Nutzungserfassung je Generierung (Modell, Ergebnisstatus, Laufzeit, `token_usage`, Fallback-Nutzung) (AP-3) – mit Migration.
 - Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) erweitern `User` und erzeugen abbhängige Entitäten (AP-6) – mit Migration.
+
+## Backup und Restore (AP-2)
+
+- Backup: `DATABASE_URL="postgresql://..." ./scripts/db/backup.sh [zielordner]`
+  erzeugt einen pg_dump im Custom-Format unter `var/backups/` (Standard).
+- Restore: `./scripts/db/restore.sh <datei.dump>` (Ziel-Datenbank muss leer
+  sein) oder `./scripts/db/restore.sh <datei.dump> --fresh` (Ziel-Datenbank
+  wird gelöscht und neu angelegt – destruktiv, nur nach Freigabe).
+- Backups niemals im Repository speichern; Zugriff und Verschlüsselung sind
+  Betreiber-Aufgaben. Die Echtausführung eines Restore-Tests obliegt dem
+  Betreiber (`docs/FINAL_TASKS_HUMAN.md`, H-5).
+- Integrationstests laufen in CI zusätzlich gegen PostgreSQL
+  (Job `postgres-integration`, Datenbank `yourtrip_test`); PHPUnit lokal
+  bleibt bei SQLite.
+
+## Migration Version20260401120000
+
+Account-Tokens (Verifikation/Passwort-Reset, nur Hashes, nullable),
+`ai_generation_usage` (KI-Nutzungserfassung, AP-3) und
+`affiliate_offer.travel_season` (AP-8). Alle Spalten nullable bzw. mit
+sicheren Defaults; Bestandsdaten bleiben unberührt. `down()` entfernt
+alle Änderungen wieder.

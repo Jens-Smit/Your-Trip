@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mein Konto – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Mein Konto</h1>
+
+<div class="card" style="max-width: 480px;">
+    <p>E-Mail: <strong>{{ user.email }}</strong></p>
+    <p>Status: {% if isVerified %}bestätigt{% else %}nicht bestätigt{% endif %}</p>
+
+    {% if not isVerified %}
+    <form action="{{ path('app_account_verify_resend') }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('account_verify_resend') }}">
+        <button class="btn" type="submit">Bestätigungs-E-Mail erneut senden</button>
+    </form>
+    {% endif %}
+
+    <p style="margin-top: 1rem;"><a href="{{ path('app_account_export') }}">Meine Daten exportieren (JSON)</a></p>
+
+    <h2>Konto löschen</h2>
+    <p>Die Löschung entfernt dein Konto und alle zugehörigen Reisen dauerhaft.</p>
+    <form action="{{ path('app_account_delete') }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('account_delete') }}">
+        <div class="field">
+            <label for="delete-password">Passwort zur Bestätigung</label>
+            <input type="password" id="delete-password" name="password" required>
+        </div>
+        <button class="btn btn-danger" type="submit">Konto endgültig löschen</button>
+    </form>
+</div>
+{% endblock %}

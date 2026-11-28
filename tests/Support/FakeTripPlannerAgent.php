@@ -17,4 +17,9 @@ final class FakeTripPlannerAgent implements TripPlannerAgentInterface
     {
         return $this->response;
     }
+
+    public function lastTokenUsage(): ?array
+    {
+        return null;
+    }
 }

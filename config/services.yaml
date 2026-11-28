@@ -26,8 +26,25 @@ services:
         resource: '../src/Controller/'
         tags: ['controller.service_arguments']
 
+    App\Service\Account\AccountService:
+        arguments:
+            $senderEmail: '%env(MAILER_FROM)%'
+
+    App\Service\Planning\TripPlanningService:
+        arguments:
+            $plannerModel: '%env(AI_PLANNER_MODEL)%'
+
     App\Security\RateLimiter:
         arguments: ['@cache.app']
+
+    App\Command\DeploymentCheckCommand:
+        arguments:
+            $environment: '%kernel.environment%'
+            $debug: '%kernel.debug%'
+            $appSecret: '%env(APP_SECRET)%'
+            $databaseUrl: '%env(DATABASE_URL)%'
+            $messengerTransportDsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            $affiliateEncryptionKey: '%env(AFFILIATE_ENCRYPTION_KEY)%'
 
 
     App\Affiliate\Travelpayouts\TravelpayoutsAdapter:

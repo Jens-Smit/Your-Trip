@@ -187,6 +187,35 @@ final class AdminAffiliateTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+
+    public function testDuplicateOfferForSamePartnerAndTargetUrlIsRejected(): void
+    {
+        $this->loginUser($this->createAdmin('admin-dup@example.com'));
+        $partnerId = $this->createManualPartner();
+
+        $this->client->request('POST', "/admin/affiliate/offer/new/{$partnerId}", [
+            '_token' => $this->csrfFromOfferForm($partnerId),
+            'title' => 'Hotel Original',
+            'category' => 'accommodation',
+            'targetUrl' => 'https://partner.example/hotel/dup',
+            'manualAffiliateUrl' => 'https://partner.example/hotel/dup?aff=abc',
+            'active' => '1',
+        ]);
+        self::assertResponseRedirects();
+
+        $this->client->request('POST', "/admin/affiliate/offer/new/{$partnerId}", [
+            '_token' => $this->csrfFromOfferForm($partnerId),
+            'title' => 'Hotel Dublette',
+            'category' => 'accommodation',
+            'targetUrl' => 'https://partner.example/hotel/dup',
+            'manualAffiliateUrl' => 'https://partner.example/hotel/dup?aff=xyz',
+            'active' => '1',
+        ]);
+
+        self::assertSame(1, $this->offerRepository()->count(['title' => 'Hotel Original']));
+        self::assertSame(0, $this->offerRepository()->count(['title' => 'Hotel Dublette']));
+    }
+
     private function createAdmin(string $email): \App\Entity\User
     {
         $admin = $this->createUser($email);

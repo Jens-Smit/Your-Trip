@@ -8,12 +8,22 @@ parameters:
     env(AFFILIATE_ENCRYPTION_KEY): ''
     env(GEONAMES_USERNAME): ''
     env(OVERPASS_ENDPOINT): 'https://overpass-api.de/api/interpreter'
+    env(MAILER_DSN): 'null://null'
+    env(MAILER_FROM): 'no-reply@yourtrip.example'
+    # AP-5: comma-separated list of trusted reverse proxies (e.g. the IP of
+    # the load balancer). Only trusted proxies may set X-Forwarded-For;
+    # empty by default so no client-supplied IP is trusted implicitly.
+    env(TRUSTED_PROXIES): ''
 
 framework:
     secret: '%env(APP_SECRET)%'
     csrf_protection: true
     http_method_override: false
     handle_all_throwables: true
+    # AP-5: only explicitly configured proxies (see TRUSTED_PROXIES) may
+    # supply X-Forwarded-For; empty by default.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for']
     session:
         handler_id: null
         cookie_secure: auto

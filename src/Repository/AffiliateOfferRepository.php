@@ -44,6 +44,30 @@ final class AffiliateOfferRepository extends ServiceEntityRepository
     }
 
     /**
+     * AP-8: duplicate detection per partner and canonical target URL.
+     */
+    public function findDuplicate(\App\Entity\AffiliatePartner $partner, string $targetUrl, ?int $excludeOfferId = null): ?AffiliateOffer
+    {
+        $queryBuilder = $this->createQueryBuilder('o')
+            ->andWhere('o.partner = :partner')
+            ->andWhere('o.targetUrl = :targetUrl')
+            ->setParameter('partner', $partner)
+            ->setParameter('targetUrl', $targetUrl)
+            ->setMaxResults(1);
+
+        if ($excludeOfferId !== null) {
+            $queryBuilder
+                ->andWhere('o.id != :excludeOfferId')
+                ->setParameter('excludeOfferId', $excludeOfferId);
+        }
+
+        /** @var AffiliateOffer|null $offer */
+        $offer = $queryBuilder->getQuery()->getOneOrNullResult();
+
+        return $offer;
+    }
+
+    /**
      * @return list<AffiliateOffer>
      */
     public function findAdvertisedForDestination(\App\Entity\Destination $destination, int $limit = 3): array

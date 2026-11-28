@@ -22,3 +22,11 @@ services:
 
     App\AI\CompanionAgentInterface:
         class: App\Tests\Support\FakeCompanionAgent
+
+    App\Tests\Support\SpyMailer:
+        public: true
+
+    Symfony\Component\Mailer\MailerInterface: '@App\Tests\Support\SpyMailer'
+
+    App\Command\DeploymentCheckCommand:
+        public: true

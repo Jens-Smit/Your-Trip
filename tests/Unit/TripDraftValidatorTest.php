@@ -97,4 +97,75 @@ final class TripDraftValidatorTest extends TestCase
 
         self::assertNotEmpty($warnings);
     }
+
+    public function testDetectsDuplicateActivitiesOnSameDay(): void
+    {
+        $draft = new TripDraft('s', [
+            new TripDraftDay(1, [
+                new TripDraftActivity('Torre de Belem', null, 'torre-de-belem', 9 * 60, 60, null),
+                new TripDraftActivity('torre de belem', null, 'torre-de-belem', 11 * 60, 60, null),
+            ]),
+        ]);
+
+        $validator = new TripDraftValidator(new DistanceCalculator());
+        $warnings = $validator->validate($draft, []);
+
+        self::assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'mehrfach')));
+    }
+
+    public function testDetectsUnknownPlaceReference(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $places = TestDestinationFactory::places($destination);
+
+        $draft = new TripDraft('s', [
+            new TripDraftDay(1, [
+                new TripDraftActivity('Unbekannter Ort', null, 'gibt-es-nicht', 9 * 60, 60, null),
+            ]),
+        ]);
+
+        $validator = new TripDraftValidator(new DistanceCalculator());
+        $warnings = $validator->validate($draft, $places);
+
+        self::assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'unbekannten Ort')));
+    }
+
+    public function testDetectsMissingRequestedDays(): void
+    {
+        $draft = new TripDraft('s', [new TripDraftDay(1, [])], 3);
+
+        $validator = new TripDraftValidator(new DistanceCalculator());
+        $warnings = $validator->validate($draft, []);
+
+        self::assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'fehlen im Plan')));
+    }
+
+    public function testDetectsDayBeyondRequestedDuration(): void
+    {
+        $draft = new TripDraft('s', [
+            new TripDraftDay(1, [new TripDraftActivity('A', null, null, 9 * 60, 60, null)]),
+            new TripDraftDay(2, [new TripDraftActivity('B', null, null, 9 * 60, 60, null)]),
+        ], 1);
+
+        $validator = new TripDraftValidator(new DistanceCalculator());
+        $warnings = $validator->validate($draft, []);
+
+        self::assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'angefragt wurden aber nur')));
+    }
+
+    public function testDetectsBudgetExceededByActivityCosts(): void
+    {
+        $draft = new TripDraft(
+            's',
+            [new TripDraftDay(1, [new TripDraftActivity('Teuer', null, null, 9 * 60, 60, 50000)])],
+            1,
+            10000,
+            'EUR',
+        );
+
+        $validator = new TripDraftValidator(new DistanceCalculator());
+        $warnings = $validator->validate($draft, []);
+
+        self::assertNotEmpty(array_filter($warnings, static fn (string $w): bool => str_contains($w, 'ueberschreiten das Budget')));
+    }
 }
