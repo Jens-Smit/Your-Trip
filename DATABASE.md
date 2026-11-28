@@ -6,8 +6,14 @@
 - `User` (E-Mail unique, gehashtes Passwort, Rollen)
 
 ### Destination und Orte
-- `Destination` (Slug unique, Name, Land, Tagline, Beschreibung, beste Reisezeit, empfohlene Aufenthaltsdauer, Published-Flag)
-- `Place` (Slug unique, Destination-FK, Kategorie, Beschreibung, Lat/Lon, empfohlene Besuchsdauer, Preisniveau, Published-Flag)
+- `Destination` (Slug unique, Name, Land, Tagline, Beschreibung, beste Reisezeit, empfohlene Aufenthaltsdauer, Published-Flag; ausserdem Geo-Koordinaten, GeoNames-ID unique, Einwohner, Country-FK, Region-FK, DataSource-FK, Sync-/Anreicherungs-Zeitstempel, `manualOverride`-Flag) - siehe `docs/DESTINATIONS.md`
+- `Place` (Slug unique, Destination-FK, Kategorie, Beschreibung, Lat/Lon, empfohlene Besuchsdauer, Preisniveau, Published-Flag; ausserdem externe ID, DataSource-FK, Sync-Zeitstempel, `manualOverride`-Flag)
+- `Country` (ISO-Code unique, Name, GeoNames-ID, Koordinaten, DataSource-FK, Sync-Zeitstempel)
+- `Region` (Country-FK + Code unique je Land, Name, Typ `admin1|admin2`, GeoNames-ID, Koordinaten, Parent-Region-FK, DataSource-FK)
+- `Accommodation` (Destination-FK, externe ID, DataSource-FK, Name, Typ, Lat/Lon, Adresse, `manualOverride`, Sync-Zeitstempel)
+- `Activity` (Destination-FK, externe ID, DataSource-FK, Name, Kategorie, Lat/Lon, `manualOverride`, Sync-Zeitstempel)
+- `DataSource` (Schluessel unique, Name, Lizenz, Attribution, Nutzungsbedingungen, letzter Lauf)
+- `GeoImportRun` (Scope `continent|country|enrich`, Quelle, Betreff, Status `running|completed|failed`, Zaehler fuer Laender/Regionen/Staedte/POIs/Unterkuenfte/Aktivitaeten, Fehler, JSON-Detail, Start/Ende)
 
 ### Reiseplanung
 - `TripPlanningSession` (Token unique, Destination-Slug, JSON-Payload, Status `generating|completed|failed`, Warnungen JSON, Trip-FK optional)
@@ -17,7 +23,7 @@
 
 ### Affiliate
 - `AffiliatePartner` (Name, Netzwerk, Katalog-Schlüssel, Registrierungs-URL, erlaubte Hosts als JSON-Allowlist, verifizierte Netzwerk-Hosts als JSON, Status-Enum `App\Affiliate\PartnerStatus`, Statusgrund, nicht-geheime Einstellungen als JSON, verschlüsselte Credentials, Credentials-vollständig-Flag, Link-Modus, Testlink + Zeitstempel, Freigabe-/Aktivierungs-/Prüf-/Sync-Zeitstempel, letzter Fehler, aktiv)
-- `AffiliateOffer` (Partner-FK, Titel, Kategorie, kanonische Ziel-URL, generierte Affiliate-URL, Linktyp, Builder-Version, Sub-ID, Link-Prüfzeitpunkt, Destination-FK optional, Place-FK optional, Markt, Tags JSON, Ablaufdatum, aktiv)
+- `AffiliateOffer` (Partner-FK, Titel, Kategorie, kanonische Ziel-URL, generierte Affiliate-URL, Linktyp, Builder-Version, Sub-ID, Link-Prüfzeitpunkt, Destination-FK optional, Place-FK optional, Accommodation-FK optional, Markt, Tags JSON, Ablaufdatum, aktiv)
 - `AffiliateClick` (Angebot-FK, Zeitpunkt) – datensparsam, keine IPs/Referrer
 - `AffiliateAuditLog` (Partner-FK optional, Angebot-FK optional, Aktion, JSON-Details ohne Secrets, Akteur-E-Mail, Zeitpunkt)
 - `messenger_messages` (Doctrine-Transport für asynchrone Reisegenerierung; angelegt über Migration `Version20260201120000`)

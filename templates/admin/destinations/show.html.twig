@@ -1,0 +1,134 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ destination.name }} &ndash; Destination-Manager &ndash; YourTrip{% endblock %}
+
+{% block body %}
+<h1>{{ destination.name }}</h1>
+
+<p>
+    <a href="{{ path('app_admin_destinations_index') }}">&larr; Zur&uuml;ck zur &Uuml;bersicht</a>
+</p>
+
+<div class="card">
+    <h2>Stammdaten</h2>
+    <table>
+        <tbody>
+            <tr><th>Slug</th><td>{{ destination.slug }}</td></tr>
+            <tr><th>Land</th><td>{{ destination.countryEntity ? destination.countryEntity.name ~ ' (' ~ destination.countryEntity.isoCode ~ ')' : destination.country }}</td></tr>
+            <tr><th>Region</th><td>{{ destination.region ? destination.region.name : '&ndash;' }}</td></tr>
+            <tr><th>Koordinaten</th><td>{% if destination.latitude is not null %}{{ destination.latitude|round(4) }}, {{ destination.longitude|round(4) }}{% else %}&ndash;{% endif %}</td></tr>
+            <tr><th>GeoNames-ID</th><td>{{ destination.geonamesId ?: '&ndash;' }}</td></tr>
+            <tr><th>Einwohner</th><td>{{ destination.population ?: '&ndash;' }}</td></tr>
+            <tr><th>Quelle</th><td>{{ destination.dataSource ? destination.dataSource.name : '&ndash;' }}</td></tr>
+            <tr><th>Letzter Sync</th><td>{{ destination.lastSyncedAt ? destination.lastSyncedAt|date('d.m.Y H:i') : '&ndash;' }}</td></tr>
+            <tr><th>Letzte Anreicherung</th><td>{{ destination.lastEnrichedAt ? destination.lastEnrichedAt|date('d.m.Y H:i') : '&ndash;' }}</td></tr>
+            <tr><th>Manuelle Pflege</th><td>{{ destination.manualOverride ? 'ja (automatische Importe &uuml;berschreiben nicht)' : 'nein' }}</td></tr>
+        </tbody>
+    </table>
+
+    <form method="post" action="{{ path('app_admin_destinations_enrich', { id: destination.id }) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_enrich') }}">
+        <button type="submit" class="btn btn-accent">Anreicherung jetzt starten (POIs, Unterk&uuml;nfte, Aktivit&auml;ten)</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Touristische Inhalte</h2>
+    <h3>Sehensw&uuml;rdigkeiten ({{ places|length }})</h3>
+    <table>
+        <thead><tr><th>Name</th><th>Kategorie</th><th>Slug</th><th>Quelle</th><th>Externe ID</th><th>Letzter Sync</th><th>Manuell</th></tr></thead>
+        <tbody>
+        {% for place in places %}
+            <tr>
+                <td>{{ place.name }}</td>
+                <td>{{ place.category }}</td>
+                <td>{{ place.slug }}</td>
+                <td>{{ place.dataSource ? place.dataSource.name : '&ndash;' }}</td>
+                <td>{{ place.externalId ?: '&ndash;' }}</td>
+                <td>{{ place.lastSyncedAt ? place.lastSyncedAt|date('d.m.Y H:i') : '&ndash;' }}</td>
+                <td>{{ place.manualOverride ? 'ja' : 'nein' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="7">Noch keine Sehensw&uuml;rdigkeiten importiert.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>Unterk&uuml;nfte ({{ accommodations|length }})</h3>
+    <table>
+        <thead><tr><th>Name</th><th>Typ</th><th>Adresse</th><th>Quelle</th><th>Externe ID</th><th>Manuell</th></tr></thead>
+        <tbody>
+        {% for accommodation in accommodations %}
+            <tr>
+                <td>{{ accommodation.name }}</td>
+                <td>{{ accommodation.type }}</td>
+                <td>{{ accommodation.address ?: '&ndash;' }}</td>
+                <td>{{ accommodation.dataSource ? accommodation.dataSource.name : '&ndash;' }}</td>
+                <td>{{ accommodation.externalId ?: '&ndash;' }}</td>
+                <td>{{ accommodation.manualOverride ? 'ja' : 'nein' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6">Noch keine Unterk&uuml;nfte importiert.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>Aktivit&auml;ten ({{ activities|length }})</h3>
+    <table>
+        <thead><tr><th>Name</th><th>Kategorie</th><th>Quelle</th><th>Externe ID</th><th>Manuell</th></tr></thead>
+        <tbody>
+        {% for activity in activities %}
+            <tr>
+                <td>{{ activity.name }}</td>
+                <td>{{ activity.category }}</td>
+                <td>{{ activity.dataSource ? activity.dataSource.name : '&ndash;' }}</td>
+                <td>{{ activity.externalId ?: '&ndash;' }}</td>
+                <td>{{ activity.manualOverride ? 'ja' : 'nein' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Noch keine Aktivit&auml;ten importiert.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Affiliate-Zuordnungen ({{ offers|length }})</h2>
+    <table>
+        <thead><tr><th>Angebot</th><th>Partner</th><th>Kategorie</th><th>Unterkunft</th><th>Affiliate-URL</th></tr></thead>
+        <tbody>
+        {% for offer in offers %}
+            <tr>
+                <td>{{ offer.title }}</td>
+                <td>{{ offer.partner.name }}</td>
+                <td>{{ offer.category }}</td>
+                <td>{{ offer.accommodation ? offer.accommodation.name : '&ndash;' }}</td>
+                <td>{{ offer.affiliateUrl ? 'vorhanden' : '&ndash;' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Keine passenden Affiliate-Angebote &ndash; Reiseplanung und Destination bleiben voll nutzbar.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Duplikate zusammenf&uuml;hren</h2>
+    {% set candidates = duplicates|filter(d => d.id != destination.id) %}
+    {% if candidates|length > 0 %}
+        <form method="post" action="{{ path('app_admin_destinations_merge', { id: destination.id }) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_merge') }}">
+            <label for="merge-target">Diese Destination in folgende Destination &uuml;berf&uuml;hren</label>
+            <select name="target" id="merge-target">
+                {% for candidate in candidates %}
+                    <option value="{{ candidate.id }}">{{ candidate.name }} ({{ candidate.slug }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn">Zusammenf&uuml;hren</button>
+        </form>
+        <p class="muted">Alle Orte, Unterk&uuml;nfte, Aktivit&auml;ten, Angebote und Reisen werden verschoben, die Quelle wird gel&ouml;scht.</p>
+    {% else %}
+        <p class="muted">Keine m&ouml;glichen Duplikate gefunden.</p>
+    {% endif %}
+</div>
+{% endblock %}

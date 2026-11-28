@@ -21,8 +21,10 @@ final class TripPlanningRequest
         self::MOBILITY_BIKE,
     ];
 
-    #[Assert\NotBlank(message: 'Bitte waehle ein Reiseziel.')]
     public string $destinationSlug = '';
+
+    #[Assert\Length(max: 120)]
+    public ?string $destinationQuery = null;
 
     #[Assert\Type(\DateTimeImmutable::class)]
     public ?\DateTimeImmutable $startDate = null;
@@ -57,6 +59,16 @@ final class TripPlanningRequest
 
     #[Assert\Choice(choices: TripPlanningRequest::MOBILITIES)]
     public string $mobility = self::MOBILITY_PUBLIC;
+
+    #[Assert\Callback]
+    public function validateDestination(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        if (trim($this->destinationSlug) === '' && trim((string) $this->destinationQuery) === '') {
+            $context->buildViolation('Bitte waehle ein Reiseziel oder gib ein eigenes an.')
+                ->atPath('destinationSlug')
+                ->addViolation();
+        }
+    }
 
     public function getTripDurationDays(): int
     {

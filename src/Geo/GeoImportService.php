@@ -1,0 +1,276 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Geo;
+
+use App\Entity\Country;
+use App\Entity\DataSource;
+use App\Entity\Destination;
+use App\Entity\GeoImportRun;
+use App\Entity\Region;
+use App\Exception\GeoImportException;
+use App\Geo\Contract\GeoDataGatewayInterface;
+use App\Geo\Dto\CityRecord;
+use App\Geo\Dto\CountryRecord;
+use App\Geo\Dto\RegionRecord;
+use App\Repository\CountryRepository;
+use App\Repository\DataSourceRepository;
+use App\Repository\DestinationRepository;
+use App\Repository\RegionRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\String\Slugger\SluggerInterface;
+
+/**
+ * Imports geographic reference data (countries, regions, cities) and creates
+ * destination records for cities. All writes are idempotent upserts keyed by
+ * the external GeoNames identifier; records with a manual override are
+ * never updated by automated imports.
+ */
+final class GeoImportService
+{
+    public function __construct(
+        private readonly GeoDataGatewayInterface $gateway,
+        private readonly CountryRepository $countryRepository,
+        private readonly RegionRepository $regionRepository,
+        private readonly DestinationRepository $destinationRepository,
+        private readonly DataSourceRepository $dataSourceRepository,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly SluggerInterface $slugger,
+        private readonly LoggerInterface $logger,
+        #[Autowire(param: 'app.geo.default_min_city_population')]
+        private readonly int $defaultMinCityPopulation = 15000,
+        #[Autowire(param: 'app.geo.import_admin2')]
+        private readonly bool $importAdmin2 = false,
+    ) {
+    }
+
+    /**
+     * @return array{countries: int}
+     */
+    public function importCountries(string $continentCode, GeoImportRun $run): array
+    {
+        $source = $this->geonamesSource();
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        $records = $this->gateway->findCountries($continentCode);
+        foreach ($records as $record) {
+            $country = $this->upsertCountry($record, $source, $now);
+            $country->setLastSyncedAt($now);
+            $run->incrementCountries();
+            $this->logger->info('Imported country.', ['iso' => $country->getIsoCode()]);
+        }
+
+        $source->markRun($now);
+        $this->entityManager->flush();
+
+        return ['countries' => count($records)];
+    }
+
+    /**
+     * @return array{regions: int, cities: int}
+     */
+    public function importCountry(string $countryIso, GeoImportRun $run): array
+    {
+        $iso = strtoupper($countryIso);
+        $source = $this->geonamesSource();
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        $country = $this->countryRepository->findOneByIsoCode($iso);
+        if ($country === null) {
+            $records = $this->gateway->findCountries(Continent::forCountry($iso) ?? 'EU');
+            $found = null;
+            foreach ($records as $record) {
+                if ($record->isoCode === $iso) {
+                    $found = $record;
+                    break;
+                }
+            }
+
+            if ($found === null) {
+                throw new GeoImportException(sprintf('Land "%s" konnte in der Datenquelle nicht gefunden werden.', $iso));
+            }
+
+            $country = $this->upsertCountry($found, $source, $now);
+            $run->incrementCountries();
+        }
+
+        $admin1 = $this->gateway->findRegions($iso);
+        $admin1ByGeonamesId = [];
+        foreach ($admin1 as $record) {
+            $region = $this->upsertRegion($country, $record, null, $source, $now);
+            $admin1ByGeonamesId[$record->geonamesId] = $region;
+            $run->incrementRegions();
+        }
+
+        if ($this->importAdmin2) {
+            foreach ($admin1ByGeonamesId as $geonamesId => $region) {
+                foreach ($this->gateway->findSubRegions($geonamesId) as $subRecord) {
+                    $this->upsertRegion($country, $subRecord, $region, $source, $now);
+                    $run->incrementRegions();
+                }
+            }
+        }
+
+        $cities = $this->gateway->findCities($iso, $this->defaultMinCityPopulation);
+        foreach ($cities as $record) {
+            $this->upsertDestination($country, $admin1ByGeonamesId[$record->admin1GeonamesId ?? 0] ?? null, $record, $source, $now);
+            $run->incrementCities();
+        }
+
+        $source->markRun($now);
+        $this->entityManager->flush();
+
+        return ['regions' => count($admin1), 'cities' => count($cities)];
+    }
+
+    /**
+     * Creates or updates a destination for a single city, used for the
+     * on-demand resolution of destinations that are not yet imported.
+     */
+    public function importCity(CityRecord $record): Destination
+    {
+        $source = $this->geonamesSource();
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        $country = $this->countryRepository->findOneByIsoCode($record->countryIso);
+        if ($country === null) {
+            $country = new Country($record->countryIso, $record->countryIso, 0, $record->latitude, $record->longitude);
+            $country->setDataSource($source);
+            $country->setLastSyncedAt($now);
+            $this->entityManager->persist($country);
+        }
+
+        $region = null;
+        if ($record->admin1GeonamesId !== null) {
+            $region = $this->regionRepository->findOneByGeonamesId($record->admin1GeonamesId);
+        }
+
+        $destination = $this->upsertDestination($country, $region, $record, $source, $now);
+        $this->entityManager->flush();
+
+        return $destination;
+    }
+
+    private function upsertCountry(CountryRecord $record, DataSource $source, \DateTimeImmutable $now): Country
+    {
+        $country = $this->countryRepository->findOneByIsoCode($record->isoCode)
+            ?? $this->countryRepository->findOneByGeonamesId($record->geonamesId);
+
+        if ($country === null) {
+            $country = new Country($record->isoCode, $record->name, $record->geonamesId, $record->latitude, $record->longitude);
+            $this->entityManager->persist($country);
+        } else {
+            $country->setName($record->name);
+            $country->setCoordinates($record->latitude, $record->longitude);
+        }
+
+        $country->setDataSource($source);
+        $country->setLastSyncedAt($now);
+
+        return $country;
+    }
+
+    private function upsertRegion(
+        Country $country,
+        RegionRecord $record,
+        ?Region $parent,
+        DataSource $source,
+        \DateTimeImmutable $now,
+    ): Region {
+        $region = $this->regionRepository->findOneByGeonamesId($record->geonamesId);
+
+        if ($region === null) {
+            $existing = $this->regionRepository->findOneBy(['country' => $country, 'code' => $record->code]);
+            $region = $existing ?? new Region($country, $record->code, $record->name, $record->type, $record->geonamesId, $record->latitude, $record->longitude);
+            $this->entityManager->persist($region);
+        }
+
+        $region->setName($record->name);
+        $region->setCoordinates($record->latitude, $record->longitude);
+        $region->setParent($parent);
+        $region->setDataSource($source);
+        $region->setLastSyncedAt($now);
+
+        return $region;
+    }
+
+    private function upsertDestination(
+        Country $country,
+        ?Region $region,
+        CityRecord $record,
+        DataSource $source,
+        \DateTimeImmutable $now,
+    ): Destination {
+        $existing = $this->destinationRepository->findOneByGeonamesId($record->geonamesId);
+
+        if ($existing !== null) {
+            if ($existing->isManualOverride()) {
+                $this->logger->info('Skipping manual destination during geo import.', ['slug' => $existing->getSlug()]);
+
+                return $existing;
+            }
+
+            $existing->setName($record->name);
+            $existing->setCoordinates($record->latitude, $record->longitude);
+            $existing->setPopulation($record->population);
+            $existing->setCountryEntity($country);
+            $existing->setRegion($region);
+            $existing->setLastSyncedAt($now);
+
+            return $existing;
+        }
+
+        $slug = $this->uniqueSlug($record->name, $record->geonamesId);
+        $destination = new Destination(
+            $slug,
+            $record->name,
+            $country->getName(),
+            'Automatisch angelegtes Reiseziel',
+            sprintf(
+                '%s ist ein automatisch aus offenen Geodaten (GeoNames, CC BY 4.0) angelegtes Reiseziel. Redaktionelle Beschreibungen folgen schrittweise.',
+                $record->name,
+            ),
+            '',
+            3,
+        );
+        $destination->setCoordinates($record->latitude, $record->longitude);
+        $destination->setGeonamesId($record->geonamesId);
+        $destination->setPopulation($record->population);
+        $destination->setCountryEntity($country);
+        $destination->setRegion($region);
+        $destination->setDataSource($source);
+        $destination->setLastSyncedAt($now);
+        $this->entityManager->persist($destination);
+
+        return $destination;
+    }
+
+    /**
+     * Slug with duplicate protection: the GeoNames identifier is appended
+     * only when the plain slug is already used by a different external record.
+     */
+    private function uniqueSlug(string $name, int $geonamesId): string
+    {
+        $slug = $this->slugger->slug($name)->lower()->toString();
+        $candidate = $slug;
+        $suffix = 2;
+
+        while (true) {
+            $existing = $this->destinationRepository->findOneBySlugIncludingUnpublished($candidate);
+            if ($existing === null || $existing->getGeonamesId() === $geonamesId) {
+                return $candidate;
+            }
+
+            $candidate = sprintf('%s-%d', $slug, $suffix);
+            ++$suffix;
+        }
+    }
+
+    private function geonamesSource(): DataSource
+    {
+        return $this->dataSourceRepository->findOrCreate(DataSource::GEONAMES);
+    }
+}

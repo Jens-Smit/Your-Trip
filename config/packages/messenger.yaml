@@ -6,3 +6,11 @@ framework:
             failed: 'doctrine://default?queue_name=failed&auto_setup=0'
         routing:
             App\Message\GenerateTripMessage: async
+            App\Message\ImportGeoHierarchyMessage: async
+            App\Message\ImportCountryMessage: async
+            App\Message\EnrichDestinationMessage: async
+        retry_strategy:
+            default:
+                max_retries: 3
+                multiplier: 4
+                delay: 2000

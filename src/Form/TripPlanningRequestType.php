@@ -11,6 +11,7 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -33,7 +34,12 @@ final class TripPlanningRequestType extends AbstractType
             ->add('destinationSlug', ChoiceType::class, [
                 'choices' => $destinationChoices,
                 'placeholder' => 'Bitte waehlen...',
-                'label' => 'Reiseziel',
+                'label' => 'Bekanntes Reiseziel',
+            ])
+            ->add('destinationQuery', TextType::class, [
+                'required' => false,
+                'label' => 'Oder eigenes Reiseziel suchen (z. B. Luebeck)',
+                'attr' => ['placeholder' => 'Stadt oder Ort'],
             ])
             ->add('startDate', DateType::class, [
                 'widget' => 'single_text',

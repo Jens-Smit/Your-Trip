@@ -1,0 +1,312 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tourism;
+
+use App\Entity\Destination;
+use App\Exception\GeoImportException;
+use App\Tourism\Contract\TourismDataGatewayInterface;
+use App\Tourism\Dto\AccommodationRecord;
+use App\Tourism\Dto\ActivityRecord;
+use App\Tourism\Dto\PoiRecord;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Adapter for the OpenStreetMap Overpass API. OSM data is licensed under
+ * the Open Database License (ODbL); attribution is stored via the
+ * DataSource entity. Only facts recorded in OSM are imported: no opening
+ * hours, prices or availabilities are invented.
+ */
+final class OverpassGateway implements TourismDataGatewayInterface
+{
+    /** @var array<string, string> OSM tourism values mapped to internal POI categories */
+    private const array POI_TAGS = [
+        'attraction' => 'sight',
+        'museum' => 'museum',
+        'gallery' => 'museum',
+        'theme_park' => 'theme_park',
+        'zoo' => 'zoo',
+        'aquarium' => 'zoo',
+        'viewpoint' => 'viewpoint',
+        'beach_resort' => 'beach',
+    ];
+
+    /** @var array<string, string> additional OSM keys/values mapped to internal POI categories */
+    private const array POI_EXTRA_TAGS = [
+        'natural' => ['beach' => 'beach'],
+        'historic' => ['castle' => 'castle', 'monument' => 'monument'],
+    ];
+
+    /** @var array<string, string> OSM tourism values mapped to accommodation types */
+    private const array ACCOMMODATION_TAGS = [
+        'hotel' => 'hotel',
+        'hostel' => 'hostel',
+        'guest_house' => 'guest_house',
+        'apartment' => 'apartment',
+        'motel' => 'motel',
+        'camp_site' => 'camping',
+    ];
+
+    /** @var array<string, string> OSM tags mapped to activity categories */
+    private const array ACTIVITY_TAGS = [
+        'theme_park' => 'theme_park',
+        'water_park' => 'theme_park',
+        'sports_centre' => 'sports',
+        'stadium' => 'sports',
+        'golf_course' => 'sports',
+        'marina' => 'water_sports',
+        'riding' => 'sports',
+    ];
+
+    public function __construct(
+        private readonly HttpClientInterface $httpClient,
+        private readonly LoggerInterface $logger,
+        #[Autowire(env: 'OVERPASS_ENDPOINT')]
+        private readonly string $endpoint = 'https://overpass-api.de/api/interpreter',
+        #[Autowire(param: 'app.overpass.min_request_interval_ms')]
+        private readonly int $minRequestIntervalMs = 2000,
+        #[Autowire(param: 'app.enrich.search_radius_meters')]
+        private readonly int $searchRadiusMeters = 15000,
+    ) {
+    }
+
+    /** @return list<PoiRecord> */
+    public function findPointsOfInterest(Destination $destination, int $limit): array
+    {
+        $filters = [$this->tagFilter('tourism', array_keys(self::POI_TAGS))];
+        foreach (self::POI_EXTRA_TAGS as $key => $values) {
+            $filters[] = $this->tagFilter($key, array_keys($values));
+        }
+
+        $elements = $this->query($destination, $filters);
+
+        $records = [];
+        foreach ($elements as $element) {
+            $category = $this->poiCategory($element);
+            if ($category === null) {
+                continue;
+            }
+
+            $record = $this->poiRecord($element, $category);
+            if ($record !== null) {
+                $records[] = $record;
+                if (count($records) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $records;
+    }
+
+    /** @return list<AccommodationRecord> */
+    public function findAccommodations(Destination $destination, int $limit): array
+    {
+        $elements = $this->query($destination, [$this->tagFilter('tourism', array_keys(self::ACCOMMODATION_TAGS))]);
+
+        $records = [];
+        foreach ($elements as $element) {
+            $value = $element['tags']['tourism'] ?? null;
+            if (!is_string($value) || !isset(self::ACCOMMODATION_TAGS[$value])) {
+                continue;
+            }
+
+            $record = $this->accommodationRecord($element, self::ACCOMMODATION_TAGS[$value]);
+            if ($record !== null) {
+                $records[] = $record;
+                if (count($records) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $records;
+    }
+
+    /** @return list<ActivityRecord> */
+    public function findActivities(Destination $destination, int $limit): array
+    {
+        $elements = $this->query($destination, [$this->leisureFilter()]);
+
+        $records = [];
+        foreach ($elements as $element) {
+            $value = $element['tags']['leisure'] ?? null;
+            if (!is_string($value) || !isset(self::ACTIVITY_TAGS[$value])) {
+                continue;
+            }
+
+            $coordinates = $this->coordinates($element);
+            $name = trim((string) ($element['tags']['name'] ?? ''));
+            if ($name === '' || $coordinates === null) {
+                continue;
+            }
+
+            $records[] = new ActivityRecord(
+                sprintf('%s/%s', (string) ($element['type'] ?? 'n'), (string) ($element['id'] ?? '')),
+                $name,
+                self::ACTIVITY_TAGS[$value],
+                $coordinates[0],
+                $coordinates[1],
+            );
+
+            if (count($records) >= $limit) {
+                break;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * @param list<string> $filters
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function query(Destination $destination, array $filters): array
+    {
+        $latitude = $destination->getLatitude();
+        $longitude = $destination->getLongitude();
+
+        if ($latitude === null || $longitude === null) {
+            $this->logger->info('Skipping Overpass query: destination has no coordinates.', ['slug' => $destination->getSlug()]);
+
+            return [];
+        }
+
+        $statements = '';
+        foreach ($filters as $filter) {
+            $statements .= sprintf('nwr[%s](around:%d,%.6f,%.6f);', $filter, $this->searchRadiusMeters, $latitude, $longitude);
+        }
+
+        $query = sprintf('[out:json][timeout:60];(%s);out center %d;', $statements, 200);
+
+        if ($this->minRequestIntervalMs > 0) {
+            usleep($this->minRequestIntervalMs * 1000);
+        }
+
+        try {
+            $response = $this->httpClient->request('POST', $this->endpoint, ['body' => ['data' => $query]]);
+            $body = $response->toArray(throw: false);
+        } catch (TransportExceptionInterface $exception) {
+            throw new GeoImportException('Overpass-API nicht erreichbar.', 0, $exception);
+        }
+
+        if (is_array($body['elements'] ?? null)) {
+            /** @var list<array<string, mixed>> $elements */
+            $elements = $body['elements'];
+
+            return $elements;
+        }
+
+        throw new GeoImportException('Unerwartete Antwort der Overpass-API.');
+    }
+
+    /**
+     * @param list<string> $values
+     */
+    private function tagFilter(string $key, array $values): string
+    {
+        return sprintf('%s~"^(%s)$"', $key, implode('|', $values));
+    }
+
+    private function leisureFilter(): string
+    {
+        return $this->tagFilter('leisure', array_keys(self::ACTIVITY_TAGS));
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     */
+    private function poiCategory(array $element): ?string
+    {
+        $tags = $element['tags'] ?? [];
+        if (!is_array($tags)) {
+            return null;
+        }
+
+        $tourism = $tags['tourism'] ?? null;
+        if (is_string($tourism) && isset(self::POI_TAGS[$tourism])) {
+            return self::POI_TAGS[$tourism];
+        }
+
+        foreach (self::POI_EXTRA_TAGS as $key => $values) {
+            $value = $tags[$key] ?? null;
+            if (is_string($value) && isset($values[$value])) {
+                return $values[$value];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     */
+    private function poiRecord(array $element, string $category): ?PoiRecord
+    {
+        $coordinates = $this->coordinates($element);
+        $name = trim((string) ($element['tags']['name'] ?? ''));
+        if ($name === '' || $coordinates === null) {
+            return null;
+        }
+
+        return new PoiRecord(
+            sprintf('%s/%s', (string) ($element['type'] ?? 'n'), (string) ($element['id'] ?? '')),
+            $name,
+            $category,
+            $coordinates[0],
+            $coordinates[1],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     */
+    private function accommodationRecord(array $element, string $type): ?AccommodationRecord
+    {
+        $coordinates = $this->coordinates($element);
+        $name = trim((string) ($element['tags']['name'] ?? ''));
+        if ($name === '' || $coordinates === null) {
+            return null;
+        }
+
+        $addressParts = array_filter([
+            (string) ($element['tags']['addr:street'] ?? ''),
+            (string) ($element['tags']['addr:housenumber'] ?? ''),
+            (string) ($element['tags']['addr:postcode'] ?? ''),
+            (string) ($element['tags']['addr:city'] ?? ''),
+        ], static fn (string $part): bool => $part !== '');
+        $address = $addressParts === [] ? null : implode(' ', $addressParts);
+
+        return new AccommodationRecord(
+            sprintf('%s/%s', (string) ($element['type'] ?? 'n'), (string) ($element['id'] ?? '')),
+            $name,
+            $type,
+            $coordinates[0],
+            $coordinates[1],
+            $address,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     *
+     * @return array{float, float}|null
+     */
+    private function coordinates(array $element): ?array
+    {
+        if (isset($element['lat']) && isset($element['lon'])) {
+            return [(float) $element['lat'], (float) $element['lon']];
+        }
+
+        if (isset($element['center']['lat'], $element['center']['lon'])) {
+            return [(float) $element['center']['lat'], (float) $element['center']['lon']];
+        }
+
+        return null;
+    }
+}

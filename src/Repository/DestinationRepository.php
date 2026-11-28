@@ -37,4 +37,61 @@ final class DestinationRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['slug' => $slug, 'published' => true]);
     }
+
+    public function findOneBySlugIncludingUnpublished(string $slug): ?Destination
+    {
+        return $this->findOneBy(['slug' => $slug]);
+    }
+
+    public function findOneByGeonamesId(int $geonamesId): ?Destination
+    {
+        return $this->findOneBy(['geonamesId' => $geonamesId]);
+    }
+
+    /**
+     * Name-based lookup used by the free-text destination search: exact
+     * name match first, then case-insensitive prefix matches.
+     *
+     * @return list<Destination>
+     */
+    public function searchByName(string $query, int $limit = 20): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('d')
+            ->where('d.published = true')
+            ->orderBy('d.name', 'ASC')
+            ->setMaxResults($limit);
+
+        $qb->andWhere($qb->expr()->orX(
+            'UPPER(d.name) = UPPER(:query)',
+            'UPPER(d.slug) = UPPER(:query)',
+        ))->setParameter('query', $query);
+
+        /** @var list<Destination> $exact */
+        $exact = $qb->getQuery()->getResult();
+        if ($exact !== []) {
+            return $exact;
+        }
+
+        $qb2 = $this->createQueryBuilder('d')
+            ->where('d.published = true')
+            ->andWhere('UPPER(d.name) LIKE UPPER(:prefix)')
+            ->orderBy('d.name', 'ASC')
+            ->setMaxResults($limit)
+            ->setParameter('prefix', addcslashes($query, '%_') . '%');
+
+        /** @var list<Destination> $result */
+        $result = $qb2->getQuery()->getResult();
+
+        return $result;
+    }
+
+    public function countAll(): int
+    {
+        return $this->count([]);
+    }
 }

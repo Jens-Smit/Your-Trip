@@ -33,6 +33,7 @@ final class PlanController extends AbstractController
         private readonly TripRepository $tripRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly RateLimiter $rateLimiter,
+        private readonly \App\Geo\DestinationResolver $destinationResolver,
     ) {
     }
 
@@ -57,12 +58,14 @@ final class PlanController extends AbstractController
             /** @var TripPlanningRequest $data */
             $data = $form->getData();
 
-            $destination = $this->destinationRepository->findOneBySlug($data->destinationSlug);
+            $destination = $this->resolveDestination($data);
             if ($destination === null) {
                 $this->addFlash('error', 'Das gewaehlte Reiseziel ist nicht verfuegbar.');
 
                 return $this->redirectToRoute('app_plan_new');
             }
+
+            $data->destinationSlug = $destination->getSlug();
 
             $session = new TripPlanningSession(
                 bin2hex(random_bytes(32)),
@@ -139,6 +142,29 @@ final class PlanController extends AbstractController
         }
 
         return $this->redirectToRoute('app_trip_show', ['id' => (string) $trip->getId()]);
+    }
+
+    private function resolveDestination(TripPlanningRequest $request): ?\App\Entity\Destination
+    {
+        $query = trim((string) $request->destinationQuery);
+
+        if ($query !== '') {
+            try {
+                $destination = $this->destinationResolver->resolve($query);
+            } catch (\Throwable) {
+                return null;
+            }
+
+            if ($destination !== null) {
+                return $destination;
+            }
+
+            if ($request->destinationSlug === '') {
+                return null;
+            }
+        }
+
+        return $this->destinationRepository->findOneBySlug($request->destinationSlug);
     }
 
     private function findSession(string $token): TripPlanningSession
