@@ -1,0 +1,123 @@
+parameters:
+    app.affiliate.catalog:
+        travelpayouts:
+            label: 'Travelpayouts'
+            network: 'travelpayouts'
+            registration_url: 'https://www.travelpayouts.com/'
+            docs_url: 'https://support.travelpayouts.com/hc/en-us/articles/25289759198226-API-for-Travelpayouts-partner-links'
+            checklist:
+                - 'Konto beim Partner registrieren (https://www.travelpayouts.com/) und Vertragsbedingungen akzeptieren'
+                - 'Partnerkonto vom Betreiber ausfuellen (Website, Traffic, Markt)'
+                - 'Freigabe durch Travelpayouts abwarten (falls erforderlich)'
+                - 'Projekt (Traffic Source) im Travelpayouts-Konto anlegen'
+                - 'API-Token im Profil unter "API token" kopieren'
+                - 'Mindestens eine gewuenschte Marke im Konto verbinden (z. B. Unterkunft/Flug)'
+            credentials:
+                marker:
+                    label: 'Partner-ID (Marker)'
+                    secret: false
+                    required: true
+                    help: 'Numerische Partner-ID aus dem Travelpayouts-Profil.'
+                trs:
+                    label: 'Projekt-ID (trs)'
+                    secret: false
+                    required: true
+                    help: 'ID des angelegten Projekts (Traffic Source) im Travelpayouts-Konto.'
+                api_token:
+                    label: 'API-Token'
+                    secret: true
+                    required: true
+                    help: 'Token aus dem Travelpayouts-Profil, Tab "API token". Wird verschluesselt gespeichert.'
+                test_url:
+                    label: 'Test-Ziel-URL'
+                    secret: false
+                    required: true
+                    help: 'Reale HTTPS-Ziel-URL einer verbundenen Marke, z. B. eine Hotel- oder Flugsuchseite. Wird nur fuer den Verbindungstest und den Testlink verwendet.'
+            link_modes: ['deeplink_api']
+            notes: 'Bevorzugter Aggregator: Fluege, Hotels, Transfers, Mietwagen, Touren und weitere Marken. Jedes Markenprogramm hat eigene Bedingungen und Werkzeuge. Linkgenerierung ausschliesslich ueber die offizielle Links-API (POST https://api.travelpayouts.com/links/v1/create, Header X-Access-Token). Limits laut offizieller Doku: max. 100 Anfragen/Minute je Marker, max. 10 Links pro Anfrage.'
+        booking_com:
+            label: 'Booking.com'
+            network: 'cj'
+            registration_url: 'https://www.booking.com/affiliate-program/v2/index.html'
+            docs_url: 'https://partnerships.booking.com/'
+            checklist:
+                - 'Offizielle Booking.com-Affiliate-Seite oeffnen und Region auswaehlen'
+                - 'Registrierung beim dort angegebenen offiziellen Netzwerk (laut offizieller Seite derzeit CJ; je nach Markt/Verfuegbarkeit pruefen) und Bedingungen akzeptieren'
+                - 'Freigabe des Programms abwarten'
+                - 'Vom Netzwerk bereitgestellte Link-Tools (z. B. Deeplink-Generator) nutzen und den Link hier manuell hinterlegen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Unterkunftsschwerpunkt. Anmeldung erfolgt laut offizieller Seite ueber Affiliate-Netzwerke (je nach Markt u. a. CJ/Awin). Automatischer Adapter nicht implementiert; Links werden als manuelle Affiliate-Links hinterlegt.'
+        getyourguide:
+            label: 'GetYourGuide'
+            network: 'getyourguide'
+            registration_url: 'https://partner.getyourguide.com/'
+            docs_url: 'https://partner.getyourguide.com/'
+            checklist:
+                - 'Offizielle Partnerseite https://partner.getyourguide.com/ oeffnen'
+                - 'Konto registrieren und Bedingungen akzeptieren'
+                - 'Freigabe abwarten (falls erforderlich)'
+                - 'Aktuelle Linkwerkzeuge (Textlink/Deeplink) laut offizieller Partnerunterlagen pruefen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Touren und Aktivitaeten. Netzwerk und Linkwerkzeuge vor Adapter-Implementierung anhand offizieller Partnerunterlagen verifizieren. Aktuell manueller Modus.'
+        expedia_travel_creator:
+            label: 'Expedia Group Travel Creator'
+            network: 'expedia'
+            registration_url: 'https://join.expedia.com/creator'
+            docs_url: 'https://join.expedia.com/creator'
+            checklist:
+                - 'Offizielle Travel-Creator-Anmeldeseite oeffnen'
+                - 'Konto registrieren und Bedingungen akzeptieren'
+                - 'Creator Hub / Link Builder anhand aktueller offizieller Doku pruefen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Unterkunft, Flug, Mietwagen und Aktivitaeten. Creator Hub/Link Builder vor Adapter-Implementierung anhand offizieller Dokumentation verifizieren. Aktuell manueller Modus. Registrierungsseite vor Nutzung manuell verifizieren.'
+        lufthansa:
+            label: 'Lufthansa'
+            network: 'awin'
+            registration_url: 'https://www.lufthansa.com/'
+            docs_url: 'https://www.lufthansa.com/'
+            checklist:
+                - 'Offizielle Lufthansa-Affiliate-Seite pruefen (genannte Netzwerke: Awin, CJ, Tradedoubler)'
+                - 'Registrierung beim zustaendigen Netzwerk und Bedingungen akzeptieren'
+                - 'Freigabe abwarten und Deeplink-Werkzeuge des Netzwerks nutzen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Fluege. Offizielle Affiliate-Seite nennt Awin, CJ und Tradedoubler als Netzwerke; Netzwerkwahl und Linkwerkzeuge manuell klaeren. Aktuell manueller Modus.'
+        auto_europe:
+            label: 'Auto Europe'
+            network: 'direct'
+            registration_url: 'https://www.autoeurope.de/'
+            docs_url: 'https://www.autoeurope.de/'
+            checklist:
+                - 'Offizielles Auto-Europe-Affiliate-Angebot pruefen'
+                - 'Registrierung und Bedingungen akzeptieren'
+                - 'Bereitgestellte Buchungstools/Linkwerkzeuge pruefen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Mietwagen. Offizielles Affiliate-Angebot und bereitgestellte Buchungstools vor Adapter-Implementierung verifizieren. Aktuell manueller Modus.'
+        world_nomads:
+            label: 'World Nomads'
+            network: 'cj'
+            registration_url: 'https://www.worldnomads.com/'
+            docs_url: 'https://www.worldnomads.com/affiliate'
+            checklist:
+                - 'Offizielle World-Nomads-Partnerseite oeffnen (Anmeldung laut offizieller Seite ueber CJ)'
+                - 'Registrierung bei CJ und Bewerbung des Programms'
+                - 'Freigabe abwarten und Linkwerkzeuge nutzen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Reiseversicherung. Anmeldung laut offizieller Seite ueber CJ. Aktuell manueller Modus.'
+        axa_schengen:
+            label: 'AXA Schengen'
+            network: 'tradedoubler'
+            registration_url: 'https://www.axa-schengen.com/'
+            docs_url: 'https://www.axa-schengen.com/'
+            checklist:
+                - 'Offizielle AXA-Schengen-Seite pruefen (Anmeldung laut offizieller Seite ueber Tradedoubler)'
+                - 'Registrierung bei Tradedoubler und Bewerbung des Programms'
+                - 'Freigabe abwarten und Linkwerkzeuge nutzen'
+            credentials: {}
+            link_modes: ['manual']
+            notes: 'Reiseversicherung fuer Schengen-Reisende. Anmeldung laut offizieller Seite ueber Tradedoubler. Aktuell manueller Modus.'

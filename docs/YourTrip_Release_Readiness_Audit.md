@@ -4,6 +4,21 @@
 **Ziel:** YourTrip Consumer technisch, funktional und betrieblich für einen öffentlichen Release vorbereiten  
 **Priorität:** P0 = Release-Blocker · P1 = vor öffentlicher Veröffentlichung erforderlich · P2 = sinnvoll für den stabilen Betrieb · P3 = nach dem MVP möglich
 
+## Umsetzungsstand (Update 2026-11-28)
+
+Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):
+
+- **Affiliate-System produktionsreif erweitert** (Teil B/C des Umsetzungsauftrags):
+  - Status-Lifecycle `not_started…active/paused/rejected/error` mit validierten Übergängen, Audit-Log (`src/Affiliate/PartnerStatus.php`, `src/Affiliate/PartnerStatusService.php`, `src/Entity/AffiliateAuditLog.php`).
+  - Adapterarchitektur (`src/Affiliate/Contract/`) mit implementiertem Travelpayouts-Adapter gegen die offizielle Links-API (verifiziert 2026-11-28), generischem Template-Builder und manuellem Fallback.
+  - Automatische Affiliate-Linkgenerierung deterministisch/idempotent mit Host-Allowlist, HTTPS- und CRLF-Prüfung (`src/Affiliate/AffiliateLinkGenerator.php`, `AffiliateUrlGuard.php`).
+  - Verschlüsselte Credential-Speicherung AES-256-GCM, Fail-closed (`src/Affiliate/Security/`), Schlüssel `AFFILIATE_ENCRYPTION_KEY` außerhalb der DB.
+  - Admin-Bereich `/admin/affiliate` mit Onboarding-Assistent, Credentials-Eingabe, Verbindungstest, Testlink, Aktivierung, Angebotsverwaltung, Klick-Statistik, Audit-Log (`src/Controller/Admin/AffiliateAdminController.php`, `templates/admin/affiliate/`).
+  - Partnerdokumentation `docs/AFFILIATE_PARTNERS.md` (neu), Migration `Version20260201120000` (bestehende Partner/Offers bleiben erhalten, alter Bestand erhält Modus `manual`).
+- **P1.1 Messenger-Worker**: `failed`-Transport konfiguriert, Worker-Service in `compose.yaml` (`messenger:consume async --time-limit`), `messenger_messages` wird über Migration angelegt; `symfony/doctrine-messenger` ergänzt.
+- **Tests**: 101 PHPUnit-Tests grün (u. a. neue Unit-Tests für Builder/Krypto/Status/Redirect mit HTTP-Mocks und Functional-Tests für Admin-Onboarding, Credentials-Verschlüsselung, Redirect/Tracking, Rechteprüfung); PHPStan Level 9 grün; `composer audit` ohne Advisories.
+- **Offen (nicht automatisiert prüfbar hier)**: Restore-Test Produktionsbackup, E2E-Browsertests (keine Browser-Runtime in der Sandbox), Live-Verifikation der Partner-API mit echten Credentials, rechtliche Endprüfung, PostgreSQL-Migrationstest gegen bestehende Datenbank (CI prüft leere DB).
+
 > **Wichtiger Prüfhinweis:** Dieses Dokument basiert auf dem Inhalt des bereitgestellten ZIP-Snapshots. Es wurden Dateien, Konfigurationen, Routen, Templates, Abhängigkeiten und vorhandene Tests statisch geprüft. Die Anwendung wurde in dieser Prüfung nicht installiert, gestartet oder deployt. CI, PHPUnit, PHPStan, Composer Audit und ein echter Produktionsstart müssen deshalb zusätzlich ausgeführt werden. Ein als „vorhanden“ beschriebener Test bedeutet nicht, dass er in dieser Prüfung erfolgreich ausgeführt wurde.
 
 ---
@@ -349,12 +364,12 @@ Die Legal-Seite enthält Platzhalter und den Hinweis, dass die Texte vor Veröff
 
 ### Aufgaben
 
-- [ ] Einen produktionsfähigen Messenger-Transport festlegen (z. B. Redis oder Doctrine).
-- [ ] Transport nicht versehentlich auf `sync://` betreiben.
-- [ ] Worker als eigenen Prozess/Container betreiben.
-- [ ] Worker mit begrenzter Laufzeit und kontrolliertem Neustart konfigurieren.
-- [ ] Retry-Strategie mit Backoff festlegen.
-- [ ] Failed-Message-Queue aktivieren und dokumentieren.
+- [x] Einen produktionsfähigen Messenger-Transport festlegen (Doctrine-Transport, `doctrine://default?auto_setup=0`; Tabellen via Migration).
+- [x] Transport nicht versehentlich auf `sync://` betreiben (Prod-Wert nur über Deployment-Umgebung; `.env` Dev-Default mit Hinweis).
+- [x] Worker als eigenen Prozess/Container betreiben (`compose.yaml`, Service `worker`).
+- [x] Worker mit begrenzter Laufzeit und kontrolliertem Neustart konfigurieren (`--time-limit=3600 --limit=100`, `messenger:stop-workers`).
+- [ ] Retry-Strategie mit Backoff festlegen (Symfony-Defaults aktiv; bewusste Konfiguration offen).
+- [x] Failed-Message-Queue aktivieren und dokumentieren (`failure_transport: failed`, README).
 - [ ] Idempotenz und doppelte Zustellung testen.
 - [ ] Queue-Länge, Jobdauer und Fehlerquote überwachen.
 - [ ] Worker-Deployment und Worker-Neustart nach Release automatisieren.

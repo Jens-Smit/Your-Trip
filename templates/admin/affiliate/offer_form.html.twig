@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Affiliate-Angebot – YourTrip{% endblock %}
+
+{% block body %}
+<h1>{% if offer %}Angebot bearbeiten{% else %}Angebot f&uuml;r {{ partner.name }} anlegen{% endif %}</h1>
+
+{% if errors %}
+    <div class="flash flash-warning"><ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul></div>
+{% endif %}
+
+<form method="post" class="card">
+    <input type="hidden" name="_token" value="{{ csrf_token('affiliate_offer') }}">
+
+    <label for="title">Titel *</label>
+    <input type="text" id="title" name="title" value="{{ offer ? offer.title : data.title|default('') }}" maxlength="150" required>
+
+    <label for="category">Kategorie *</label>
+    <select id="category" name="category" required>
+        {% for label, value in categories %}
+            <option value="{{ value }}" {% if (offer ? offer.category : data.category|default('')) == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="targetUrl">Kanonische Ziel-URL (HTTPS) *</label>
+    <input type="url" id="targetUrl" name="targetUrl" value="{{ offer ? offer.targetUrl : data.targetUrl|default('') }}" maxlength="500" required>
+    <p class="muted">Normale Partner-URL ohne Tracking-Parameter. Der Affiliate-Link wird automatisch generiert.</p>
+
+    {% if partner.linkMode == 'manual' %}
+        <label for="manualAffiliateUrl">Affiliate-Link vom Partner (HTTPS, manuell)</label>
+        <input type="url" id="manualAffiliateUrl" name="manualAffiliateUrl" value="{{ offer ? offer.affiliateUrl : '' }}" maxlength="1000">
+        <p class="muted">Der Host muss als erlaubter Host des Partners freigegeben sein.</p>
+    {% endif %}
+
+    <label for="subId">Sub-ID (optional, pseudonym, keine personenbezogenen Daten)</label>
+    <input type="text" id="subId" name="subId" value="{{ offer ? offer.subId : '' }}" maxlength="64" pattern="[a-z0-9_-]+">
+
+    <label for="destination">Destination (optional)</label>
+    <select id="destination" name="destination">
+        <option value="">– keine –</option>
+        {% for destination in destinations %}
+            <option value="{{ destination.id }}" {% if offer and offer.destination and offer.destination.id == destination.id %}selected{% endif %}>{{ destination.name }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="market">Markt (optional, z. B. de oder de-DE)</label>
+    <input type="text" id="market" name="market" value="{{ offer ? offer.market : '' }}" maxlength="5">
+
+    <label for="expiresAt">Ablaufdatum (optional, JJJJ-MM-TT)</label>
+    <input type="date" id="expiresAt" name="expiresAt" value="{{ offer and offer.expiresAt ? offer.expiresAt|date('Y-m-d') : '' }}">
+
+    <label><input type="checkbox" name="active" value="1" {% if offer == null or offer.active %}checked{% endif %}> aktiv</label>
+
+    <button type="submit" class="btn btn-accent">Speichern{% if partner.linkMode != 'manual' %} und Affiliate-Link generieren{% endif %}</button>
+</form>
+
+{% if offer %}
+    <p class="muted">
+        Gespeicherter Affiliate-Link:
+        {% if offer.affiliateUrl %}
+            {{ offer.affiliateUrl }} (Typ {{ offer.linkType }}{{ offer.builderVersion ? ', Version ' ~ offer.builderVersion }}, gepr&uuml;ft {{ offer.linkVerifiedAt|date('d.m.Y H:i') }})
+        {% else %}
+            nicht verf&uuml;gbar
+        {% endif %}
+    </p>
+{% endif %}
+
+<p><a href="{{ path('app_admin_affiliate_partner_show', { id: partner.id }) }}">zur&uuml;ck zum Partner</a></p>
+{% endblock %}

@@ -29,10 +29,35 @@ final class AffiliateOfferRepository extends ServiceEntityRepository
         /** @var AffiliateOffer|null $offer */
         $offer = $this->find($id);
 
-        if ($offer === null || !$offer->isActive() || !$offer->getPartner()->isActive()) {
+        if ($offer === null || !$this->isAdvertised($offer)) {
             return null;
         }
 
         return $offer;
+    }
+
+    public function isAdvertised(AffiliateOffer $offer): bool
+    {
+        return $offer->isActive()
+            && $offer->getPartner()->isOperational()
+            && !$offer->isExpired(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+    }
+
+    /**
+     * @return list<AffiliateOffer>
+     */
+    public function findAdvertisedForDestination(\App\Entity\Destination $destination, int $limit = 3): array
+    {
+        /** @var list<AffiliateOffer> $offers */
+        $offers = $this->createQueryBuilder('o')
+            ->andWhere('o.destination = :destination')
+            ->andWhere('o.active = true')
+            ->setParameter('destination', $destination)
+            ->orderBy('o.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter($offers, $this->isAdvertised(...)));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Affiliate\PartnerStatus;
 use App\Entity\AffiliateOffer;
 use App\Entity\AffiliatePartner;
 use App\Repository\AffiliateClickRepository;
@@ -48,6 +49,9 @@ final class AffiliateControllerTest extends FunctionalTestCase
 
         $partner = new AffiliatePartner('Beispiel Partner', ['booking.com']);
         $badPartner = new AffiliatePartner('Fehlerhafter Partner', ['booking.com']);
+
+        $partner->setStatus(PartnerStatus::Active);
+        $badPartner->setStatus(PartnerStatus::Active);
 
         $goodOffer = new AffiliateOffer($partner, 'Hotel Lissabon', 'accommodation', 'https://booking.com/hotel/lissabon');
         $badOffer = new AffiliateOffer($badPartner, 'Ungueltiges Angebot', 'accommodation', 'https://evil.example.com/track');

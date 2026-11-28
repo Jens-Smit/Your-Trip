@@ -29,6 +29,22 @@ verwendet werden; Schemaänderungen laufen ausschließlich über Doctrine-Migrat
 Ohne `OPENAI_API_KEY` erstellt `TripPlanningService` den Reiseentwurf über den
 deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
 
+## Affiliate-System (Admin)
+
+- Admin-Bereich: `/admin/affiliate` (nur `ROLE_ADMIN`) – Partnerkatalog,
+  geführtes Onboarding (Registrierungscheckliste, verschlüsselte Credentials,
+  Verbindungstest, Testlink, Aktivierung), Angebotsverwaltung, Klick-Statistik,
+  Audit-Log.
+- Registrierung/Vertragsannahme beim Partner erfolgt immer manuell durch den
+  Betreiber; ein Partner wird erst mit Status `active` beworben, wenn ein
+  Testlink erzeugt und bestätigt wurde.
+- Technische und fachliche Partnerdokumentation: `docs/AFFILIATE_PARTNERS.md`.
+- Produktion: `docker compose up -d` startet Datenbank, App (Apache, Healthcheck
+  auf `/health`) und einen dauerhaften Messenger-Worker
+  (`messenger:consume async`, sauber beendbar via `messenger:stop-workers`
+  bzw. `--time-limit`; fehlgeschlagene Nachrichten landen im `failed`-Transport
+  und sind über `messenger:failed:show` administrierbar).
+
 ## Tests & Qualität
 
 ```bash
@@ -45,8 +61,13 @@ PostgreSQL-Datenbank aus.
 ## Produktionseinsatz / Deployment
 
 - `APP_ENV=prod`, `APP_DEBUG=0` sowie `APP_SECRET`, `DATABASE_URL`,
-  `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY` und `DEFAULT_URI` werden
-  ausschließlich als Deployment-Umgebung injiziert – niemals in Git oder Image.
+  `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `DEFAULT_URI` und
+  `AFFILIATE_ENCRYPTION_KEY` werden ausschließlich als Deployment-Umgebung
+  injiziert – niemals in Git oder Image.
+- `AFFILIATE_ENCRYPTION_KEY` (Base64 von 32 Zufallsbytes, z. B.
+  `php -r "echo base64_encode(random_bytes(32));"`) verschlüsselt
+  Affiliate-Zugangsdaten (AES-256-GCM). Fehlt der Schlüssel, schlägt das
+  Speichern/Lesen von Partner-Credentials kontrolliert fehl (Fail-closed).
 - `APP_SECRET` muss kryptografisch zufällig sein (z. B.
   `php -r "echo bin2hex(random_bytes(16));"`) und ist regelmäßig zu rotieren.
 - Schemaaufbau und -änderungen ausschließlich über

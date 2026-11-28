@@ -23,4 +23,15 @@ final class AffiliatePartnerRepository extends ServiceEntityRepository
         $this->getEntityManager()->persist($partner);
         $this->getEntityManager()->flush();
     }
+
+    /**
+     * @return list<AffiliatePartner>
+     */
+    public function findAllOrdered(): array
+    {
+        /** @var list<AffiliatePartner> $partners */
+        $partners = $this->findBy([], ['name' => 'ASC']);
+
+        return $partners;
+    }
 }

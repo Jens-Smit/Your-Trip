@@ -8,8 +8,17 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   CSRF-Token; ungültige Tokens führen zu HTTP 403.
 - Zugriffskontrolle: `/trips*` nur für `ROLE_USER` (Firewall), Trip-Zugriff
   zusätzlich über `TripVoter` (Besitzprüfung) – auch für Einzelzugriffe.
-- Offene Redirects: Affiliate-Redirects nur über gespeicherte Ziel-URL,
-  HTTPS-Pflicht und Host-Allowlist des Partners (`AffiliateRedirectResolver`);
+- Offene Redirects: Affiliate-Redirects nur über gespeicherte Ziel-URL bzw.
+  verifizierten Affiliate-Link, HTTPS-Pflicht, CRLF-Schutz und Host-Allowlist
+  des Partners inkl. verifizierter Netzwerk-Redirect-Hosts (`AffiliateRedirectResolver`, `AffiliateUrlGuard`);
+- Affiliate-Credentials werden AES-256-GCM-verschlüsselt gespeichert
+  (`SecretCipher`, Schlüssel `AFFILIATE_ENCRYPTION_KEY` außerhalb der Datenbank,
+  Fail-closed bei fehlendem Schlüssel; Rotation erfordert erneutes Speichern der
+  Partner-Secrets). Secrets werden nie im Klartext zurückgegeben, geloggt oder
+  an Templates/JSON-Responses übergeben (`CredentialVault`);
+- Admin-Bereich `/admin/affiliate` nur für `ROLE_ADMIN`, alle Aktionen mit CSRF;
+  Statuswechsel und Konfigurationsänderungen werden im Audit-Log
+  (`AffiliateAuditLog`) ohne Secrets protokolliert.
   Route nur per GET erreichbar.
 - KI-Ausgaben werden strukturell validiert, bevor Daten persistiert werden.
 - Validierung aller Nutzereingaben (Validator-Constraints + Form-Types);

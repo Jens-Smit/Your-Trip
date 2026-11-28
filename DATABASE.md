@@ -16,9 +16,11 @@
 - `TripActivity` (TripDay-FK, Place-FK optional, Titel, Beschreibung, Start in Minuten ab Mitternacht, Dauer, geschätzte Kosten in Minor-Units)
 
 ### Affiliate
-- `AffiliatePartner` (Name, erlaubte Hosts als JSON-Allowlist, aktiv)
-- `AffiliateOffer` (Partner-FK, Titel, Kategorie, Ziel-URL, aktiv)
+- `AffiliatePartner` (Name, Netzwerk, Katalog-Schlüssel, Registrierungs-URL, erlaubte Hosts als JSON-Allowlist, verifizierte Netzwerk-Hosts als JSON, Status-Enum `App\Affiliate\PartnerStatus`, Statusgrund, nicht-geheime Einstellungen als JSON, verschlüsselte Credentials, Credentials-vollständig-Flag, Link-Modus, Testlink + Zeitstempel, Freigabe-/Aktivierungs-/Prüf-/Sync-Zeitstempel, letzter Fehler, aktiv)
+- `AffiliateOffer` (Partner-FK, Titel, Kategorie, kanonische Ziel-URL, generierte Affiliate-URL, Linktyp, Builder-Version, Sub-ID, Link-Prüfzeitpunkt, Destination-FK optional, Place-FK optional, Markt, Tags JSON, Ablaufdatum, aktiv)
 - `AffiliateClick` (Angebot-FK, Zeitpunkt) – datensparsam, keine IPs/Referrer
+- `AffiliateAuditLog` (Partner-FK optional, Angebot-FK optional, Aktion, JSON-Details ohne Secrets, Akteur-E-Mail, Zeitpunkt)
+- `messenger_messages` (Doctrine-Transport für asynchrone Reisegenerierung; angelegt über Migration `Version20260201120000`)
 
 ## Regeln (aus dem Entwicklungsplan, Abschnitt 9)
 

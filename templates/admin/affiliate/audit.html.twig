@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Affiliate-Audit-Log – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Affiliate-Audit-Log</h1>
+
+<div class="card">
+    <table>
+        <thead><tr><th>Zeit</th><th>Partner</th><th>Aktion</th><th>Details</th><th>Akteur</th></tr></thead>
+        <tbody>
+        {% for log in logs %}
+            <tr>
+                <td>{{ log.createdAt|date('d.m.Y H:i') }}</td>
+                <td>{{ log.partner ? log.partner.name : '–' }}</td>
+                <td>{{ log.action }}</td>
+                <td>{{ log.detail ? log.detail|json_encode }}</td>
+                <td>{{ log.actorEmail ?? '–' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">Keine Eintr&auml;ge.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p><a href="{{ path('app_admin_affiliate_index') }}">zur &Uuml;bersicht</a></p>
+{% endblock %}
