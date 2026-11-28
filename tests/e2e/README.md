@@ -13,10 +13,11 @@ npm test
 ```
 
 Die Konfiguration startet die Anwendung selbst (`webServer` in
-`playwright.config.ts`): PHP 8.4, `APP_ENV=dev`, synchroner Messenger,
-eigene Test-Datenbank (`var/e2e.db`, per `E2E_DATABASE_URL` überschreibbar,
-z. B. gegen PostgreSQL). Kein OpenAI-Schlüssel erforderlich – der
-deterministische Fallback erzeugt einen gültigen Plan.
+`playwright.config.ts`): PHP 8.4, synchroner Messenger. Die Umgebung
+(DB, Secrets) kommt aus einer `.env.local` (die CI schreibt sie vor dem
+Lauf, siehe Job `e2e` in `.github/workflows/ci.yml`), lokal genügt
+`cp .env .env.local` plus eigener `DATABASE_URL`. Kein OpenAI-Schlüssel
+erforderlich – der deterministische Fallback erzeugt einen gültigen Plan.
 
 ## Abdeckung
 

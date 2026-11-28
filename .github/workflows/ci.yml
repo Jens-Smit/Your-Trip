@@ -155,16 +155,27 @@ jobs:
           npm install
           npx playwright install chromium --with-deps
 
+      - name: Write .env.local for the E2E run
+        run: |
+          cat > .env.local <<'EOF'
+          APP_ENV=dev
+          APP_DEBUG=1
+          APP_SECRET=e2e-test-secret-not-for-production-00
+          DATABASE_URL="sqlite:///${{ github.workspace }}/var/e2e.db"
+          MESSENGER_TRANSPORT_DSN=sync://
+          OPENAI_API_KEY=
+          AFFILIATE_ENCRYPTION_KEY="dGVzdC1vbmx5LWFmZmlsaWF0ZS1lbmNyeXB0aW9uMDA="
+          DEFAULT_URI="http://127.0.0.1:8090"
+          MAILER_DSN=null://null
+          MAILER_FROM="no-reply@yourtrip.example"
+          EOF
+
       - name: Prepare E2E database (schema)
         run: php bin/console doctrine:schema:update --force
-        env:
-          DATABASE_URL: "sqlite:///${{ github.workspace }}/var/e2e.db"
 
       - name: Run E2E tests
         working-directory: tests/e2e
         run: npm test
-        env:
-          E2E_DATABASE_URL: "sqlite:///${{ github.workspace }}/var/e2e.db"
 
       - name: Upload E2E test results
         if: failure()
