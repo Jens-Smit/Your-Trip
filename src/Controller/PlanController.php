@@ -27,6 +27,17 @@ final class PlanController extends AbstractController
     private const int RATE_LIMIT = 20;
     private const int RATE_WINDOW_SECONDS = 3600;
 
+    /** AP-3/AP-5: AI generation attempts per IP per day; beyond this limit
+     * sessions still work, but without provider costs (deterministic
+     * fallback, transparently labelled in the UI). */
+    private const int AI_RATE_LIMIT = 10;
+    private const int AI_RATE_WINDOW_SECONDS = 86400;
+
+    /** AP-5: anonymous planning sessions per IP per hour (cache-based,
+     * hashed; no personal data is stored persistently). */
+    private const int SESSION_LIMIT = 10;
+    private const int SESSION_WINDOW_SECONDS = 3600;
+
     public function __construct(
         private readonly DestinationRepository $destinationRepository,
         private readonly TripPlanningSessionRepository $sessionRepository,
@@ -67,10 +78,20 @@ final class PlanController extends AbstractController
 
             $data->destinationSlug = $destination->getSlug();
 
+            $ipBucket = $request->getClientIp() ?? 'unknown';
+            if (!$this->rateLimiter->allow('plan_session.' . $ipBucket, self::SESSION_LIMIT, self::SESSION_WINDOW_SECONDS)) {
+                $this->addFlash('error', 'Zu viele Planungssitzungen. Bitte versuche es in einer Stunde erneut.');
+
+                return $this->redirectToRoute('app_plan_new');
+            }
+
+            $allowAi = $this->rateLimiter->allow('ai_generation.' . $ipBucket, self::AI_RATE_LIMIT, self::AI_RATE_WINDOW_SECONDS);
+
             $session = new TripPlanningSession(
                 bin2hex(random_bytes(32)),
                 $destination->getSlug(),
                 $data,
+                $allowAi,
             );
             $this->sessionRepository->save($session);
 

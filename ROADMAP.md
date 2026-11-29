@@ -20,25 +20,22 @@ Verbindliche Grundlage für Release-Finalisierung und Affiliate-Ausbau ist der [
 
 ## Nächste Schritte
 
-1. Doctrine-Migrationen erledigt (CI migriert leere PostgreSQL-DB, inkl.
-   `messenger_messages`); Bestandsmigration-Test und Restore-Test für
-   Produktionsbackups dokumentieren (AP-2; Restore-Echtest: Betreiber, H-5)
-2. Messenger-Restpunkte: Retry-Strategie bewusst konfigurieren,
-   Idempotenz-/Doppelzustellungstest, Queue-Überwachung,
-   Worker-Deployment-Automatisierung (AP-11); Retention-Job für anonyme
-   Sessions ist umgesetzt (`app:planning-sessions:purge`)
-3. Kartenansicht (MapLibre) und Favoriten
-4. Rate Limiting für Login und Registrierung (AP-5),
-   Cookie-/Consent-Management
-5. Admin-Bereich erweitern (Destinationen/Places redaktionell pflegen); Affiliate-Bereich ist umgesetzt
-6. KI-Nutzungs-/Kosten-Erfassung je Generierung (AP-3),
-   Analytics-Metriken (Plan 15)
-7. Tailwind-Build statt manuellem CSS, Stimulus-Controller (Plan 7.3)
-8. PostGIS für räumliche Suchen (Migration der Koordinatenspalten)
-9. E2E-Tests der kritischen Workflows aufbauen (AP-9; Plan 16.3)
-10. Affiliate: Dublettenprüfung, Reisezeitraum/Saison-Feld, Link-Health-Check
-    sowie weitere Adapter nach manueller Verifikation (Booking.com/CJ,
-    GetYourGuide, Expedia Creator), Conversion-Import nur mit offiziellem
-    Report-Zugang, Angebotsimporte aus freigegebenen Feeds (AP-8, H-2/H-7)
+1. Betreiber-Entscheidungen offen: Monitoring (GlitchTip self-hosted vs.
+   SaaS, `docs/MONITORING.md`), Affiliate-Feed-/Conversion-Import nach
+   Freigabe (H-2/H-7), weitere Adapter nach manueller Verifikation,
+   Restore-Echtest (H-5), rechtliche Endprüfung (H-3)
+2. Kartenansicht (MapLibre) und Favoriten
+3. Cookie-/Consent-Management
+4. Tailwind-Build statt manuellem CSS, Stimulus-Controller (Plan 7.3;
+   bewusst P2, eigener PR mit visuellem Review)
+5. PostGIS für räumliche Suchen (Migration der Koordinatenspalten)
+
+Erledigt seit dem letzten Stand: Bestandsmigration-Test und
+Rollback-Strategie (AP-2), KI-Nutzungslimits mit transparenter
+Fallback-Kennzeichnung (AP-3), Evaluierungs-Regressionstests (AP-4),
+Session-Limit (AP-5), Retention/Prompt-Datenminimierung (AP-7),
+E2E-Asset-/JS-Fehlerprüfung (AP-9), Fixtures und redaktioneller
+Admin-Bereich (AP-10), Messenger-Retry/Idempotenz/Queue-Statistik, SEO,
+Accessibility-Basics, Metriken und Dependency-Management (AP-11).
 
 Nicht-Ziele für Release 1 bleiben wie im Plan (Abschnitt 2.3).

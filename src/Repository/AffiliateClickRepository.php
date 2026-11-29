@@ -24,6 +24,19 @@ final class AffiliateClickRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /** AP-11: aggregated, privacy-friendly click counter. */
+    public function countSince(\DateTimeImmutable $since): int
+    {
+        $count = $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->where('c.clickedAt >= :since')
+            ->setParameter('since', $since)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count;
+    }
+
     public function countForOffer(int $offerId): int
     {
         /** @var int $count */

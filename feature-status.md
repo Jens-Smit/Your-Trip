@@ -20,11 +20,11 @@
 | Affiliate-Redirect (kein Open Redirect) | tested | HTTPS + Host-Allowlist, 404 bei Verstoß; nur GET |
 | Affiliate-Klick-Tracking | tested | datensparsam, ohne IP/Referrer |
 | CSRF-Schutz aller POST-Aktionen | tested | inkl. Logout; 403 bei ungültigem Token |
-| Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; `TRUSTED_PROXIES` fuer `X-Forwarded-For` (AP-5) |
+| Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; anonyme Planungssitzungen 10/Stunde je IP (AP-5); `TRUSTED_PROXIES` fuer `X-Forwarded-For` |
 | Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
 | Frontend-Assets | implemented | CSS aus `public/css`, Apache-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
-| Doctrine-Migrationen | implemented | Initiale Migration; CI migriert leere PostgreSQL-DB |
+| Doctrine-Migrationen | tested | CI migriert leere PostgreSQL-DB; Bestandsmigration-Test (vorheriges Release-Schema, Daten bleiben erhalten) laeuft im CI-Job `postgres-integration`; Rollback-/Forward-Fix-Strategie in DATABASE.md (AP-2) |
 | Apache-Fallback-Routing im Docker-Image | implemented | `FallbackResource`, nur `public/` erreichbar, `.dockerignore` |
 | Kartenansicht (MapLibre) | planned | Nicht Teil des ersten Releaseversprechens |
 | Favoriten | planned | |
@@ -43,12 +43,19 @@
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
 | Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich (Betreiber-Aufgabenplan H-3) |
 | Release-Planung: Implementierungsauftrag und Aufgabenpläne | implemented | `docs/IMPLEMENTIERUNGSAUFTRAG.md` (verbindliche Vorgabe), `docs/AI_AGENT_TASKPLAN.md` (Coding-Agent), `docs/FINAL_TASKS_HUMAN.md` (Betreiber) |
-| KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | implemented | `AiGenerationUsage` je Generierung (Zweck, Modell, Token-Usage aus Agent-Metadaten, Laufzeit, Fallback); Migration `Version20260401120000` (AP-3) |
+| KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | tested | `AiGenerationUsage` je Generierung; Nutzungslimits (10/Tag je IP, Tages-Tokenbudget `AI_DAILY_TOKEN_BUDGET`), Fallback transparent in der UI gekennzeichnet (`used_ai`, Migration `Version20260501120000`); Log-Redaktionstests (AP-3) |
 | Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) | tested | `symfony/mailer` (MAILER_DSN/MAILER_FROM, Versanddienst bleibt Betreiber-Entscheidung H-4); Einmal-Tokens (SHA-256-Hash, 24 h/60 min TTL), Export als JSON, Löschung mit Passwort-Wiederholung (AP-6) |
-| E2E-Tests (Playwright) | implemented | `tests/e2e` (Registrierung/Login, Reise planen/speichern, Affiliate-Redirect), CI-Job `e2e`; Browser-Ausfuehrung in CI (AP-9) |
+| E2E-Tests (Playwright) | implemented | `tests/e2e` (Registrierung/Login, Reise planen/speichern, Affiliate-Redirect), CI-Job `e2e`; JS-/Konsolen-Fehler und fehlende Assets sind Testfehler (Auto-Fixture), Mobile-Viewport-Projekt (Pixel 7) (AP-9) |
 | Affiliate-Ausbau (Dublettenprüfung, Reisezeitraum/Saison, Link-Health-Check, Feed-Import, Conversion-Import, weitere Adapter) | implemented | Dublettenpruefung (Partner + Ziel-URL), Saison-Feld, Link-Health-Check `app:affiliate:link-check` (Limit, 1 s Pause, kein Auto-Deaktivieren); Feed-/Conversion-Import bleibt offen bis Betreiberklaerung (H-2/H-7) (AP-8) |
 | Deployment-Check (`app:deployment:check`) | tested | Prueft APP_ENV/APP_DEBUG und alle Pflicht-Secrets (APP_SECRET, DATABASE_URL, MESSENGER_TRANSPORT_DSN, AFFILIATE_ENCRYPTION_KEY), kontrollierter Abbruch; CI-Job mit Beispiel-Umgebung (AP-1) |
 | Startverhalten bei DB-Ausfall | tested | `/health` ohne DB (kein Crash-Loop), `/health/ready` 503, Worker warten mit `--sleep=1` + `restart: unless-stopped` (AP-1) |
 | Backup-/Restore-Skripte (pg_dump) | implemented | `scripts/db/backup.sh` / `restore.sh`; Echtausfuehrung obliegt dem Betreiber (H-5) (AP-2) |
 | PHPUnit gegen PostgreSQL | implemented | CI-Job `postgres-integration`; Schema-Reset je Test (AP-2) |
-| Monitoring (GlitchTip/Sentry), Messenger-Restpunkte | planned | Betreiber-Entscheidung Self-Hosted vs. SaaS (AP-11); Docker-Build + Smoke-Test in CI vorhanden |
+| Monitoring (GlitchTip/Sentry) | planned | Betreiber-Entscheidung Self-Hosted vs. SaaS (AP-11); Vorgehen dokumentiert in `docs/MONITORING.md` |
+| Messenger-Restpunkte | tested | Retry-Strategie bewusst konfiguriert (3 Versuche, exponentieller Backoff), Doppelzustellungs-/Idempotenztest, Queue-Ueberwachung `app:messenger:stats` (AP-11) |
+| Retention/Datenminimierung | tested | Rotierende Logs (14 Tage, `MONOLOG_MAX_FILES`), `app:ai-usage:purge` (365 Tage), Sitzungen 48 h; Prompt-Datenminimierung dokumentiert (AP-7) |
+| Fixtures + redaktioneller Admin-Bereich | tested | `app:fixtures:load` (idempotent, Luebeck-Fixture), Admin-CRUD fuer Destinationen/Places (anlegen, bearbeiten, veröffentlichen/deaktivieren, CSRF) (AP-10) |
+| SEO-Grundlagen | tested | Meta-Description, Canonical, Open Graph, robots.txt, Sitemap, saubere 404-Seite (AP-11) |
+| Accessibility-Basics | implemented | Skip-Link, ARIA-Label/Alert, `lang`; vollständiges Audit bleibt Betreiber (AP-11) |
+| Produkt-/KI-Metriken | tested | `app:metrics:report`, nur aggregierte Zähler ohne personenbezogene Daten (AP-11) |
+| Dependency-Management | implemented | Update-/Security-Strategie dokumentiert (`docs/DEPENDENCY_MANAGEMENT.md`); `composer audit` in CI (AP-11) |

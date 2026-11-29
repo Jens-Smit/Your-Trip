@@ -25,6 +25,7 @@ final class TripPlanningService
         private readonly TripDraftValidator $validator,
         private readonly TripPlannerAgentInterface $agent,
         private readonly AiUsageRecorderInterface $usageRecorder,
+        private readonly AiUsageGuard $usageGuard,
         private readonly LoggerInterface $logger,
         private readonly string $plannerModel,
     ) {
@@ -35,21 +36,32 @@ final class TripPlanningService
      *
      * @return array{draft: TripDraft, warnings: list<string>, usedAi: bool}
      */
-    public function createDraft(Destination $destination, TripPlanningRequest $request, array $places): array
+    public function createDraft(Destination $destination, TripPlanningRequest $request, array $places, bool $allowAi = true): array
     {
         $usedAi = false;
         $draft = null;
         $startedAt = microtime(true);
 
-        try {
-            $draft = $this->aiGenerator->generate($destination, $request, $places);
-            $usedAi = true;
-            $this->recordUsage(true, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_SUCCESS, $startedAt);
-        } catch (\Throwable $exception) {
-            $this->logger->warning('AI trip draft generation failed, using deterministic fallback.', [
-                'exception' => $exception->getMessage(),
-            ]);
+        $aiAllowed = $allowAi && $this->usageGuard->allowsAiCall();
+
+        if (!$aiAllowed) {
+            $this->logger->info('AI generation skipped (rate limit or token budget exhausted), using deterministic fallback.');
             $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_FALLBACK, $startedAt);
+        }
+
+        if ($aiAllowed) {
+            try {
+                $draft = $this->aiGenerator->generate($destination, $request, $places);
+                $usedAi = true;
+                $tokenUsage = $this->agent->lastTokenUsage();
+                $this->usageGuard->consume(is_array($tokenUsage) && is_int($tokenUsage['total_tokens'] ?? null) ? $tokenUsage['total_tokens'] : 0);
+                $this->recordUsage(true, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_SUCCESS, $startedAt);
+            } catch (\Throwable $exception) {
+                $this->logger->warning('AI trip draft generation failed, using deterministic fallback.', [
+                    'exception' => $exception->getMessage(),
+                ]);
+                $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_FALLBACK, $startedAt);
+            }
         }
 
         $draft ??= $this->fallbackGenerator->generate($destination, $request, $places);

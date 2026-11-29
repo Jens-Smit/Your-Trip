@@ -68,3 +68,34 @@ Account-Tokens (Verifikation/Passwort-Reset, nur Hashes, nullable),
 `affiliate_offer.travel_season` (AP-8). Alle Spalten nullable bzw. mit
 sicheren Defaults; Bestandsdaten bleiben unberührt. `down()` entfernt
 alle Änderungen wieder.
+
+## Migration Version20260501120000
+
+`trip_planning_session.used_ai` (AP-3): transparentes Kennzeichen, ob der
+Entwurf mit KI-Unterstuetzung entstand, damit Fallback-Ergebnisse in der UI
+als solche gekennzeichnet werden. `BOOLEAN NOT NULL DEFAULT false`;
+Bestandsdaten bleiben unberuehrt. `down()` entfernt die Spalte wieder.
+
+## Bestandsmigration-Test und Rollback-Strategie (AP-2)
+
+Bestandsmigration-Test: `tests/Functional/MigrationFromPreviousReleaseTest.php`
+migriert in der CI-Integration (`postgres-integration`) eine Datenbank mit
+dem vorherigen Release-Schema (Version20260201120000) inkl. Bestandsdaten
+auf den aktuellen Stand und prueft, dass Bestandszeilen erhalten bleiben und
+neue Spalten sichere Defaults haben. Auf SQLite wird der Test geskippt, da
+die Migrationen PostgreSQL-spezifisches SQL verwenden.
+
+Rollback-Strategie (forward-only, produktionsreif dokumentiert):
+
+1. Migrationen sind vorwaertsgerichtet: `down()` existiert fuer die
+   Entwicklung, wird aber in der Produktion nicht planmaessig ausgefuehrt.
+2. Vor jedem Deployment: Backup ueber `scripts/db/backup.sh` (pg_dump,
+   Custom-Format). Deployment nur mit frischem, geprueftem Backup.
+3. Rollback auf einen frueheren Stand = Restore des Backups mit
+   `scripts/db/restore.sh <datei.dump> --fresh` (destruktiv; nur nach
+   Freigabe durch den Betreiber, siehe FINAL_TASKS_HUMAN H-5).
+4. Fehlerhafte Migration (z. B. abgebrochen): Forward-Fix bevorzugen -
+   neue korrigierende Migration nachlegen, statt `down()`. Doctrine
+   markiert Migrationen in der Tabelle `doctrine_migration_versions`.
+5. Restore-Echtest (Backup einspielen, Anwendung verifizieren) ist eine
+   Betreiberaufgabe (H-5) und vor jedem Livegang einmalig auszufuehren.

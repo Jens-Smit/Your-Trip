@@ -5,6 +5,8 @@
 {% block body %}
 <h1>Destination-Manager</h1>
 
+<p><a class="btn" href="{{ path('app_admin_destinations_new') }}">Destination anlegen</a></p>
+
 <p class="muted">
     {{ counts.destinations }} Destinationen, {{ counts.countries }} L&auml;nder.
     Der geografische Basisimport l&auml;uft automatisch &uuml;ber GeoNames (CC BY 4.0),

@@ -233,9 +233,21 @@ final class TripDraftValidator
         $warnings = [];
         $previousPlace = null;
         $previousEnd = self::DEFAULT_ACTIVITY_END;
+        $unlocatedActivityTitle = null;
 
         foreach ($activities as $activity) {
             $currentPlace = $activity->placeSlug !== null ? ($placesBySlug[$activity->placeSlug] ?? null) : null;
+
+            if ($currentPlace === null && $activity->placeSlug === null && $unlocatedActivityTitle === null) {
+                // AP-4: without geodata the travel time cannot be checked at
+                // all; this must be surfaced as a warning, never silently.
+                $unlocatedActivityTitle = $activity->title;
+                $warnings[] = sprintf(
+                    'Aktivitaet "%s" an Tag %d ist keinem bekannten Ort zugeordnet; Reisezeiten konnten dafuer nicht geprueft werden.',
+                    $activity->title,
+                    $dayIndex,
+                );
+            }
 
             if ($currentPlace !== null && $previousPlace !== null && $currentPlace !== $previousPlace) {
                 $distanceKm = $this->distanceCalculator->distanceBetweenPlaces($previousPlace, $currentPlace);

@@ -77,7 +77,7 @@ final class GenerateTripHandler
             $request->destinationSlug = $destination->getSlug();
 
             try {
-                $result = $this->planningService->createDraft($destination, $request, $places);
+                $result = $this->planningService->createDraft($destination, $request, $places, $session->aiAllowed());
             } catch (\Throwable $exception) {
                 $this->logger->error('Trip draft generation failed.', ['exception' => $exception->getMessage()]);
                 $session->setStatus('failed');
@@ -94,6 +94,7 @@ final class GenerateTripHandler
             $trip->setDestination($destination);
 
             $session->setTrip($trip);
+            $session->setUsedAi($result['usedAi']);
             $session->setWarnings($result['warnings']);
             $session->setStatus('completed');
         });

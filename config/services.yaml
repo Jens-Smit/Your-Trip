@@ -6,6 +6,9 @@ parameters:
     app.enrich.ttl_days: 30
     app.enrich.max_items_per_type: 50
     app.enrich.search_radius_meters: 15000
+    # AP-3: global daily AI token budget (provider cost cap). When the
+    # budget is exhausted, generations use the deterministic fallback.
+    app.ai.daily_token_budget: '%env(int:AI_DAILY_TOKEN_BUDGET)%'
 
 services:
     _defaults:
@@ -36,6 +39,15 @@ services:
 
     App\Security\RateLimiter:
         arguments: ['@cache.app']
+
+    App\Service\Planning\AiUsageGuard:
+        arguments:
+            $pool: '@cache.app'
+            $dailyTokenBudget: '%app.ai.daily_token_budget%'
+
+    App\Service\Fixtures\FixtureLoader:
+        arguments:
+            $fixturesDir: '%kernel.project_dir%/fixtures'
 
     App\Command\DeploymentCheckCommand:
         arguments:

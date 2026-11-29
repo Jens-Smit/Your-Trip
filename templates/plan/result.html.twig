@@ -31,6 +31,19 @@
 {% if session.trip %}
     <p class="muted">Entwurf &ndash; erst nach deiner Best&auml;tigung wird die Reise dauerhaft gespeichert.</p>
 
+    {% if session.usedAi %}
+        <div class="flash flash-info">Dieser Entwurf wurde mit KI-Unterstützung erstellt.</div>
+    {% else %}
+        <div class="flash flash-warning">
+            Dieser Entwurf wurde ohne KI-Unterstützung erstellt (deterministischer Fallback).
+        </div>
+    {% endif %}
+
+    <p class="muted">
+        Hinweis: Entfernungs- und Reisezeitangaben beruhen auf Luftlinien-Sch&auml;tzungen
+        und sind keine berechneten Fahrstrecken oder best&auml;tigten Fahrzeiten.
+    </p>
+
     {% for day in session.trip.days %}
         <div class="day">
             <h3>Tag {{ day.dayIndex }}{% if day.date %} &ndash; {{ day.date|date('d.m.Y') }}{% endif %}</h3>

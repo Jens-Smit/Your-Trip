@@ -30,13 +30,19 @@
         <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_enrich') }}">
         <button type="submit" class="btn btn-accent">Anreicherung jetzt starten (POIs, Unterk&uuml;nfte, Aktivit&auml;ten)</button>
     </form>
+
+    <a class="btn" href="{{ path('app_admin_destinations_edit', { id: destination.id }) }}">Stammdaten bearbeiten</a>
+    <form method="post" action="{{ path('app_admin_destinations_toggle_publish', { id: destination.id }) }}" class="inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_publish') }}">
+        <button type="submit" class="btn">{{ destination.published ? 'Deaktivieren (unver&ouml;ffentlichen)' : 'Ver&ouml;ffentlichen' }}</button>
+    </form>
 </div>
 
 <div class="card">
     <h2>Touristische Inhalte</h2>
     <h3>Sehensw&uuml;rdigkeiten ({{ places|length }})</h3>
     <table>
-        <thead><tr><th>Name</th><th>Kategorie</th><th>Slug</th><th>Quelle</th><th>Externe ID</th><th>Letzter Sync</th><th>Manuell</th></tr></thead>
+        <thead><tr><th>Name</th><th>Kategorie</th><th>Slug</th><th>Quelle</th><th>Externe ID</th><th>Letzter Sync</th><th>Manuell</th><th>Aktion</th></tr></thead>
         <tbody>
         {% for place in places %}
             <tr>
@@ -47,9 +53,15 @@
                 <td>{{ place.externalId ?: '&ndash;' }}</td>
                 <td>{{ place.lastSyncedAt ? place.lastSyncedAt|date('d.m.Y H:i') : '&ndash;' }}</td>
                 <td>{{ place.manualOverride ? 'ja' : 'nein' }}</td>
+                <td>
+                    <form method="post" action="{{ path('app_admin_places_toggle_publish', { id: destination.id, placeId: place.id }) }}" class="inline-form">
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin_place_publish') }}">
+                        <button type="submit" class="btn-link">{{ place.published ? 'deaktivieren' : 'ver&ouml;ffentlichen' }}</button>
+                    </form>
+                </td>
             </tr>
         {% else %}
-            <tr><td colspan="7">Noch keine Sehensw&uuml;rdigkeiten importiert.</td></tr>
+            <tr><td colspan="8">Noch keine Sehensw&uuml;rdigkeiten importiert.</td></tr>
         {% endfor %}
         </tbody>
     </table>

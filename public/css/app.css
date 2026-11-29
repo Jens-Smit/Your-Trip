@@ -125,3 +125,18 @@ header.site-header form.inline-form .btn-link {
   width: auto;
 }
 header.site-header form.inline-form .btn-link:hover { text-decoration: underline; }
+
+/* Accessibility: skip link (AP-11) */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: #1d3557;
+    color: #fff;
+    padding: 0.5rem 1rem;
+    z-index: 100;
+}
+.skip-link:focus {
+    left: 0;
+    color: #fff;
+}

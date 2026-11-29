@@ -4,6 +4,49 @@
 **Ziel:** YourTrip Consumer technisch, funktional und betrieblich für einen öffentlichen Release vorbereiten  
 **Priorität:** P0 = Release-Blocker · P1 = vor öffentlicher Veröffentlichung erforderlich · P2 = sinnvoll für den stabilen Betrieb · P3 = nach dem MVP möglich
 
+## Umsetzungsstand (Update 2026-11-29, Offene-Punkte-Durchlauf)
+
+Umsetzung der offenen AP-Punkte aus `docs/AI_AGENT_TASKPLAN.md`
+(Verifikation: PHPUnit 178 Tests, 1 Skip auf SQLite - Bestandsmigrationstest
+laeuft im CI-Job `postgres-integration`; PHPStan Level 9 ohne Fehler;
+`composer audit` ohne Advisories; E2E-Specs kompilieren, Browserlauf in CI):
+
+- **AP-2 (Rest)**: Bestandsmigration-Test gegen das vorherige
+  Release-Schema inkl. Bestandsdaten
+  (`tests/Functional/MigrationFromPreviousReleaseTest.php`); Rollback-/
+  Forward-Fix-Strategie in DATABASE.md dokumentiert.
+- **AP-3 (Rest)**: Nutzungslimits (10 KI-Generierungen/Tag je IP,
+  globales Tages-Tokenbudget `AI_DAILY_TOKEN_BUDGET` via `AiUsageGuard`);
+  Fallback-Ergebnisse in der UI transparent gekennzeichnet
+  (`trip_planning_session.used_ai`, Migration `Version20260501120000`);
+  Log-Redaktion regressionstested; Beta-Upgrade-Strategie dokumentiert.
+- **AP-4 (Rest)**: fehlende Geodaten erzeugen Warnung; Luftlinie wird nie
+  als Fahrstrecke/Fahrzeit dargestellt (Validator + UI-Hinweis);
+  Evaluierungsfälle als Regressionstests gepflegt.
+- **AP-5 (Rest)**: anonyme Planungssitzungen 10/Stunde je IP
+  (cache-basiert, keine dauerhaft gespeicherten personenbezogenen Daten).
+- **AP-7**: Aufbewahrungsfristen umgesetzt (rotierende Logs 14 Tage,
+  `app:ai-usage:purge` 365 Tage); Prompt-Datenminimierung dokumentiert.
+- **AP-9 (Rest)**: JS-/Konsolen-Fehler und fehlende Assets sind
+  Testfehler (E2E-Auto-Fixture); Mobile-Viewports laufen im Projekt
+  `mobile-chromium`.
+- **AP-10 (Rest)**: reproduzierbare Fixtures (`fixtures/`, `app:fixtures:load`,
+  idempotent), Admin-CRUD für Destinationen/Places (anlegen, bearbeiten,
+  veröffentlichen/deaktivieren, CSRF, ROLE_ADMIN).
+- **AP-11**: Messenger-Retry-Strategie (3 Versuche, exponentieller
+  Backoff), Doppelzustellungstest, Queue-Überwachung `app:messenger:stats`;
+  SEO-Grundlagen (Meta/Canonical/OG, robots.txt, sitemap.xml, 404-Seite);
+  Accessibility-Basics (Skip-Link, ARIA); datenschutzkonforme Metriken
+  (`app:metrics:report`); Dependency-Management-Doku
+  (`docs/DEPENDENCY_MANAGEMENT.md`); Monitoring-Vorgehen dokumentiert
+  (`docs/MONITORING.md`).
+
+Weiterhin offen (Betreiber, nicht automatisierbar): Feed-/Conversion-Import
+(H-2/H-7), weitere Adapter nach Verifikation, Monitoring-Entscheidung
+(GlitchTip vs. SaaS), qualitativ geprüfte Live-Destination, Restore-Echtest
+(H-5), rechtliche Endprüfung (H-3). Tailwind/Stimulus bleibt bewusst P2
+nach stabilem Release-Kandidaten (eigener PR mit visuellem Review).
+
 ## Umsetzungsstand (Update 2026-11-28)
 
 Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):

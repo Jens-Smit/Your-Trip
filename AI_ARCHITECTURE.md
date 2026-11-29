@@ -44,3 +44,47 @@ Die Domänen-Logik hängt nur an den Ports – Unit-Tests brauchen keinen API-Ke
 
 Token-Usage des Agenten kann über `$agent->call()->getMetadata()->get('token_usage')`
 ausgelesen werden (siehe offizielle Doku); Erfassung und Persistenz je Generierung (Modell, Laufzeit, `token_usage`, Fallback-Nutzung, Kosten) ist als AP-3 im AI-Agent-Aufgabenplan (`docs/AI_AGENT_TASKPLAN.md`) geplant.
+
+## Nutzungslimits und Kostendeckelung (AP-3)
+
+- Pro IP und Tag werden höchstens 10 KI-Generierungen erlaubt
+  (`PlanController`, Bucket `ai_generation.<ip>`); darüber hinaus wird der
+  deterministische Fallback genutzt – Planung bleibt möglich, kostet aber
+  keinen Anbieteraufruf.
+- `AiUsageGuard` begrenzt zusätzlich ein globales Tagesbudget
+  (`AI_DAILY_TOKEN_BUDGET`, Standard 500000 Token, cache-basiert). Bei
+  Erschöpfung greift der Fallback, bis das Budget-Fenster zurücksetzt.
+- Wiederholungen: pro Anfrage genau ein Anbieteraufruf (keine automatischen
+  Wiederholungen); Fehler → Fallback + Eintrag in `AiGenerationUsage`
+  (Status `fallback`).
+- Fallback-Ergebnisse sind in der UI transparent gekennzeichnet
+  (`trip_planning_session.used_ai`, Badge im Ergebnis-Template).
+- Fehlerlogs enthalten keine API-Schlüssel; Regressionstests für
+  fehlerhaftes JSON, Timeouts und Provider-Ausfall:
+  `tests/Unit/TripPlanningServiceTest.php`.
+
+## Datenminimierung der Prompts (AP-7)
+
+Der Prompt an den externen Anbieter (`AiTripDraftGenerator::buildPrompt`)
+enthält ausschließlich: Destination (Name, Land), Reisedauer, Anzahl
+Erwachsene/Kinder, Interessen, Mobilität, Budget (Betrag + Währung),
+freitextliche Notizen (vom Nutzer aktiv eingegeben) sowie die katalogisierten
+Places (Slug, Name, Kategorie, Koordinaten, Dauer, Preislevel). Enthalten
+sind KEINE: Namen, E-Mail-Adressen, Konto- oder Session-IDs, IP-Adressen,
+gespeicherte Reisen oder andere personenbezogenen Daten. Der Companion
+erhält den Tagesplan-Kontext ohne Nutzeridentität.
+
+## Beta-Abhängigkeiten und Upgrade-Strategie (AP-3)
+
+`symfony/ai-*` (Version 1.0-beta) ist im Lockfile fixiert
+(`minimum-stability: beta`, `prefer-stable: true`).
+
+- Risiko: API-Änderungen der Beta; Nutzung ist auf die Ports
+  `TripPlannerAgentInterface`/`CompanionAgentInterface` gekapselt
+  (`src/AI/`), sodass Anpassungen lokal bleiben.
+- Strategie: einmal pro Monat `composer outdated` prüfen; Beta-Releases
+  nur in einem eigenen Branch mit vollständiger Test-Suite
+  (`phpunit`, `phpstan`, E2E) einführen; Produktions-Deployment nur mit
+  fixiertem Lockfile (`composer install`, nie `composer update`).
+  Sicherheitsadvisories werden über den CI-Job `composer audit` gemeldet
+  und sofort (außerhalb des Monatsrhythmus) eingespielt.

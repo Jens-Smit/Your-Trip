@@ -4,12 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}YourTrip – Your journey. Your way.{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}YourTrip: KI-gestuetzte Reiseplanung fuer Europa. Reiseplaene erstellen, anpassen und speichern.{% endblock %}">
+    <link rel="canonical" href="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
+    <meta property="og:title" content="{% block og_title %}YourTrip – Your journey. Your way.{% endblock %}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
+    <meta property="og:description" content="{{ block('meta_description') }}">
+    <meta property="og:site_name" content="YourTrip">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Zum Inhalt springen</a>
 <header class="site-header">
     <a class="brand" href="{{ path('app_home') }}">YourTrip</a>
-    <nav>
+    <nav aria-label="Hauptnavigation">
         <a href="{{ path('app_destination_index') }}">Reiseziele</a>
         <a href="{{ path('app_plan_new') }}">Reise planen</a>
         {% if app.user %}
@@ -26,10 +34,10 @@
     </nav>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
     {% for label, messages in app.flashes %}
         {% for message in messages %}
-            <div class="flash flash-{{ label }}">
+            <div class="flash flash-{{ label }}" role="alert">
                 {% if label == 'warning' %}<ul><li>{{ message }}</li></ul>{% else %}{{ message }}{% endif %}
             </div>
         {% endfor %}

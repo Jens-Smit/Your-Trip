@@ -43,11 +43,15 @@ class TripPlanningSession
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $expiresAt;
 
+    /** AP-3: transparency flag marking the draft as AI-supported. */
+    #[ORM\Column]
+    private bool $usedAi = false;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Trip $trip = null;
 
-    public function __construct(string $token, string $destinationSlug, TripPlanningRequest $request)
+    public function __construct(string $token, string $destinationSlug, TripPlanningRequest $request, bool $allowAi = true)
     {
         $this->token = $token;
         $this->destinationSlug = $destinationSlug;
@@ -61,6 +65,7 @@ class TripPlanningSession
             'budgetTotalMinor' => $request->budgetTotalMinor,
             'currency' => $request->currency,
             'mobility' => $request->mobility,
+            'allowAi' => $allowAi,
         ];
         $this->createdAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $this->expiresAt = $this->createdAt->modify(sprintf('+%d hours', self::TTL_HOURS));
@@ -130,6 +135,24 @@ class TripPlanningSession
     public function isExpired(\DateTimeImmutable $now): bool
     {
         return $this->expiresAt <= $now;
+    }
+
+    /** AP-3: whether the AI provider was allowed for this session. */
+    public function aiAllowed(): bool
+    {
+        $allowAi = $this->payload['allowAi'] ?? true;
+
+        return is_bool($allowAi) ? $allowAi : true;
+    }
+
+    public function usedAi(): bool
+    {
+        return $this->usedAi;
+    }
+
+    public function setUsedAi(bool $usedAi): void
+    {
+        $this->usedAi = $usedAi;
     }
 
     public function getTrip(): ?Trip
