@@ -35,7 +35,10 @@ Die technische Arbeitsliste des Coding-Agenten liegt in [AI_AGENT_TASKPLAN.md](A
 
 - [ ] Hosting-Umgebung und Domain festlegen; `APP_ENV=prod` und `APP_DEBUG=0` setzen.
 - [ ] Secrets erzeugen und ausschließlich als Deployment-Umgebung injizieren: `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `DEFAULT_URI`, `AFFILIATE_ENCRYPTION_KEY` (Base64 aus 32 Zufallsbytes).
-- [ ] Mailer-Dienst für die Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset) wählen und `MAILER_DSN` bereitstellen (Voraussetzung für AP-6).
+- [ ] Mailer-Dienst fuer die Konto-Funktionen waehlen und als einzelne GitHub
+      Secrets hinterlegen: `MAILER_HOST`, `MAILER_PORT`, `MAILER_USER`,
+      `MAILER_PASSWORD`, `MAILER_FROM` (der Deployment-Workflow setzt
+      `MAILER_DSN` daraus URL-encoded zusammen, Voraussetzung fuer AP-6).
 - [ ] Schlüsselmanagement für `AFFILIATE_ENCRYPTION_KEY` dokumentieren (Rotation erfordert erneutes Speichern der Partner-Secrets).
 
 ## H-5 Betriebsabnahme

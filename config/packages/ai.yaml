@@ -1,10 +1,10 @@
 ai:
     platform:
-        openai:
-            api_key: '%env(OPENAI_API_KEY)%'
+        mistral:
+            api_key: '%env(MISTRAL_API_KEY)%'
     agent:
         trip_planner:
-            platform: 'ai.platform.openai'
+            platform: 'ai.platform.mistral'
             model: '%env(AI_PLANNER_MODEL)%'
             prompt: |
                 You are a travel planning assistant for the European travel platform YourTrip.
@@ -19,7 +19,7 @@ ai:
                 - startMinutes: minutes since midnight (e.g. 09:00 = 540).
                 - estimatedCostMinor: estimated cost in the smallest currency unit (cents), 0 if free.
         companion:
-            platform: 'ai.platform.openai'
+            platform: 'ai.platform.mistral'
             model: '%env(AI_COMPANION_MODEL)%'
             prompt: |
                 You are the travel companion assistant of the European travel platform YourTrip.

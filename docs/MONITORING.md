@@ -18,19 +18,20 @@
 - Strukturierte Anwendungslogs (Monolog, rotierend, `MONOLOG_MAX_FILES`);
   Meldungen ohne API-Schlüssel.
 
-## Betreiber-Entscheidung erforderlich (FINAL_TASKS H-x, nicht automatisiert)
+## Fehlertracking: GlitchTip (Entscheidung getroffen)
 
-Fehlertracking/Alarmierung (GlitchTip self-hosted vs. SaaS) ist eine
-Betreiber-Entscheidung (Datenschutz-Abschätzung, AVV). Sobald entschieden:
+GlitchTip (self-hosted, Sentry-API-kompatibel) ist das Entscheidungs-
+ergebnis des Betreibers und im Code integriert:
 
-1. `composer require sentry/sentry-symfony` im Rahmen eines eigenen PRs
-   (neue Abhängigkeit: Begründung + Kompatibilitätsprüfung, Regel 2 der
-   Agent-Guidelines).
-2. DSN als `SENTRY_DSN` injizieren (nie im Repository); Sampling bewusst
-   konfigurieren; PII-Scrubbing aktivieren.
-3. Alarmierung auf: `/health/ready`-Fehlschläge, wachsende `failed`-Queue
-   (`app:messenger:stats`), Fallback-Quote der KI-Generierungen
-   (`app:metrics:report`).
-
-Bis dahin gilt: kein Live-Monitoring eingerichtet – Aussagen dazu sind
-nicht Teil der Release-Empfehlung.
+- `sentry/sentry-symfony` ist installiert; `SENTRY_DSN` (Client-Key des
+  GlitchTip-Projekts) wird als Umgebungsvariable injiziert (Deployment-
+  Workflow, compose.yaml, .env.example). Ohne DSN ist das Bundle inaktiv
+  (Entwicklung/Tests). `send_default_pii: false` ist gesetzt.
+- `app:deployment:check` verlangt `SENTRY_DSN` in Produktion.
+- Alarmierung in GlitchTip einrichten auf:
+  1. neue Issues/Exceptions (inkl. 5xx- und DB-Fehler),
+  2. wachsende `failed`-Queue (`app:messenger:stats`, z. B. per Cron mit
+     Alarm bei > 0 Nachrichten),
+  3. hohe Fallback-Quote der KI-Generierungen (`app:metrics:report`).
+- Correlation: jede Anfrage erhält im Sentry-SDK eine Trace-ID; Monolog-
+  Meldungen bleiben rotierend auf dem Host (siehe oben).

@@ -28,6 +28,7 @@ final class DeploymentCheckTest extends FunctionalTestCase
         self::assertStringContainsString('APP_DEBUG', $output);
         self::assertStringContainsString('APP_SECRET', $output);
         self::assertStringContainsString('MESSENGER_TRANSPORT_DSN', $output);
+        self::assertStringContainsString('SENTRY_DSN', $output);
         self::assertStringNotContainsStringIgnoringCase('superSicheresPasswort', $output);
     }
 }

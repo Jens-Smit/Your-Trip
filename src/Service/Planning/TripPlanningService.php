@@ -86,7 +86,7 @@ final class TripPlanningService
             $this->usageRecorder->record(
                 $purpose,
                 $usedAi,
-                'openai',
+                'mistral',
                 $model,
                 'trip_planner.v1',
                 $status,

@@ -19,12 +19,12 @@ final class PurgeAiUsageTest extends FunctionalTestCase
         $repository = self::getContainer()->get(AiGenerationUsageRepository::class);
         \assert($repository instanceof AiGenerationUsageRepository);
 
-        $old = new AiGenerationUsage(AiGenerationUsage::PURPOSE_TRIP_PLANNER, true, 'openai', AiGenerationUsage::STATUS_SUCCESS);
+        $old = new AiGenerationUsage(AiGenerationUsage::PURPOSE_TRIP_PLANNER, true, 'mistral', AiGenerationUsage::STATUS_SUCCESS);
         $oldReflection = new \ReflectionProperty(AiGenerationUsage::class, 'createdAt');
         $oldReflection->setValue($old, new \DateTimeImmutable('-400 days', new \DateTimeZone('UTC')));
         $repository->save($old);
 
-        $recent = new AiGenerationUsage(AiGenerationUsage::PURPOSE_TRIP_PLANNER, true, 'openai', AiGenerationUsage::STATUS_SUCCESS);
+        $recent = new AiGenerationUsage(AiGenerationUsage::PURPOSE_TRIP_PLANNER, true, 'mistral', AiGenerationUsage::STATUS_SUCCESS);
         $repository->save($recent);
 
         $kernel = static::createKernel();
