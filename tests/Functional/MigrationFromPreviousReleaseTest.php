@@ -17,7 +17,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
  */
 final class MigrationFromPreviousReleaseTest extends FunctionalTestCase
 {
-    private const string PREVIOUS_RELEASE_VERSION = '20260201120000';
+    private const string PREVIOUS_RELEASE_VERSION = 'DoctrineMigrations\\Version20260201120000';
 
     protected function setUp(): void
     {
