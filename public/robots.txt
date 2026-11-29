@@ -1,0 +1,10 @@
+# YourTrip robots.txt (AP-11 SEO-Grundlagen)
+User-agent: *
+Disallow: /admin
+Disallow: /plan/
+Disallow: /account
+Disallow: /login
+Disallow: /register
+Disallow: /password-reset
+
+Sitemap: /sitemap.xml

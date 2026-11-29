@@ -1,0 +1,64 @@
+{
+    "destination": {
+        "slug": "luebeck",
+        "name": "L\u00fcbeck",
+        "country": "Deutschland",
+        "tagline": "Hansestadt mit Backsteingotik",
+        "description": "L\u00fcbeck ist eine Hansestadt an der Ostsee und UNESCO-Welterbe mit mittelalterlicher Altstadt, Backsteingotik und Marzipan-Tradition.",
+        "bestSeason": "Mai bis September",
+        "recommendedStayDays": 2,
+        "published": true
+    },
+    "places": [
+        {
+            "slug": "holstentor",
+            "name": "Holstentor",
+            "category": "sight",
+            "description": "Das bekannteste Wahrzeichen L\u00fcbecks, ein Stadttor aus Backstein.",
+            "latitude": 53.86622,
+            "longitude": 10.68392,
+            "visitDurationMinutes": 60,
+            "priceLevel": "low"
+        },
+        {
+            "slug": "luebecker-rathaus",
+            "name": "L\u00fcbecker Rathaus",
+            "category": "sight",
+            "description": "Eines der \u00e4ltesten Rath\u00e4user Deutschlands mit historischer Fassade.",
+            "latitude": 53.86592,
+            "longitude": 10.68663,
+            "visitDurationMinutes": 45,
+            "priceLevel": "free"
+        },
+        {
+            "slug": "buddenbrookhaus",
+            "name": "Buddenbrookhaus",
+            "category": "museum",
+            "description": "Literaturmuseum zu Thomas und Heinrich Mann am Marktplatz.",
+            "latitude": 53.86533,
+            "longitude": 10.68683,
+            "visitDurationMinutes": 90,
+            "priceLevel": "medium"
+        },
+        {
+            "slug": "niederegger-marzipan",
+            "name": "Caf\u00e9 Niederegger",
+            "category": "food",
+            "description": "Ber\u00fchmtes Marzipan-Caf\u00e9 in der Innenstadt.",
+            "latitude": 53.86495,
+            "longitude": 10.68675,
+            "visitDurationMinutes": 45,
+            "priceLevel": "low"
+        },
+        {
+            "slug": "trave-uferpromenade",
+            "name": "Trave-Uferpromenade",
+            "category": "district",
+            "description": "Spazierweg entlang der Trave mit Blick auf die Altstadt.",
+            "latitude": 53.87194,
+            "longitude": 10.68756,
+            "visitDurationMinutes": 60,
+            "priceLevel": "free"
+        }
+    ]
+}

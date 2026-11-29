@@ -29,6 +29,16 @@ final class TripPlanningSessionRepository extends ServiceEntityRepository
         return $this->findOneBy(['token' => $token]);
     }
 
+    public function countSince(\DateTimeImmutable $since): int
+    {
+        return (int) $this->createQueryBuilder('s')
+            ->select('COUNT(s.id)')
+            ->where('s.createdAt >= :since')
+            ->setParameter('since', $since)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** @return list<TripPlanningSession> */
     public function findExpired(\DateTimeImmutable $now): array
     {

@@ -2,8 +2,17 @@ framework:
     messenger:
         failure_transport: failed
         transports:
-            async: '%env(MESSENGER_TRANSPORT_DSN)%'
-            failed: 'doctrine://default?queue_name=failed&auto_setup=0'
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                # AP-11: bewusst konfigurierte Retry-Strategie: 3 Wiederholungen
+                # mit exponentiellem Backoff (60s, 180s, 540s, gedeckelt bei 10 Min).
+                retry_strategy:
+                    max_retries: 3
+                    delay: 60000
+                    multiplier: 3
+                    max_delay: 600000
+            failed:
+                dsn: 'doctrine://default?queue_name=failed&auto_setup=0'
         routing:
             App\Message\GenerateTripMessage: async
             App\Message\ImportGeoHierarchyMessage: async

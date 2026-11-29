@@ -2,8 +2,12 @@ monolog:
     channels:
         - deprecation
     handlers:
+        # AP-7: log retention via rotating files (default 14 days,
+        # configurable via MONOLOG_MAX_FILES). No personal data beyond
+        # operational context is logged (see SECURITY.md).
         main:
-            type: stream
+            type: rotating_file
             path: '%kernel.logs_dir%/%kernel.environment%.log'
             level: debug
+            max_files: '%env(int:MONOLOG_MAX_FILES)%'
             channels: ['!event']

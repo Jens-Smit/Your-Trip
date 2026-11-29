@@ -32,10 +32,30 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   Minuten je Benutzername und IP (`src/Security/LoginRateLimiter.php`);
   Registrierung: 5 Registrierungen pro Stunde und IP. Überschreitung wird
   mit HTTP 429 bzw. einer allgemeinen Fehlermeldung beantwortet (AP-5).
+- AP-5: Anonyme Planungssitzungen sind auf 10 Sitzungen pro Stunde und IP
+  begrenzt (cache-basiert, Hash des Bucket-Namens; keine IP dauerhaft
+  gespeichert). Das 11. Erstellen wird mit einer allgemeinen Fehlermeldung
+  abgelehnt.
+- AP-3: KI-Kostendeckelung: höchstens 10 KI-Generierungen pro IP und Tag
+  (`ai_generation.<ip>`); darüber hinaus erhalten Nutzer weiterhin Pläne,
+  aber deterministisch ohne Anbieteraufruf. Zusäglich begrenzt ein
+  globales Tagesbudget (`AI_DAILY_TOKEN_BUDGET`, Standard 500000 Token)
+  die Anbieterkosten (`AiUsageGuard`); bei Erschöpfung greift der
+  Fallback. Der Fallback ist in der UI transparent als solcher gekennzeichnet.
 - Secrets: keine produktiven Secrets im Repository oder Docker-Image;
   `APP_SECRET`, `DATABASE_URL` etc. werden ausschließlich zur Laufzeit injiziert.
-- Bereinigung: `app:planning-sessions:purge` löscht abgelaufene anonyme
-  Planungssitzungen inklusive nicht gespeicherter Entwürfe.
+- Bereinigung und Aufbewahrungsfristen (AP-7):
+  - Anonyme Planungssitzungen: 48 Stunden, danach Löschung inklusive nicht
+    gespeicherter Entwürfe (`app:planning-sessions:purge`, täglich per Cron).
+  - Anwendungslogs: rotierende Dateien, Standard 14 Tage
+    (`MONOLOG_MAX_FILES`, Monolog-Handler `rotating_file`). In Logs werden
+    keine API-Schlüssel und keine unnötigen personenbezogenen Inhalte
+    geschrieben (getestet: `TripPlanningServiceTest`).
+  - KI-Nutzungserfassung: Löschung nach 365 Tagen
+    (`app:ai-usage:purge --days=365`, täglich per Cron; nur Zähler ohne
+    personenbezogene Inhalte).
+  - Affiliate-Klicks: datensparsam ohne IP/Referrer; Löschfrist nach
+    betrieblicher Entscheidung (Betreiber, H-3-Doku).
 - Health/Readiness: `/health` und `/health/ready` (Datenbank-Check).
 - Affiliate-Klicks werden datensparsam (ohne IP, ohne Referrer) protokolliert.
 

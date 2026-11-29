@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 /**
  * AP-9: plan a trip with a seeded destination and view the generated draft.

@@ -11,6 +11,7 @@ use App\Entity\AffiliateOffer;
 use App\Entity\Destination;
 use App\Entity\GeoImportRun;
 use App\Entity\Place;
+use App\Form\DestinationAdminType;
 use App\Geo\DestinationCsvService;
 use App\Message\EnrichDestinationMessage;
 use App\Message\ImportCountryMessage;
@@ -209,6 +210,113 @@ final class DestinationAdminController extends AbstractController
         );
 
         return $this->redirectToRoute('app_admin_destinations_index');
+    }
+
+    #[Route('/new', name: 'app_admin_destinations_new', methods: ['GET', 'POST'])]
+    public function create(Request $request): Response
+    {
+        $form = $this->createForm(DestinationAdminType::class, null, ['create' => true, 'data_class' => null]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $slugData = $form->get('slug')->getData();
+            $slug = trim(is_string($slugData) ? $slugData : '');
+            if (!preg_match('/^[a-z0-9-]{2,100}$/', $slug) || $this->destinationRepository->findOneBySlugIncludingUnpublished($slug) !== null) {
+                $this->addFlash('error', 'Ungueltiger oder bereits vergebener Slug.');
+
+                return $this->redirectToRoute('app_admin_destinations_new');
+            }
+
+            $name = $form->get('name')->getData();
+            $country = $form->get('country')->getData();
+            $tagline = $form->get('tagline')->getData();
+            $description = $form->get('description')->getData();
+            $bestSeason = $form->get('bestSeason')->getData();
+            $stayDays = $form->get('recommendedStayDays')->getData();
+            $published = $form->get('published')->getData();
+
+            $destination = new Destination(
+                $slug,
+                is_string($name) ? $name : $slug,
+                is_string($country) ? $country : '',
+                is_string($tagline) ? $tagline : '',
+                is_string($description) ? $description : '',
+                is_string($bestSeason) ? $bestSeason : '',
+                is_int($stayDays) ? $stayDays : 2,
+            );
+            $destination->setPublished(is_bool($published) ? $published : false);
+            $destination->setManualOverride(true);
+
+            $this->entityManager->persist($destination);
+            $this->entityManager->flush();
+            $this->addFlash('success', sprintf('Destination %s angelegt.', $destination->getName()));
+
+            return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $destination->getId()]);
+        }
+
+        return $this->render('admin/destinations/form.html.twig', [
+            'form' => $form,
+            'title' => 'Destination anlegen',
+            'destination' => null,
+        ]);
+    }
+
+    #[Route('/{id}/edit', name: 'app_admin_destinations_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function edit(int $id, Request $request): Response
+    {
+        $destination = $this->destination($id);
+        $form = $this->createForm(DestinationAdminType::class, $destination, ['create' => false]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $destination->setManualOverride(true);
+            $this->entityManager->flush();
+            $this->addFlash('success', sprintf('Destination %s gespeichert.', $destination->getName()));
+
+            return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $destination->getId()]);
+        }
+
+        return $this->render('admin/destinations/form.html.twig', [
+            'form' => $form,
+            'title' => 'Destination bearbeiten',
+            'destination' => $destination,
+        ]);
+    }
+
+    #[Route('/{id}/toggle-publish', name: 'app_admin_destinations_toggle_publish', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function togglePublish(int $id, Request $request): Response
+    {
+        $destination = $this->destination($id);
+        $this->assertCsrfTokenValid('admin_destination_publish', (string) $request->request->get('_token', ''));
+
+        $destination->setPublished(!$destination->isPublished());
+        $this->entityManager->flush();
+        $this->addFlash('success', $destination->isPublished()
+            ? sprintf('Destination %s veroeffentlicht.', $destination->getName())
+            : sprintf('Destination %s deaktiviert (unveroeffentlicht).', $destination->getName()));
+
+        return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $destination->getId()]);
+    }
+
+    #[Route('/{id}/places/{placeId}/toggle-publish', name: 'app_admin_places_toggle_publish', requirements: ['id' => '\d+', 'placeId' => '\d+'], methods: ['POST'])]
+    public function togglePlacePublish(int $id, int $placeId, Request $request): Response
+    {
+        $destination = $this->destination($id);
+        $this->assertCsrfTokenValid('admin_place_publish', (string) $request->request->get('_token', ''));
+
+        $place = $this->placeRepository->find($placeId);
+        if (!$place instanceof Place || $place->getDestination()->getId() !== $destination->getId()) {
+            throw new NotFoundHttpException('Place nicht gefunden.');
+        }
+
+        $place->setPublished(!$place->isPublished());
+        $place->setManualOverride(true);
+        $this->entityManager->flush();
+        $this->addFlash('success', $place->isPublished()
+            ? sprintf('Place %s veroeffentlicht.', $place->getName())
+            : sprintf('Place %s deaktiviert (unveroeffentlicht).', $place->getName()));
+
+        return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $destination->getId()]);
     }
 
     #[Route('/{id}/merge', name: 'app_admin_destinations_merge', requirements: ['id' => '\d+'], methods: ['POST'])]

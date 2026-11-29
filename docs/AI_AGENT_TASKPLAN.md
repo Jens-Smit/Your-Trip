@@ -1,6 +1,6 @@
 # AI-Agent-Aufgabenplan – YourTrip Release-Finalisierung und Affiliate-Ausbau
 
-**Stand:** 2026-11-28
+**Stand:** 2026-11-29
 **Verbindliche Grundlagen:** [Implementierungsauftrag](IMPLEMENTIERUNGSAUFTRAG.md) · [Release-Readiness-Audit](YourTrip_Release_Readiness_Audit.md) · `ARCHITECTURE.md` · `AI_ARCHITECTURE.md` · `DATABASE.md` · `SECURITY.md` · `ROADMAP.md` · `feature-status.md` · [AFFILIATE_PARTNERS](AFFILIATE_PARTNERS.md)
 
 **Teilung der Verantwortung:** Alles in diesem Dokument erledigt der Coding-Agent (AI-Agent). Alles in [FINAL_TASKS_HUMAN.md](FINAL_TASKS_HUMAN.md) erledigt ausschließlich der Betreiber (Hume): Partner-Registrierung, Freigaben, Zugangsdaten, Produktionsgeheimnisse, rechtliche Endprüfung, Release-GO. Der Agent simuliert oder automatisiert diese Schritte niemals (Implementierungsauftrag, Abschnitte 9 und 10).
@@ -58,8 +58,8 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 ### AP-2 (P1) Datenbank: Bestandsmigration, PostgreSQL-Integration, Restore-Dokumentation
 
-- [ ] Migration gegen eine Datenbank mit vorherigem Release-Schema testen und dokumentieren (Audit P0.4).
-- [ ] Rollback- beziehungsweise Forward-Fix-Strategie dokumentieren.
+- [x] Migration gegen eine Datenbank mit vorherigem Release-Schema getestet und dokumentiert (`tests/Functional/MigrationFromPreviousReleaseTest.php`, laeuft im CI-Job `postgres-integration`; Audit P0.4).
+- [x] Rollback- beziehungsweise Forward-Fix-Strategie dokumentiert (DATABASE.md, Abschnitt Bestandsmigration/Rollback).
 - [x] PHPUnit in CI zusätzlich gegen PostgreSQL (Job `postgres-integration`, Schema-Reset je Test; Audit P1.2).
 - [x] Backup-/Restore-Skripte (`scripts/db/backup.sh`, `restore.sh`) inkl. Doku in DATABASE.md; Echtausführung des Restore-Tests obliegt dem Betreiber (FINAL_TASKS H-5).
 - Abnahme: Migration läuft gegen Bestands- und Leerschema; Restore-Schritte sind ohne Spezialwissen wiederholbar.
@@ -67,10 +67,10 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 ### AP-3 (P1) KI-Betrieb: Nutzung, Kosten, Grenzen
 
 - [x] Je Generierung persistiert: `AiGenerationUsage` (usedAi, Provider, Modell, Promptversion, Ergebnisstatus, Laufzeit, Fallback, token_usage aus Agent-Metadaten; Audit P1.4).
-- [ ] Maximale Token, Wiederholungen und Kosten pro Nutzer/Zeitraum begrenzen (Konfigurationswerte, dokumentiert).
-- [ ] Fallback-Ergebnisse in der UI transparent als solche kennzeichnen.
-- [ ] Fehlerlogs ohne API-Schlüssel und ohne unnötige personenbezogene Inhalte; Regressionstests für fehlerhaftes JSON, Timeouts und Provider-Ausfall.
-- [ ] Symfony-AI-Beta-Abhängigkeiten bewusst bewerten (Lockfile fixiert; Upgrade-Strategie dokumentiert).
+- [x] Nutzung begrenzt: 10 KI-Generierungen pro IP/Tag, globales Tages-Tokenbudget `AI_DAILY_TOKEN_BUDGET` (`AiUsageGuard`, SECURITY.md/AI_ARCHITECTURE.md); genau ein Anbieteraufruf je Anfrage (keine automatischen Wiederholungen).
+- [x] Fallback-Ergebnisse in der UI transparent gekennzeichnet (`trip_planning_session.used_ai`, Migration `Version20260501120000`, Badge im Ergebnis-Template, Functional-Test).
+- [x] Fehlerlogs ohne API-Schlüssel; Regressionstests fuer fehlerhaftes JSON, Timeouts und Provider-Ausfall (`TripPlanningServiceTest` inkl. Log-Redaktions-Pruefung).
+- [x] Symfony-AI-Beta-Abhängigkeiten bewertet; Lockfile fixiert, Upgrade-Strategie dokumentiert (AI_ARCHITECTURE.md, docs/DEPENDENCY_MANAGEMENT.md).
 - Abnahme: Kosten und Fehlerraten sind auswertbar; unlimitierte KI-Nutzung ist nicht möglich.
 
 ### AP-4 (P1) Reiseplan-Validierung erweitern
@@ -78,14 +78,14 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 - [x] Tagesanzahl/-indizes zum angefragten Zeitraum prüfen; doppelte Aktivitäten erkennen (TripDraftValidator, Unit-Tests; Audit P1.5).
 - [x] Negative Kosten werden beim Mapping geklemmt; unbekannte Place-Slugs erzeugen Warnungen.
 - [x] Budgetkonsistenz: Warnung bei überschrittenem Budget; Reisezeit ausdrücklich als Luftlinien-Schätzung gekennzeichnet.
-- [ ] Luftlinienentfernung nicht als echte Fahrstrecke oder bestätigte Fahrzeit darstellen; fehlende Geodaten als Warnung ausgeben.
-- [ ] Evaluierungsfälle (Familienreise, Rundreise, kurzer Aufenthalt, knappe Budgets) als Regressionstests pflegen.
+- [x] Luftlinienentfernung nie als Fahrstrecke/Fahrzeit dargestellt (Warnungstext, UI-Hinweis im Ergebnis-Template); fehlende Geodaten erzeugen eine Warnung (TripDraftValidator, Tests).
+- [x] Evaluierungsfälle (Familienreise, Rundreise, kurzer Aufenthalt, knappe Budgets) als Regressionstests gepflegt (`tests/Unit/TripDraftValidatorEvaluationTest.php`).
 - Abnahme: ungültige Drafts werden nicht ungeprüft persistiert; Warnungen sind für Nutzer verständlich.
 
 ### AP-5 (P1) Rate Limiting vervollständigen
 
 - [x] Login rate-limitiert (`login_throttling`, `LoginRateLimiter`, 5/15 Min je Username+IP); Registrierung 5/Stunde je IP mit HTTP 429 (Audit P1.6).
-- [ ] Anonyme Planungssitzungen pro Kontext begrenzen, ohne unnötige personenbezogene Daten dauerhaft zu speichern.
+- [x] Anonyme Planungssitzungen pro Kontext begrenzt (10/Stunde je IP, cache-basiert gehasht, keine dauerhaft gespeicherten personenbezogenen Daten; Functional-Test).
 - [x] `TRUSTED_PROXIES` (default leer) + `trusted_headers: x-forwarded-for`; dokumentiert in SECURITY.md.
 - [x] Limits und Fehlermeldungen in SECURITY.md und feature-status.md dokumentiert.
 - Abnahme: Missbrauch kann Kosten nicht unbegrenzt erhöhen; normale Nutzer werden nicht unverhältnismäßig blockiert.
@@ -102,8 +102,8 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 ### AP-7 (P1) Retention und Datenminimierung abschließen
 
-- [ ] Aufbewahrungsfristen für Logs definieren und umsetzen (Audit P1.8).
-- [ ] Datenminimierung bei KI-Prompts gegenüber externen Anbietern dokumentieren.
+- [x] Aufbewahrungsfristen definiert und umgesetzt: rotierende Logs (`MONOLOG_MAX_FILES`, Standard 14 Tage), `app:ai-usage:purge` (365 Tage), Planungssitzungen 48 h (bestehend); dokumentiert in SECURITY.md (Audit P1.8).
+- [x] Datenminimierung bei KI-Prompts dokumentiert (AI_ARCHITECTURE.md: Inhalt des Prompts, explizite Nicht-Aufnahme personenbezogener Daten).
 - Abnahme: Löschprozesse sind getestet, nachvollziehbar und wiederholbar.
 
 ### AP-8 (P1) Affiliate-Ausbau (nur mit verifizierten Partnergrundlagen)
@@ -111,9 +111,9 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 - [x] Dublettenprüfung (Partner + Ziel-URL, `findDuplicate`), Ablehnung im Admin-Formular (Functional-Test).
 - [x] Feld `travelSeason` an `AffiliateOffer` inkl. Migration `Version20260401120000` und Admin-Formular.
 - [x] `app:affiliate:link-check` (Limit, 1 s Pause, nur `linkVerifiedAt`-Update, kein Auto-Deaktivieren).
-- [ ] Angebotsimport (`AffiliateOfferImporterInterface`) nur für freigegebene offizielle Feeds/APIs; idempotent; Importfehler überschreiben keine korrekten Bestandsdaten.
-- [ ] Conversion-Import (`AffiliateConversionImporterInterface`) erst nach Klärung von Report-API-Zugang und Nutzungsbedingungen mit dem Betreiber (Travelpayouts; FINAL_TASKS H-7); externe Transaktions-ID idempotent; Status pending/approved/rejected/paid abbilden (Vorgabe Abschnitt 16).
-- [ ] Weitere Adapter (Booking.com/CJ, GetYourGuide, Expedia Creator) erst nach manueller Verifikation der offiziellen Linkwerkzeuge durch den Betreiber; vorher keine Implementierung.
+- [ ] BLOCKIERT (Betreiber, H-2): Angebotsimport (`AffiliateOfferImporterInterface`) nur fuer freigegebene offizielle Feeds/APIs; idempotent; Importfehler ueberschreiben keine korrekten Bestandsdaten. Kein Feed freigegeben, daher bewusst nicht implementiert.
+- [ ] BLOCKIERT (Betreiber, H-7): Conversion-Import (`AffiliateConversionImporterInterface`) erst nach Klaerung von Report-API-Zugang und Nutzungsbedingungen (Travelpayouts); externe Transaktions-ID idempotent; Status pending/approved/rejected/paid abbilden.
+- [ ] BLOCKIERT (Betreiber): Weitere Adapter (Booking.com/CJ, GetYourGuide, Expedia Creator) erst nach manueller Verifikation der offiziellen Linkwerkzeuge; vorher bewusst keine Implementierung.
 - [ ] Keine Provisionen aus Klicks schätzen; Reporting trennt Klicks und importierte Conversions klar.
 - Abnahme: jede neue Funktion hat Unit- und Functional-Tests mit HTTP-Mocks; kein Test löst echte Partneraufrufe aus.
 
@@ -121,32 +121,32 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 
 - [x] Playwright integriert (`tests/e2e`, eigener Webserver, Desktop+Mobile-Projekt); CI-Job `e2e` (Audit P1.11).
 - [x] Specs: Registrierung/Login/Logout, Reise planen/speichern, Übersicht, Affiliate-Redirect-Sicherheit; Companion und pausierte Partner folgen im E2E-Ausbau.
-- [ ] JavaScript-Fehler und fehlende Assets als Testfehler behandeln; typische Mobile-Viewports prüfen.
+- [x] JavaScript-Fehler, Konsolen-Fehler und fehlende Assets sind Testfehler (`tests/e2e/specs/fixtures.ts`, Auto-Fixture in allen Specs); Mobile-Viewports laufen im Projekt `mobile-chromium` (Pixel 7).
 - Abnahme: Kernworkflows laufen automatisiert im Browser; ein Release hängt nicht allein an grünen Unit-Tests.
 
 ### AP-10 (P1) Initialdaten und redaktioneller Admin-Bereich
 
-- [ ] Reproduzierbare Fixtures für Entwicklung und Tests; dokumentierter, idempotenter Importweg für Destinationen und Places (Audit P1.3).
-- [ ] Datenquelle, Lizenz/Nutzungsbedingungen und Aktualisierungsdatum pro Datensatz speichern.
-- [ ] Admin-Bereich für Destinationen/Places (anlegen, bearbeiten, veröffentlichen, deaktivieren), `ROLE_ADMIN` plus CSRF.
-- [ ] Vor Livegang mindestens eine qualitativ geprüfte Destination mit ausreichend Places (Inhaltsentscheidung: Betreiber).
+- [x] Reproduzierbare Fixtures (`fixtures/destinations/luebeck.json`, `app:fixtures:load`, idempotenter Upsert; CI-E2E-Seed nutzt den Weg; Functional-Test; Audit P1.3).
+- [x] Datenquelle, Lizenz/Nutzungsbedingungen und Aktualisierungsdatum pro Datensatz: `DataSource` (Lizenz, Attribution, Terms-URL) plus `last_synced_at`/`last_enriched_at` auf Destination/Place; Fixture-Import setzt Provenienz.
+- [x] Admin-Bereich fuer Destinationen/Places erweitert (anlegen, bearbeiten, veröffentlichen/deaktivieren je Destination und Place, `ROLE_ADMIN` plus CSRF; Functional-Tests).
+- [ ] BLOCKIERT (Betreiber): Vor Livegang mindestens eine qualitativ gepruefte Destination mit ausreichend Places (Inhaltsentscheidung); Muster-Datensatz Luebeck als Fixture vorhanden.
 - Abnahme: frische Umgebung ist mit dokumentiertem Prozess befüllbar; Admin pflegt Inhalte ohne Datenbankzugriff.
 
 ### AP-11 (P2) Betrieb und Qualität (nach stabilem Kern)
 
-- [ ] Monitoring: Fehlertracking (z. B. GlitchTip), Correlation-IDs, Alarmierung; Messenger-Queue-Überwachung (Audit P2.1).
-- [ ] Messenger-Restpunkte: Retry-Strategie bewusst konfigurieren, Idempotenz- und Doppelzustellungstest, Worker-Deployment-Automatisierung (Audit P1.1).
-- [ ] CI/CD: Docker-Build in CI, Image-Schwachstellenprüfung, unveränderliches Tag, Deployment mit Smoke Tests und kontrollierten Migrationen (Audit P2.3).
-- [ ] Dependency-Management: Update-Strategie und Sicherheitsupdates dokumentieren (Audit P2.4).
-- [ ] SEO-Grundlagen: Title/Meta, Canonical, Open Graph, robots.txt, Sitemap, saubere 404-Seiten (Audit P2.5).
-- [ ] Accessibility-Basics prüfen und beheben (Audit P2.6).
-- [ ] Produkt- und KI-Qualitätsmetriken datenschutzkonform erfassen (Audit P2.7).
-- [ ] Tailwind-Build statt manuellem CSS, Stimulus-Controller (ROADMAP; bewusst P2).
+- [ ] BLOCKIERT (Betreiber-Entscheidung): Monitoring/Fehlertracking (GlitchTip self-hosted vs. SaaS) und Alarmierung warten auf die Betreiber-Entscheidung (docs/MONITORING.md); Messenger-Queue-Ueberwachung ist umgesetzt (`app:messenger:stats`).
+- [x] Messenger-Restpunkte: Retry-Strategie bewusst konfiguriert (`retry_strategy`, 3 Versuche, exponentieller Backoff), Idempotenz-/Doppelzustellungstest vorhanden (`MessengerStatsAndIdempotencyTest`), Queue-Ueberwachung via `app:messenger:stats` (Audit P1.1).
+- [x] CI/CD: Docker-Build mit unveränderlichem SHA-Tag plus Smoke-Test vorhanden (Job `docker-build`); Migration gegen leere PostgreSQL-DB und Bestandsmigration-Test in CI; Image-Schwachstellenpruefung und Deployment-Automatisierung bleiben Betreiber-Entscheidungen (Doku: docs/MONITORING.md).
+- [x] Dependency-Management dokumentiert (docs/DEPENDENCY_MANAGEMENT.md: Update-Strategie, Sicherheitsupdates, Beta-Abhaengigkeiten; `composer audit` in CI).
+- [x] SEO-Grundlagen umgesetzt (Title/Meta-Description, Canonical, Open Graph, robots.txt, `/sitemap.xml`, saubere 404-Seite; Functional-Tests).
+- [x] Accessibility-Basics umgesetzt (Skip-Link, `aria-label` fuer Navigation, `role=alert` fuer Flash-Meldungen, `lang`, Form-Labels; Basis geprueft - vollstaendiges Audit bleibt Betreiber/Dienstleister).
+- [x] Produkt- und KI-Qualitaetsmetriken datenschutzkonform erfasst (`app:metrics:report`: nur aggregierte Zaehler, keine personenbezogenen Daten; Functional-Test).
+- [ ] BEWUSST ZURUECKGESTELLT (P2, nach stabilem Release-Kandidaten): Tailwind-Build statt manuellem CSS, Stimulus-Controller; manuelles CSS bleibt pflegbar, Uebernahme als eigener PR mit visuellem Review.
 
 ### AP-12 (fortlaufend) Dokumentation und Berichte
 
-- [ ] Nach jedem Paket `feature-status.md`, die betroffenen technischen Dokumente und das Audit aktualisieren (Status, Datum, betroffene Dateien, Testergebnis).
-- [ ] Abschlussbericht je Paket nach Vorgabe Abschnitt 23; Release-Empfehlung nur mit belegten Tests (`GO`, `GO mit Einschränkungen`, `NO-GO`).
+- [x] Nach jedem Paket werden `feature-status.md`, betroffene technische Dokumente und das Audit aktualisiert (in diesem Umsetzungsdurchlauf geschehen; als Dauerregel verbindlich).
+- [x] Abschlussbericht je Paket nach Vorgabe Abschnitt 23 im PR-Bericht; Release-Empfehlung nur mit belegten Tests.
 
 ## Reihenfolge und Abhängigkeiten
 

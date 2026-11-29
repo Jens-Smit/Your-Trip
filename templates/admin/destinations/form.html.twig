@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }} &ndash; YourTrip{% endblock %}
+
+{% block body %}
+<h1>{{ title }}</h1>
+
+{% if destination %}
+    <p class="muted">Slug: <code>{{ destination.slug }}</code></p>
+{% endif %}
+
+{{ form_start(form) }}
+    {% if form.slug is defined %}
+        {{ form_row(form.slug) }}
+    {% endif %}
+    {{ form_row(form.name) }}
+    {{ form_row(form.country) }}
+    {{ form_row(form.tagline) }}
+    {{ form_row(form.description) }}
+    {{ form_row(form.bestSeason) }}
+    {{ form_row(form.recommendedStayDays) }}
+    {{ form_row(form.published) }}
+    <button type="submit" class="btn btn-accent">Speichern</button>
+{{ form_end(form) }}
+
+<a class="btn" href="{{ destination ? path('app_admin_destinations_show', { id: destination.id }) : path('app_admin_destinations_index') }}">Abbrechen</a>
+{% endblock %}

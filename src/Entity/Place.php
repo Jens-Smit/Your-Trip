@@ -127,6 +127,16 @@ class Place
         $this->priceLevel = $priceLevel;
     }
 
+    public function setPublished(bool $published): void
+    {
+        $this->published = $published;
+    }
+
+    public function setManualOverride(bool $manualOverride): void
+    {
+        $this->manualOverride = $manualOverride;
+    }
+
     public function isPublished(): bool
     {
         return $this->published;

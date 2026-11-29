@@ -8,6 +8,7 @@ use App\Dto\TripPlanningRequest;
 use App\Entity\AiGenerationUsage;
 use App\Service\Geo\DistanceCalculator;
 use App\Service\Planning\AiTripDraftGenerator;
+use App\Service\Planning\AiUsageGuard;
 use App\Service\Planning\AiUsageRecorderInterface;
 use App\Service\Planning\DeterministicTripDraftGenerator;
 use App\Service\Planning\TripDraftValidator;
@@ -16,6 +17,7 @@ use App\Tests\Support\FailingTripPlannerAgent;
 use App\Tests\Support\FakeTripPlannerAgent;
 use App\Tests\Support\TestDestinationFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Psr\Log\AbstractLogger;
 
 final class TripPlanningServiceTest extends TestCase
@@ -79,7 +81,66 @@ final class TripPlanningServiceTest extends TestCase
         self::assertNull($recorder->recordings[0]['model']);
     }
 
-    private function createService(\App\AI\TripPlannerAgentInterface $agent, AiUsageRecorderInterface $recorder): TripPlanningService
+    public function testFallsBackWhenTokenBudgetIsExhausted(): void
+    {
+        $recorder = new AiUsageRecorderSpy();
+        $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
+        $guard = new AiUsageGuard(new ArrayAdapter(), 100);
+        $guard->consume(150);
+        $service = $this->createService($agent, $recorder, $guard);
+
+        $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft($destination, new TripPlanningRequest(), TestDestinationFactory::places($destination));
+
+        self::assertFalse($result['usedAi']);
+        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
+    }
+
+    public function testSkipsAiWhenNotAllowedPerContext(): void
+    {
+        $recorder = new AiUsageRecorderSpy();
+        $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
+        $service = $this->createService($agent, $recorder);
+
+        $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft(
+            $destination,
+            new TripPlanningRequest(),
+            TestDestinationFactory::places($destination),
+            false,
+        );
+
+        self::assertFalse($result['usedAi']);
+        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
+    }
+
+    public function testFallbackOnInvalidJsonDoesNotLogApiKey(): void
+    {
+        $agent = new FakeTripPlannerAgent('not json at all');
+        $recorder = new AiUsageRecorderSpy();
+        $logs = new CapturingLogger();
+        $service = new TripPlanningService(
+            new AiTripDraftGenerator($agent),
+            new DeterministicTripDraftGenerator(),
+            new TripDraftValidator(new DistanceCalculator()),
+            $agent,
+            $recorder,
+            new AiUsageGuard(new ArrayAdapter(), 500000),
+            $logs,
+            'gpt-test-model',
+        );
+
+        $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft($destination, new TripPlanningRequest(), []);
+
+        self::assertFalse($result['usedAi']);
+        foreach ($logs->entries as $entry) {
+            self::assertStringNotContainsString('sk-', $entry);
+            self::assertStringNotContainsString('Bearer ', $entry);
+        }
+    }
+
+    private function createService(\App\AI\TripPlannerAgentInterface $agent, AiUsageRecorderInterface $recorder, ?AiUsageGuard $guard = null): TripPlanningService
     {
         return new TripPlanningService(
             new AiTripDraftGenerator($agent),
@@ -87,6 +148,7 @@ final class TripPlanningServiceTest extends TestCase
             new TripDraftValidator(new DistanceCalculator()),
             $agent,
             $recorder,
+            $guard ?? new AiUsageGuard(new ArrayAdapter(), 500000),
             new class() extends AbstractLogger {
                 /** @param array<string, mixed> $context */
                 public function log($level, string|\Stringable $message, array $context = []): void
@@ -95,6 +157,22 @@ final class TripPlanningServiceTest extends TestCase
             },
             'gpt-test-model',
         );
+    }
+}
+
+/**
+ * AP-3: captures log entries to assert that no provider credentials
+ * leak into logs on invalid JSON, timeouts or provider failures.
+ */
+final class CapturingLogger extends AbstractLogger
+{
+    /** @var list<string> */
+    public array $entries = [];
+
+    /** @param array<string, mixed> $context */
+    public function log($level, string|\Stringable $message, array $context = []): void
+    {
+        $this->entries[] = (string) $message . ' ' . json_encode($context, JSON_THROW_ON_ERROR);
     }
 }
 
