@@ -44,6 +44,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $passwordResetTokenExpiresAt = null;
 
+    /** PB-2: Mollie-Kundenreferenz für die Premium-Abrechnung (Datenminimierung: nur die ID). */
+    #[ORM\Column(length: 40, nullable: true, unique: true)]
+    private ?string $mollieCustomerId = null;
+
     public function __construct(string $email)
     {
         $this->email = $email;
@@ -144,6 +148,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->passwordResetTokenHash !== null
             && $this->passwordResetTokenExpiresAt !== null
             && $this->passwordResetTokenExpiresAt > $now;
+    }
+
+    public function getMollieCustomerId(): ?string
+    {
+        return $this->mollieCustomerId;
+    }
+
+    public function setMollieCustomerId(?string $mollieCustomerId): void
+    {
+        $this->mollieCustomerId = $mollieCustomerId;
     }
 
     public function clearPasswordResetToken(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Service\Fixtures\FixtureLoader;
+use App\Service\Fixtures\PremiumPlanFixtures;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -15,6 +16,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * AP-10: documented, idempotent import path for reproducible destination
  * and place fixtures (development, E2E, fresh environments):
  * `php bin/console app:fixtures:load [datei.json]`
+ * PB-2: laedt zusaetzlich idempotent die Premium-Plaene.
  */
 #[AsCommand(
     name: 'app:fixtures:load',
@@ -24,6 +26,7 @@ final class LoadFixturesCommand extends Command
 {
     public function __construct(
         private readonly FixtureLoader $fixtureLoader,
+        private readonly PremiumPlanFixtures $premiumPlanFixtures,
     ) {
         parent::__construct();
     }
@@ -38,6 +41,9 @@ final class LoadFixturesCommand extends Command
         /** @var list<string> $files */
         $files = $input->getArgument('file');
         $files = $files === [] ? ['destinations/luebeck.json'] : $files;
+
+        $plans = $this->premiumPlanFixtures->ensurePlans();
+        $output->writeln(sprintf('Premium-Plaene: %d neu, %d vorhanden.', $plans['created'], $plans['updated']));
 
         foreach ($files as $file) {
             try {
