@@ -12,6 +12,8 @@ use App\Entity\User;
 use App\Repository\TripActivityRepository;
 use App\Repository\TripRepository;
 use App\Security\TripVoter;
+use App\Service\Billing\PremiumService;
+use App\Service\Trip\TripExportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,6 +29,8 @@ final class TripController extends AbstractController
         private readonly TripActivityRepository $activityRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
+        private readonly PremiumService $premiumService,
+        private readonly TripExportService $exportService,
     ) {
     }
 
@@ -39,12 +43,38 @@ final class TripController extends AbstractController
     }
 
     #[Route('/trips/{id}', name: 'app_trip_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(int $id): Response
+    public function show(int $id, #[CurrentUser] User $user): Response
     {
         $trip = $this->findOwnedTrip($id);
+        $isPremium = $this->premiumService->isPremiumActive($user);
 
         return $this->render('trips/show.html.twig', [
             'trip' => $trip,
+            'isPremium' => $isPremium,
+            'dayCostsMinor' => $isPremium ? $this->exportService->dayCostsMinor($trip) : [],
+        ]);
+    }
+
+    /**
+     * PB-6: PDF-Export der Reise, nur fuer Besitzer mit aktivem Premium
+     * (Free-Tier erhaelt einen Hinweis auf den Premium-Tarif).
+     */
+    #[Route('/trips/{id}/export', name: 'app_trip_export', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function export(int $id, #[CurrentUser] User $user): Response
+    {
+        $trip = $this->findOwnedTrip($id);
+
+        if (!$this->premiumService->isPremiumActive($user)) {
+            $this->addFlash('error', 'Der PDF-Export ist eine Premium-Funktion.');
+
+            return $this->redirectToRoute('app_pricing');
+        }
+
+        $document = $this->exportService->renderPdf($trip);
+
+        return new Response($document['pdf'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => sprintf('attachment; filename="%s"', $document['filename']),
         ]);
     }
 

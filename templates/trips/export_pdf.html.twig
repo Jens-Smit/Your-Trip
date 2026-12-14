@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ trip.title }} – YourTrip</title>
+    <style>
+        body { font-family: sans-serif; font-size: 12px; }
+        h1 { font-size: 18px; }
+        h2 { font-size: 14px; margin-top: 14px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 4px 6px; border-bottom: 1px solid #ccc; text-align: left; }
+        .muted { color: #666; }
+    </style>
+</head>
+<body>
+    <h1>{{ trip.title }}</h1>
+    <p class="muted">
+        {{ trip.adults }} Erwachsene{% if trip.children > 0 %}, {{ trip.children }} Kinder{% endif %}
+        {% if trip.startDate %} &middot; {{ trip.startDate|date('d.m.Y') }}{% if trip.endDate %} &ndash; {{ trip.endDate|date('d.m.Y') }}{% endif %}{% endif %}
+        &middot; Export: {{ 'now'|date('d.m.Y') }}
+    </p>
+
+    {% if trip.budgetTotalMinor %}
+        <p>
+            Budget: {{ (trip.budgetTotalMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }}
+            &middot; Geplant: {{ (trip.plannedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }}
+        </p>
+    {% endif %}
+
+    {% for day in trip.days %}
+        <h2>Tag {{ day.dayIndex }}</h2>
+        <table>
+            <thead>
+            <tr><th>Zeit</th><th>Aktivit&auml;t</th><th>Ort</th><th>Kosten (Sch&auml;tzung)</th></tr>
+            </thead>
+            <tbody>
+            {% for activity in day.activities %}
+                <tr>
+                    <td>{{ '%02d'|format(activity.startMinutes // 60) }}:{{ '%02d'|format(activity.startMinutes % 60) }}&ndash;{{ '%02d'|format(activity.endMinutes // 60) }}:{{ '%02d'|format(activity.endMinutes % 60) }}</td>
+                    <td>{{ activity.title }}</td>
+                    <td>{% if activity.place %}{{ activity.place.name }}{% endif %}</td>
+                    <td>{% if activity.estimatedCostMinor %}{{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }}{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if dayCostsMinor[day.dayIndex] is defined and dayCostsMinor[day.dayIndex] > 0 %}
+            <p class="muted">Tagessumme (Sch&auml;tzungen): {{ (dayCostsMinor[day.dayIndex] / 100)|number_format(2, ',', '.') }} {{ trip.currency }}</p>
+        {% endif %}
+    {% endfor %}
+
+    <p class="muted">Kosten sind Sch&auml;tzungen des Reiseplaners, keine verbindlichen Preise.</p>
+</body>
+</html>

@@ -33,4 +33,10 @@ final class TripRepository extends ServiceEntityRepository
 
         return $result;
     }
+
+    /** PB-6: Zahl der gespeicherten Reisen eines Nutzers (Free-Tier-Limit). */
+    public function countByUser(User $user): int
+    {
+        return $this->count(['user' => $user]);
+    }
 }

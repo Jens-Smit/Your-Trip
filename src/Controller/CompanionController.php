@@ -9,29 +9,32 @@ use App\Entity\Trip;
 use App\Repository\TripRepository;
 use App\Security\RateLimiter;
 use App\Security\TripVoter;
+use App\Service\Billing\PremiumService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use App\Entity\User;
 
 final class CompanionController extends AbstractController
 {
     private const int QUESTION_MIN_LENGTH = 4;
     private const int QUESTION_MAX_LENGTH = 500;
-    private const int RATE_LIMIT = 10;
-    private const int RATE_WINDOW_SECONDS = 3600;
+    private const int RATE_WINDOW_SECONDS = 86400;
 
     public function __construct(
         private readonly TripRepository $tripRepository,
         private readonly CompanionAgentInterface $companionAgent,
         private readonly RateLimiter $rateLimiter,
+        private readonly PremiumService $premiumService,
         private readonly LoggerInterface $logger,
     ) {
     }
 
     #[Route('/trips/{id}/companion', name: 'app_trip_companion', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function ask(int $id, Request $request): Response
+    public function ask(int $id, Request $request, #[CurrentUser] ?User $user): Response
     {
         $trip = $this->tripRepository->find($id);
         if (!$trip instanceof Trip) {
@@ -41,8 +44,11 @@ final class CompanionController extends AbstractController
         $this->denyAccessUnlessGranted(TripVoter::VIEW, $trip);
         $this->assertCsrfTokenValid('trip_companion', (string) $request->request->get('_token', ''));
 
-        $bucket = 'companion.' . ($request->getClientIp() ?? 'unknown');
-        if (!$this->rateLimiter->allow($bucket, self::RATE_LIMIT, self::RATE_WINDOW_SECONDS)) {
+        // PB-6: parameterisiertes Companion-Limit - Free-Tier 20 Fragen je
+        // Tag (je Konto, sonst je IP), Premium unbegrenzt.
+        $bucket = 'companion.' . ($user?->getId() ?? $request->getClientIp() ?? 'unknown');
+        $limit = $this->premiumService->companionDailyLimit($user);
+        if ($limit !== null && !$this->rateLimiter->allow($bucket, $limit, self::RATE_WINDOW_SECONDS)) {
             $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es spaeter erneut.');
 
             return $this->redirectToRoute('app_trip_show', ['id' => $id]);

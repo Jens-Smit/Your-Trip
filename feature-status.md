@@ -26,6 +26,8 @@
 | Frontend-Assets | implemented | CSS aus `public/css`, Apache-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
 | Doctrine-Migrationen | tested | CI migriert leere PostgreSQL-DB; Bestandsmigration-Test (vorheriges Release-Schema, Daten bleiben erhalten) laeuft im CI-Job `postgres-integration`; Rollback-/Forward-Fix-Strategie in DATABASE.md (AP-2) |
 | Apache-Fallback-Routing im Docker-Image | implemented | `FallbackResource`, nur `public/` erreichbar, `.dockerignore` |
+| Premium-Abrechnung (Mollie, PB-1 bis PB-9) | tested | Tarif-/Checkout-Seiten (`/pricing`), Webhook `/billing/webhook` mit API-Verifizierung und Idempotenz, Kündigung mit Restlaufzeit, fortlaufende Belege als PDF (Paragraph 14 UStG), `app:billing:sync`; SDK `mollie/mollie-api-php` ^3.9, Mock-Bindung im Test-Env; Details `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md` |
+| Premium-Feature-Gates | tested | Free-Tier: max. 3 gespeicherte Reisen (`PREMIUM_FREE_MAX_TRIPS`), Companion 20/Tag; Premium: 100 KI-Entwürfe/Tag je Konto, unbegrenzte Reisen/Companion, PDF-Export, Budget-Tagessummen |
 | Kartenansicht (MapLibre) | planned | Nicht Teil des ersten Releaseversprechens |
 | Favoriten | planned | |
 | Admin-Bereich (Affiliate) | implemented | Partner-Onboarding, Credentials (verschlüsselt), Testlink, Angebotsverwaltung, Audit-Log; nur `ROLE_ADMIN` |

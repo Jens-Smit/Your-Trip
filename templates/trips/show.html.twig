@@ -19,11 +19,28 @@
         {% if trip.plannedCostMinor > trip.budgetTotalMinor %}
             <div class="flash flash-error">Das geplante Budget &uuml;berschreitet dein Gesamtbudget.</div>
         {% endif %}
+        {% if isPremium and dayCostsMinor is not empty %}
+            <h4>Tagessummen (Premium)</h4>
+            <ul>
+                {% for dayIndex, sumMinor in dayCostsMinor %}
+                    <li>Tag {{ dayIndex }}: {{ (sumMinor / 100)|number_format(2) }} {{ trip.currency }}</li>
+                {% endfor %}
+            </ul>
+        {% elseif not isPremium %}
+            <p class="muted">
+                <a href="{{ path('app_pricing') }}">Premium</a> zeigt dir eine Aufstellung deiner Kosten je Tag.
+            </p>
+        {% endif %}
     </div>
 {% endif %}
 
 <p>
     <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung &ouml;ffnen</a>
+    {% if isPremium %}
+        <a class="btn" href="{{ path('app_trip_export', { id: trip.id }) }}">Als PDF exportieren</a>
+    {% else %}
+        <a class="btn-link" href="{{ path('app_pricing') }}">PDF-Export mit Premium</a>
+    {% endif %}
 </p>
 
 <div class="card" style="margin-top: 1.5rem;">

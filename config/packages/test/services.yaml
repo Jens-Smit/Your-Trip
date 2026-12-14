@@ -28,5 +28,8 @@ services:
 
     Symfony\Component\Mailer\MailerInterface: '@App\Tests\Support\SpyMailer'
 
+    App\Billing\MollieClientMock:
+        public: true
+
     App\Command\DeploymentCheckCommand:
         public: true

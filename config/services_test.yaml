@@ -1,0 +1,5 @@
+services:
+    # PB-3: Test-Bindung des Mollie-Ports auf den deterministischen Mock.
+    # Muss nach config/services.yaml geladen werden, um den Produktions-Alias
+    # auf MollieSdkGateway zu ueberschreiben.
+    App\Billing\Contract\MollieClientInterface: '@App\Billing\MollieClientMock'

@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Premium-Status – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Premium-Status</h1>
+
+{% if subscription is null %}
+    <p class="muted">Du hast derzeit kein Premium-Abo.</p>
+    <p><a class="btn" href="{{ path('app_pricing') }}">Tarife ansehen</a></p>
+{% else %}
+    <div class="card">
+        {% if isPremium %}
+            <p><strong>Premium ist aktiv.</strong></p>
+        {% else %}
+            <p class="muted">Dein Premium-Abo ist noch nicht aktiv (Zahlung wird gerade verarbeitet oder ist fehlgeschlagen).</p>
+        {% endif %}
+
+        <p>Tarif: {{ subscription.plan.name }}</p>
+        {% if subscription.status == 'canceled' and subscription.nextBillingDate %}
+            <p>Gek&uuml;ndigt zum Laufzeitende. Premium bleibt bis {{ subscription.nextBillingDate|date('d.m.Y') }} aktiv.</p>
+        {% elseif subscription.nextBillingDate %}
+            <p>N&auml;chste Abbuchung: {{ subscription.nextBillingDate|date('d.m.Y') }}</p>
+        {% endif %}
+
+        {% if isPremium %}
+            <p>
+                <a class="btn" href="{{ path('app_premium_cancel') }}">Premium k&uuml;ndigen</a>
+            </p>
+        {% endif %}
+    </div>
+{% endif %}
+
+<p><a href="{{ path('app_premium_invoices') }}">Premium-Belege</a></p>
+{% endblock %}

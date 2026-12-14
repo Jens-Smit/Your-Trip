@@ -13,6 +13,7 @@ use App\Repository\DestinationRepository;
 use App\Repository\TripPlanningSessionRepository;
 use App\Repository\TripRepository;
 use App\Security\RateLimiter;
+use App\Service\Billing\PremiumService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,11 +46,12 @@ final class PlanController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly RateLimiter $rateLimiter,
         private readonly \App\Geo\DestinationResolver $destinationResolver,
+        private readonly PremiumService $premiumService,
     ) {
     }
 
     #[Route('/plan/new', name: 'app_plan_new', methods: ['GET', 'POST'])]
-    public function new(Request $request): Response
+    public function new(Request $request, #[CurrentUser] ?User $user): Response
     {
         if ($request->isMethod('POST')) {
             $bucket = 'plan_new.' . ($request->getClientIp() ?? 'unknown');
@@ -85,7 +87,18 @@ final class PlanController extends AbstractController
                 return $this->redirectToRoute('app_plan_new');
             }
 
-            $allowAi = $this->rateLimiter->allow('ai_generation.' . $ipBucket, self::AI_RATE_LIMIT, self::AI_RATE_WINDOW_SECONDS);
+            // PB-6: Premium hebt das KI-Limit von 10 je Tag je IP auf ein
+            // Konto-Limit (PREMIUM_DAILY_AI_GENERATIONS, Env) auf; der
+            // Free-Tier bleibt unveraendert (10 je Tag je IP).
+            if ($user !== null && $this->premiumService->isPremiumActive($user)) {
+                $allowAi = $this->rateLimiter->allow(
+                    'ai_generation.user.' . $user->getId(),
+                    $this->premiumService->dailyAiGenerations(),
+                    self::AI_RATE_WINDOW_SECONDS,
+                );
+            } else {
+                $allowAi = $this->rateLimiter->allow('ai_generation.' . $ipBucket, self::AI_RATE_LIMIT, self::AI_RATE_WINDOW_SECONDS);
+            }
 
             $session = new TripPlanningSession(
                 bin2hex(random_bytes(32)),
@@ -155,6 +168,18 @@ final class PlanController extends AbstractController
         }
 
         if ($user !== null && $trip->getUser() === null) {
+            // PB-6: Free-Tier speichert maximal PREMIUM_FREE_MAX_TRIPS
+            // aktive Reisen; Premium ist unbegrenzt.
+            if (!$this->premiumService->isPremiumActive($user)
+                && $this->tripRepository->countByUser($user) >= $this->premiumService->freeMaxTrips()) {
+                $this->addFlash('error', sprintf(
+                    'Im kostenlosen Tarif kannst du maximal %d Reisen speichern. Premium hebt das Limit auf.',
+                    $this->premiumService->freeMaxTrips(),
+                ));
+
+                return $this->redirectToRoute('app_pricing');
+            }
+
             $trip->setUser($user);
             $this->tripRepository->save($trip);
             $this->addFlash('success', 'Die Reise wurde in deinem Konto gespeichert.');

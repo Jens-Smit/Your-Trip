@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Beleg {{ invoice.number }} – YourTrip</title>
+    <style>
+        body { font-family: sans-serif; font-size: 12px; }
+        h1 { font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 4px 6px; border-bottom: 1px solid #ccc; text-align: left; }
+        .muted { color: #666; }
+    </style>
+</head>
+<body>
+    <h1>Beleg {{ invoice.number }}</h1>
+
+    <p>
+        <strong>YourTrip</strong><br>
+        {{ operatorName }}<br>
+        {{ operatorAddress }}
+    </p>
+
+    <p>
+        <strong>Empf&auml;nger:</strong><br>
+        {{ invoice.subscription.user.email }}
+    </p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Leistung</th>
+            <th>Leistungszeitraum</th>
+            <th>Leistungsdatum</th>
+            <th>Betrag</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>YourTrip Premium ({{ invoice.subscription.plan.name }})</td>
+            <td>{{ invoice.periodStart|date('d.m.Y') }} &ndash; {{ invoice.periodEnd|date('d.m.Y') }}</td>
+            <td>{{ invoice.issuedAt|date('d.m.Y') }}</td>
+            <td>{{ (invoice.amountCents / 100)|number_format(2, ',', '.') }} EUR</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p>
+        {% if taxNumber %}
+            Steuernummer: {{ taxNumber }}
+        {% else %}
+            <strong>PLATZHALTER: Steuernummer des Betreibers noch nicht gesetzt (BILLING_TAX_NUMBER). Produktive Belege erst nach PB-H-4.</strong>
+        {% endif %}<br>
+        Steuerbefreit nach &sect; 19 UStG (Kleinunternehmerregelung). Umsatzsteuer wird nicht ausgewiesen.<br>
+        Belegnummer: {{ invoice.number }} &middot; Belegdatum: {{ invoice.issuedAt|date('d.m.Y') }} &middot; Zahlungsreferenz: {{ invoice.paymentId }}
+    </p>
+</body>
+</html>

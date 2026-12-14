@@ -9,6 +9,18 @@ parameters:
     # AP-3: global daily AI token budget (provider cost cap). When the
     # budget is exhausted, generations use the deterministic fallback.
     app.ai.daily_token_budget: '%env(int:AI_DAILY_TOKEN_BUDGET)%'
+    # PB-1: Premium-Preise und Limits ausschliesslich aus Konfiguration
+    # (Env) - die Preisfindung bleibt beim Betreiber ohne Codeaenderung.
+    app.premium.price_monthly_cents: '%env(int:PREMIUM_PRICE_MONTHLY_CENTS)%'
+    app.premium.price_annual_cents: '%env(int:PREMIUM_PRICE_ANNUAL_CENTS)%'
+    app.premium.free_max_trips: '%env(int:PREMIUM_FREE_MAX_TRIPS)%'
+    app.premium.daily_ai_generations: '%env(int:PREMIUM_DAILY_AI_GENERATIONS)%'
+    app.billing.mollie_api_key: '%env(MOLLIE_API_KEY)%'
+    app.billing.mollie_testmode: '%env(bool:MOLLIE_TESTMODE)%'
+    app.billing.tax_number: '%env(BILLING_TAX_NUMBER)%'
+    app.billing.operator_name: '%env(BILLING_OPERATOR_NAME)%'
+    app.billing.operator_address: '%env(BILLING_OPERATOR_ADDRESS)%'
+    app.billing.default_uri: '%env(DEFAULT_URI)%'
 
 services:
     _defaults:
@@ -21,6 +33,8 @@ services:
             - '../src/Entity/'
             - '../src/Kernel.php'
             - '../src/Dto/'
+            # Nur Test-Bindung (config/packages/test/services.yaml, public)
+            - '../src/Billing/MollieClientMock.php'
 
     App\AI\:
         resource: '../src/AI/*'
@@ -44,6 +58,31 @@ services:
         arguments:
             $pool: '@cache.app'
             $dailyTokenBudget: '%app.ai.daily_token_budget%'
+
+    App\Billing\MollieSdkGateway:
+        arguments:
+            $apiKey: '%app.billing.mollie_api_key%'
+            $testmode: '%app.billing.mollie_testmode%'
+
+    App\Billing\Contract\MollieClientInterface: '@App\Billing\MollieSdkGateway'
+
+    App\Service\Billing\PremiumService:
+        arguments:
+            $priceMonthlyCents: '%app.premium.price_monthly_cents%'
+            $priceAnnualCents: '%app.premium.price_annual_cents%'
+            $freeMaxTrips: '%app.premium.free_max_trips%'
+            $dailyAiGenerations: '%app.premium.daily_ai_generations%'
+
+    App\Service\Billing\MollieService:
+        arguments:
+            $senderEmail: '%env(MAILER_FROM)%'
+            $defaultUri: '%app.billing.default_uri%'
+
+    App\Service\Billing\InvoiceDocumentService:
+        arguments:
+            $operatorName: '%app.billing.operator_name%'
+            $operatorAddress: '%app.billing.operator_address%'
+            $taxNumber: '%app.billing.tax_number%'
 
     App\Service\Fixtures\FixtureLoader:
         arguments:

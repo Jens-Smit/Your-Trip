@@ -59,6 +59,13 @@ final class MigrationFromPreviousReleaseTest extends FunctionalTestCase
         self::assertArrayHasKey('used_ai', $columns, 'Neue Spalten des aktuellen Releases muessen vorhanden sein.');
         self::assertTrue($columns['used_ai']->getNotnull(), 'used_ai muss NOT NULL mit Default sein.');
 
+        // PB-2: Premium-Billing-Schema muss nach der Bestandsmigration vorhanden sein.
+        $schemaManager = $connection->createSchemaManager();
+        self::assertArrayHasKey('mollie_customer_id', $schemaManager->listTableColumns('"user"'), 'Mollie-Kundenreferenz am Nutzer fehlt.');
+        self::assertArrayHasKey('key', $schemaManager->listTableColumns('plan'), 'Plantabelle fehlt.');
+        self::assertArrayHasKey('mollie_subscription_id', $schemaManager->listTableColumns('subscription'), 'Subscriptiontabelle fehlt.');
+        self::assertArrayHasKey('payment_id', $schemaManager->listTableColumns('invoice'), 'Belegtabelle fehlt.');
+
         // Aufräumen, damit nachfolgende Tests ihr Schema neu aufbauen koennen.
         $this->dropPublicSchema($connection);
     }
