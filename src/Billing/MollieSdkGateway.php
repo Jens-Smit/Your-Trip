@@ -26,19 +26,29 @@ final class MollieSdkGateway implements MollieClientInterface
     private readonly MollieApiClient $client;
 
     public function __construct(
-        string $apiKey,
+        private readonly string $apiKey,
         private readonly bool $testmode,
     ) {
-        if ($apiKey === '') {
+        $this->client = new MollieApiClient();
+    }
+
+    /**
+     * Der Key wird erst beim ersten echten API-Aufruf benoetigt: Seiten wie
+     * /pricing muessen auch ohne konfigurierten Key (Testmodus, E2E, Dev)
+     * rendern koennen; erst Checkout/Webhook schlagen kontrolliert fehl.
+     */
+    private function connect(): void
+    {
+        if ($this->apiKey === '') {
             throw new \RuntimeException('MOLLIE_API_KEY ist nicht gesetzt (PB-H-1).');
         }
 
-        $this->client = new MollieApiClient();
-        $this->client->setApiKey($apiKey);
+        $this->client->setApiKey($this->apiKey);
     }
 
     public function createCustomer(string $name, string $email, string $metadataUserId): string
     {
+        $this->connect();
         $customer = $this->client->customers->create([
             'name' => $name,
             'email' => $email,
@@ -55,6 +65,7 @@ final class MollieSdkGateway implements MollieClientInterface
         string $returnUrl,
         string $webhookUrl,
     ): MolliePayment {
+        $this->connect();
         $payment = $this->client->payments->create([
             'amount' => [
                 'currency' => self::CURRENCY,
@@ -73,6 +84,7 @@ final class MollieSdkGateway implements MollieClientInterface
 
     public function getPayment(string $paymentId): MolliePayment
     {
+        $this->connect();
         $payment = $this->client->payments->get($paymentId, [], $this->testmode);
 
         return self::toDto($payment);
@@ -86,6 +98,7 @@ final class MollieSdkGateway implements MollieClientInterface
         string $description,
         string $webhookUrl,
     ): string {
+        $this->connect();
         $subscription = $this->client->subscriptions->createForId($customerId, [
             'amount' => [
                 'currency' => self::CURRENCY,
@@ -102,11 +115,13 @@ final class MollieSdkGateway implements MollieClientInterface
 
     public function cancelSubscription(string $customerId, string $subscriptionId): void
     {
+        $this->connect();
         $this->client->subscriptions->cancelForId($customerId, $subscriptionId, $this->testmode);
     }
 
     public function getSubscriptionStatus(string $customerId, string $subscriptionId): string
     {
+        $this->connect();
         $subscription = $this->client->subscriptions->getForId($customerId, $subscriptionId, $this->testmode);
 
         return (string) $subscription->status;
@@ -114,6 +129,7 @@ final class MollieSdkGateway implements MollieClientInterface
 
     public function firstValidMandateId(string $customerId): ?string
     {
+        $this->connect();
         $collection = $this->client->mandates->pageForId($customerId, null, 250, $this->testmode);
 
         /** @var list<\Mollie\Api\Resources\Mandate> $mandates */
