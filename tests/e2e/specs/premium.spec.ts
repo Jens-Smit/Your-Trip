@@ -15,7 +15,7 @@ test('pricing page shows both plans with end prices and legal hints', async ({ p
   await expect(page.getByText('3,99')).toBeVisible();
   await expect(page.getByText('34,99')).toBeVisible();
   await expect(page.getByText(/Kleinunternehmerregelung/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /Impressum & Datenschutz/ })).toBeVisible();
+  await expect(page.locator('footer').getByRole('link', { name: /Impressum & Datenschutz/ })).toBeVisible();
 });
 
 test('checkout requires both mandatory checkboxes', async ({ page }) => {
@@ -35,8 +35,11 @@ test('checkout requires both mandatory checkboxes', async ({ page }) => {
 
   await page.goto('/pricing');
 
-  const termsCheckbox = page.getByRole('checkbox').and(page.getByLabel(/AGB und die Widerrufsbelehrung/));
-  const lossCheckbox = page.getByRole('checkbox').and(page.getByLabel(/Widerrufsrecht nach/));
+  const monthlyForm = page.locator('form', {
+    has: page.getByRole('button', { name: 'Jetzt buchen (monatlich)' }),
+  });
+  const termsCheckbox = monthlyForm.getByLabel(/AGB und die Widerrufsbelehrung/);
+  const lossCheckbox = monthlyForm.getByLabel(/Widerrufsrecht nach/);
   const monthlyButton = page.getByRole('button', { name: 'Jetzt buchen (monatlich)' });
 
   await expect(monthlyButton).toBeVisible();
