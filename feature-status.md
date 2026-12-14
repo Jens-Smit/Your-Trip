@@ -36,6 +36,7 @@
 | Automatische Affiliate-Linkgenerierung | tested | deterministisch/idempotent, Host-Allowlist, getrennte Speicherung |
 | Affiliate-Angebote auf Destinationseiten | implemented | Kennzeichnung als Werbung/Partnerangebot, `rel="nofollow sponsored"` |
 | Messenger-Worker (Compose) | implemented | `messenger:consume async` + `failed`-Transport, `messenger_messages` via Migration |
+| Zeitgesteuerte Aufgaben (Scheduler-Container) | implemented | compose-Service `scheduler` (`docker/scheduler/scheduler.sh`): stündlich `app:planning-sessions:purge`, täglich `app:ai-usage:purge`, `app:affiliate:link-check --limit=50` und `app:billing:sync` (PB-H-5) |
 | Admin-Bereich (Destinationen/Places) | implemented | Destination-Manager `/admin/destinations`: Suche, Import-/Anreicherungslaeufe, Retry, Duplikate-Merge, CSV-Import/-Export (optional) |
 | Automatischer geografischer Basisimport (Europa) | implemented | GeoNames-Adapter (CC BY 4.0), idempotente Upserts, Messenger-Batches je Land, `app:geo:import`; siehe `docs/DESTINATIONS.md` |
 | Bedarfsgesteuerte Touristen-Anreicherung | implemented | OSM/Overpass-Adapter (ODbL), Frische-Fenster, `app:destination:enrich`; POIs/Unterkuenfte/Aktivitaeten on demand |
@@ -43,7 +44,7 @@
 | Affiliate-Zuordnung fuer Unterkuenfte | implemented | `AccommodationOfferMatcher`, nicht blockierend; Linkgenerierung nur mit aktiven, unterstuetzten Partnern |
 | PostGIS | planned | aktuell Float-Koordinaten |
 | Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
-| Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Betreiberangaben + fachkundige Prüfung vor Livegang erforderlich (Betreiber-Aufgabenplan H-3) |
+| Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Impressum mit Betreiberangaben ergänzt (Jens Smit, Einzelunternehmen, info@yourtrip.eu), DSE um Empfänger (IONOS SE, Mistral AI, Mollie), Speicherfristen und Drittlandtransfers konkretisiert; fachkundige Prüfung vor Livegang erforderlich (PB-H-3) |
 | Release-Planung: Implementierungsauftrag und Aufgabenpläne | implemented | `docs/IMPLEMENTIERUNGSAUFTRAG.md` (verbindliche Vorgabe), `docs/AI_AGENT_TASKPLAN.md` (Coding-Agent), `docs/FINAL_TASKS_HUMAN.md` (Betreiber) |
 | KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | tested | `AiGenerationUsage` je Generierung; Nutzungslimits (10/Tag je IP, Tages-Tokenbudget `AI_DAILY_TOKEN_BUDGET`), Fallback transparent in der UI gekennzeichnet (`used_ai`, Migration `Version20260501120000`); Log-Redaktionstests (AP-3) |
 | Konto-Funktionen (E-Mail-Verifikation, Passwort-Reset, Datenexport, Kontolöschung) | tested | `symfony/mailer` (MAILER_DSN/MAILER_FROM, Versanddienst bleibt Betreiber-Entscheidung H-4); Einmal-Tokens (SHA-256-Hash, 24 h/60 min TTL), Export als JSON, Löschung mit Passwort-Wiederholung (AP-6) |

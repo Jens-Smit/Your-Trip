@@ -84,6 +84,40 @@ services:
     restart: unless-stopped
     command: ["bin/console", "messenger:consume", "async", "--time-limit=3600", "--limit=100", "--sleep=1"]
 
+  scheduler:
+    build: .
+    depends_on:
+      php:
+        condition: service_started
+      database:
+        condition: service_healthy
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: 0
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: ${DATABASE_URL}
+      MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY}
+      AI_PLANNER_MODEL: ${AI_PLANNER_MODEL:-mistral-medium-latest}
+      AI_COMPANION_MODEL: ${AI_COMPANION_MODEL:-mistral-small-latest}
+      AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
+      DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      MAILER_FROM: ${MAILER_FROM:-no-reply@yourtrip.example}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      MOLLIE_API_KEY: ${MOLLIE_API_KEY:-}
+      MOLLIE_TESTMODE: ${MOLLIE_TESTMODE:-true}
+      PREMIUM_PRICE_MONTHLY_CENTS: ${PREMIUM_PRICE_MONTHLY_CENTS:-399}
+      PREMIUM_PRICE_ANNUAL_CENTS: ${PREMIUM_PRICE_ANNUAL_CENTS:-3499}
+      PREMIUM_FREE_MAX_TRIPS: ${PREMIUM_FREE_MAX_TRIPS:-3}
+      PREMIUM_DAILY_AI_GENERATIONS: ${PREMIUM_DAILY_AI_GENERATIONS:-100}
+      BILLING_TAX_NUMBER: ${BILLING_TAX_NUMBER:-}
+      BILLING_OPERATOR_NAME: ${BILLING_OPERATOR_NAME:-}
+      BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
+    restart: unless-stopped
+    command: ["/bin/sh", "docker/scheduler/scheduler.sh"]
+
 volumes:
 ###> doctrine/doctrine-bundle ###
   database_data:

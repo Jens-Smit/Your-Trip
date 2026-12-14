@@ -7,7 +7,10 @@
   nutzt `/health`.
 - Queue-Überwachung ohne DB-Zugriff: `php bin/console app:messenger:stats`
   (Nachrichten je Queue inkl. `failed`; für Cron/Alarmierung auswertbar).
-- Retention-Jobs (Cron, z. B. täglich 03:00 UTC):
+- Retention-Jobs: produktiv über den Scheduler-Container eingeplant
+  (compose-Service `scheduler`: stündlich `app:planning-sessions:purge`,
+  täglich `app:ai-usage:purge`, `app:affiliate:link-check --limit=50` und
+  `app:billing:sync`). Ohne Docker per Cron (z. B. täglich 03:00 UTC):
   - `php bin/console app:planning-sessions:purge`
   - `php bin/console app:ai-usage:purge --days=365`
   - `php bin/console app:affiliate:link-check --limit=50`

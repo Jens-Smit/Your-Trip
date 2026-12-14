@@ -137,7 +137,7 @@ Kritischer Pfad: PB-1, PB-2, PB-3, PB-5, dann PB-4 und PB-6 parallel, PB-7, PB-8
 - PB-H-2: Vollstaendiger Probeablauf im Testmodus (Testzahlung, Webhook, Beleg, Kuendigung). Livegang-Freigabe erst nach Gewerbeanmeldung und Steuernummer, gekoppelt an den GastroOS-Fahrplan M1/M2.
 - PB-H-3: Rechtstexte-Erweiterung fachkundig pruefen lassen (AGB-Premium, Widerruf, DSE-Zahlungsdaten, Preisangaben, Belegpflichtangaben). Erweitert H-3.
 - PB-H-4: Preise final festlegen und Env-Werte setzen; Steuernummer bei Produktionsreife setzen (Platzhalter verhindert Livegang).
-- PB-H-5: deploy.yml-Secrets ergaenzen (MOLLIE_API_KEY), taeglichen billing-sync im Serverbetrieb einplanen.
+- PB-H-5: deploy.yml-Secrets ergaenzen (MOLLIE_API_KEY), taeglichen billing-sync im Serverbetrieb einplanen. Status: umgesetzt – die deploy.yml-Secrettabelle enthaelt MOLLIE_API_KEY; der taegliche billing-sync laeuft automatisch ueber den Scheduler-Container (compose-Service `scheduler`, `docker/scheduler/scheduler.sh`: stuendlich `app:planning-sessions:purge`, taeglich `app:ai-usage:purge`, `app:affiliate:link-check --limit=50` und `app:billing:sync`). Verbleibend: Produktiv-API-Key als GitHub Secret setzen (siehe PB-H-1).
 - PB-H-6: GO-Entscheidung nach Checkliste: Testkauf, Doppel-Webhook, Beleginhalt, Kuendigung mit Restlaufzeit, failed-Zahlung, Logs ohne Ueberschuesse.
 
 ---
