@@ -1,7 +1,7 @@
 # YourTrip – Businessplan (Nebengewerbe-Fassung, Low Budget)
 
 **Unternehmen / Produkt:** YourTrip
-**Webprojekt:** your-trip.eu
+**Webprojekt:** yourtrip.eu (Bestandsdomain, seit über zehn Jahren im Besitz)
 **Dokumenttyp:** Vollwertiger Businessplan für die Gründung als Nebengewerbe mit minimalem Budget
 **Version:** 2.0 (Nebengewerbe-Fassung), aufbauend auf dem Gesamtkonzept und Businessplan in der Version 1.1
 **Stand:** 14. Dezember 2026
@@ -28,7 +28,7 @@ Die Erkenntnisse aus der Blogpublikation auf jenssmit.de fließen als Produkt- u
 
 Kernergebnisse der Planung:
 
-- Einmalige Gründungs- und Startinvestition: rund 35 bis 230 Euro (Pflichtpositionen), mit optionaler anwaltlicher Erstprüfung unter 1.000 Euro.
+- Einmalige Gründungs- und Startinvestition: rund 20 bis 210 Euro (Pflichtpositionen); die Domain entfällt, da yourtrip.eu bereits im Besitz ist. Inklusive eigener Markenanmeldung und aller Optionalpositionen rund 1.400 Euro.
 - Laufende Fixkosten: rund 15 bis 20 Euro monatlich (Domain, Versicherung, Reserve).
 - Break-even der laufenden Kosten: mit etwa fünf aktiven Premium-Abonnements.
 - Amortisation der Gesamtinvestition: im konservativen Szenario innerhalb des ersten Jahres.
@@ -132,6 +132,7 @@ Eintritt über die eigene Reichweite (Blog, LinkedIn, Communities) mit einer ges
 | Wanderlog | Pro ab 39,99 US-Dollar pro Jahr | Kartenfirst, Teamfunktionen, große Nutzerbasis, starke SEO-Integration (Tripadvisor-Umfeld) | US-Anbieter, Drittland-Hosting, kein DSGVO-Fokus, kein deutscher Support |
 | TripIt (SAP Concur) | Pro 49 US-Dollar pro Jahr | automatische Itinerary-Erstellung aus Buchungsmails, stark bei Vielfliegern | kein KI-Planer, US-Hosting, Organisations- statt Planungswerkzeug |
 | your-trips.de | Kostenlos, Zuspruch über Spenden | Nischenfunktionen Travelmap, Bucketlist | funktional enge Basis, kein KI-Planer; markenrechtlich relevant: hohe Namensähnlichkeit zu "YourTrip" |
+| yourtrip.de | unklar (älteres Reiseangebot eines Betreibers aus Paderborn) | lange online, zeichenidentisch zur eigenen Domain ohne Bindestrich | erkennbar eingeschränkter Betrieb; Zeichenähnlichkeit bei jedem eigenen Marktauftritt zu beachten |
 | Generische KI-Assistenten (ChatGPT, Gemini, Copilot) | 20 bis 30 US-Dollar monatlich | sehr starke Entwurfsgenerierung, riesige installierte Basis | keine persistente Reiseumgebung, keine lizenzierten Bestandsdaten, kein Live-Produkt, Datenschutzbedenken im Zielpublikum |
 
 ## 6.2 Indirekter Wettbewerb
@@ -147,11 +148,30 @@ Eintritt über die eigene Reichweite (Blog, LinkedIn, Communities) mit einer ges
 3. **Agentenfähigkeit (MCP-Endpunkt):** als strategische Wette auf die im Blog begründete These, dass KI-Assistenten zu den Planungs- und Buchungskanälen der Zukunft werden. Wer als Werkzeug von Assistenten auffindbar ist, bekommt neue Nutzer ohne Marketingkosten.
 4. **Preisuntergrenze:** 3,99 Euro monatlich beziehungsweise 34,99 Euro jährlich liegt unter allen erfassten Premium-Wettbewerbern (39,99 bis 49 US-Dollar jährlich) und unter der psychologischen Fünf-Euro-Schwelle.
 
-## 6.4 Markenrechtliche Prüfung als Pflichtaufgabe
+## 6.4 Markenrechtliche Einordnung und Fahrplan (Pflichtaufgabe)
 
-Wegen der Verwechslungsgefahr mit der bestehenden Seite your-trips.de ist vor dem öffentlichen Launch eine Marken- und Namensrecherche (DPMA, EU-IPO) für "YourTrip" und die Domain your-trip.eu Pflicht. Das Ergebnis fließt in die Launch-Entscheidung; als Rückfalloption bleibt eine Umbenennung vor dem offiziellen Start, solange keine Marke im Namen investiert wurde.
+**Ausgangslage.** Die Domain yourtrip.eu ist seit über zehn Jahren im Besitz des Gründers. Im relevanten Umfeld existieren zwei Drittangebote mit ähnlichen Zeichen: your-trips.de (Reiseplanung, Bucketlist, Travelmap) und yourtrip.de (älteres Reiseangebot, Betreiber aus Paderborn). Diese Analyse ist Planungsgrundlage und ersetzt keine Rechtsberatung.
+
+**Rechtliche Einordnung.**
+
+1. **Bloßer Domainbesitz begründet keine Kennzeichenrechte.** Die Registrierung einer Domain verschafft nur ein vertragliches Nutzungsrecht gegenüber der Registrierungsstelle. Eigene Marken- oder Namensrechte entstehen daraus nicht. Die reine Haltedauer von yourtrip.eu schützt daher nicht automatisch vor Ansprüchen Dritter.
+2. **Entscheidend ist die tatsächliche Nutzung.** Wer die Domain über Jahre als Bezeichnung eines realen Angebots im geschäftlichen Verkehr genutzt hat, erwirbt eine geschäftliche Bezeichnung (Paragraf 5 MarkenG) mit Priorität ab der Nutzungsaufnahme; der Schutzbereich entspricht dem Umfang der damaligen erkennbaren Nutzung. War die Domain über die Jahre geparkt oder ohne eigenes Angebot erreichbar, entsteht keine solche Position; dann ist die Haltedauer rechtlich bedeutungslos. Die eigene Nutzungshistorie ist deshalb lückenlos zu dokumentieren (Wayback-Machine-Snapshots, Screenshots, frühere Inhalte).
+3. **Das Register schlägt den Domainbesitz.** Verwechslungsgefahr droht markenrechtlich vor allem durch eingetragene Zeichen (Paragraf 14, Paragraf 15 MarkenG). Ob YourTrip, Your-Trip oder Your-Trips als deutsche oder Unionsmarke eingetragen sind, entscheidet die Registerrecherche (DPMAregister, EUIPO eSearch; relevante Klassen unter anderem 9, 35, 39, 41, 42, 43), nicht der Besitzstand einer Domain.
+4. **Schwacher Zeichencharakter hilft.** Your trip (deine Reise) beschreibt den Gegenstand von Reiseangeboten und ist als Zeichen schwach ausgeprägt. Je beschreibender ein Zeichen, desto kleiner sein Schutzbereich und desto geringer die Verwechslungsgefahr bei Abweichungen. Das spricht gegen übertriebene Zurückhaltung und für eine nüchterne Kollisionsbewertung.
+5. **Nichtbenutzte Marken verfallen.** Eine eingetragene Marke, die fünf aufeinanderfolgende Jahre für die relevanten Dienstleistungen nicht ernsthaft benutzt wurde, unterliegt dem Benutzungszwang und kann gelöscht werden; Löschungsantrag beziehungsweise Einwand im Streitfall entziehen einer solchen Marke die Durchsetzbarkeit.
+
+**Fahrplan (Reihenfolge verbindlich):**
+
+1. Registerrecherche (Identität und Ähnlichkeit) für YourTrip, Your-Trip und Your-Trips beim DPMA und EUIPO, dokumentiertes Ergebnis.
+2. Nutzungsnachweis für yourtrip.eu erstellen, sofern eine aktive Nutzung stattfand; andernfalls realistisch einordnen (kein älteres Recht aus der Haltedauer).
+3. Eigene Wortmarkenanmeldung YourTrip beim DPMA (Grundgebühr umfasst drei Klassen, elektronische Anmeldung günstiger als Papierform; Planwert 250 bis 290 Euro). Die eigene Anmeldung schafft Zeitrang ab dem Anmeldetag und damit die stärkste verfügbare Position für alle künftigen Konflikte.
+4. Bei Kollision: Abgrenzung über eigenständige Wortbildmarke oder Logo und klar getrennte Darstellung; im äußersten Fall Umbenennung, solange noch kein Markenaufwand entstanden ist.
+5. Anwaltliche Erstprüfung der Rechercheergebnisse (siehe Investitionsplan), bevor in Markenaufbau, Design oder Werbung investiert wird.
+
+**Ergebnis für die Planung:** Der langjährige Domainbesitz ist ein starkes Indiz für die Ernsthaftigkeit des Vorhabens, aber er ist kein Rechtstitel. Die rechtlich saubere Absicherung entsteht durch die Kombination aus dokumentierter Nutzungshistorie, Registerrecherche und eigener Markenanmeldung. Alle drei Schritte sind im Investitions- und Meilensteinplan verankert; das Budget bleibt auch mit Markenanmeldung im Low-Budget-Rahmen.
 
 ---
+
 
 # 7. Monetarisierung: Premium-Abo zuerst
 
@@ -170,7 +190,7 @@ Wegen der Verwechslungsgefahr mit der bestehenden Seite your-trips.de ist vor de
 
 ## 7.2 Zahlungsabwicklung
 
-Abwicklung über das bestehende Mollie-Konto mit einem separaten Website-Profil für your-trip.eu. Mollie hat keine monatliche Grundgebühr, Kosten entstehen ausschließlich je Transaktion (in der Größenordnung von zwei bis drei Prozent inklusive PayPal-Anteil). Die Abrechnung erfolgt jährlich bevorzugt, um Transaktionsgebühren und Verwaltungsaufwand zu senken.
+Abwicklung über das bestehende Mollie-Konto mit einem separaten Website-Profil für yourtrip.eu. Mollie hat keine monatliche Grundgebühr, Kosten entstehen ausschließlich je Transaktion (in der Größenordnung von zwei bis drei Prozent inklusive PayPal-Anteil). Die Abrechnung erfolgt jährlich bevorzugt, um Transaktionsgebühren und Verwaltungsaufwand zu senken.
 
 ## 7.3 Affiliate-Erlöse als ergänzende Säule
 
@@ -194,7 +214,7 @@ Das Affiliate-System ist technisch fertig aufgebaut (Partnerkatalog, Onboarding 
 
 | Kostenposition | Euro monatlich | Anmerkung |
 |---|---:|---|
-| Domain your-trip.eu | 1,25 | rund 15 Euro jährlich |
+| Domain yourtrip.eu (Verlängerung der Bestandsdomain) | 1,25 | rund 15 Euro jährlich |
 | Hosting (Container auf bestehendem VPS) | 0 | geteilt mit GastroOS, Ressourcenlimits für den YourTrip-Container |
 | Buchführung (EÜR selbst, ELSTER) | 0 | eine Gewinnermittlung für das gesamte Einzelunternehmen |
 | Rechtstexte (Generatoren, Eigenpflege) | 0 | Einmalaufwand siehe Investitionsplan |
@@ -233,7 +253,7 @@ Beispielrechnung Basis Jahr 1: 2.400 Euro Umsatz abzüglich rund 70 Euro Zahlung
 ## 9.4 Break-even
 
 - Operativ: rund fünf aktive Premium-Abonnenten decken die laufenden Fixkosten von rund 16 Euro.
-- Investition: die einmaligen Pflichtkosten von 35 bis 230 Euro amortisieren sich im konservativen Szenario innerhalb des ersten Jahres.
+- Investition: die einmaligen Pflichtkosten von 20 bis 210 Euro amortisieren sich im konservativen Szenario innerhalb des ersten Jahres.
 
 ---
 
@@ -242,15 +262,16 @@ Beispielrechnung Basis Jahr 1: 2.400 Euro Umsatz abzüglich rund 70 Euro Zahlung
 | Position | Einmalige Kosten | Priorität |
 |---|---:|---|
 | Gewerbeanmeldung beziehungsweise Ergänzung der Tätigkeit | 20 bis 60 Euro | Pflicht vor Launch |
-| Domain your-trip.eu (erstes Jahr) | rund 15 Euro | Pflicht |
+| Domain yourtrip.eu (Bestandsdomain seit über zehn Jahren; laufende Verlängerung) | 0 Euro | entfällt als Investition |
+| Eigene Wortmarkenanmeldung YourTrip beim DPMA (Grundgebühr umfasst drei Klassen) | 250 bis 290 Euro | dringend empfohlen vor dem Marktauftritt |
 | Logo und Schlüsselvisuals (KI-generiert, Eigenleistung) | 0 Euro | Pflicht, Eigenleistung |
 | Rechtstexte: Generator-Dienste und Eigenpflege (Impressum, DSGVO, AGB, Widerruf, Consent) | 0 bis 150 Euro | Pflicht vor Launch |
 | Marken- und Namensrecherche (DPMA / EU-IPO) | 0 bis 300 Euro | dringend empfohlen wegen your-trips.de |
 | Anwaltliche Erstprüfung der AGB und Datenschutzerklärung | 250 bis 500 Euro | optional, empfohlen vor dem ersten zahlenden Kunden |
 | Testgeräte und Entwicklungsumgebung | 0 Euro | vorhanden |
 | Optionales Startmarketing (Werbung, Preisspiegel-Portale) | 0 bis 100 Euro | optional |
-| **Summe Pflichtpositionen** | **rund 35 bis 230 Euro** | |
-| **Summe inklusive aller Optionalpositionen** | **unter 1.000 Euro** | |
+| **Summe Pflichtpositionen** | **rund 20 bis 210 Euro** | |
+| **Summe inklusive aller Optionalpositionen (Markenanmeldung, Recherche, anwaltliche Prüfung, Marketing)** | **rund 1.400 Euro** | |
 
 Finanzierung vollständig aus Eigenmitteln, keine Fremdfinanzierung, kein Kapitalbedarf über das Privatvermögen hinaus.
 
@@ -288,7 +309,7 @@ Pflichtdokumente vor dem Launch:
 6. **Preisangaben:** monatlicher Preis als Grundpreis, jährlicher Preis als Gesamt- und monatlicher Umrechnungspreis, keine versteckten Kosten.
 7. **Affiliate-Kennzeichnung:** Werbung und Verlinkung als Werbung erkennbar (platzierungsklar, Partnername sichtbar).
 8. **Cookie- und Consent-Konzept:** technisch notwendige Cookies ohne Consent-Pflicht, sonstiger Messaufbau nur einwilligungsbasiert.
-9. **Markenprüfung "YourTrip"** wegen your-trips.de (siehe Abschnitt 6.4) vor jedem Invest in die Marke.
+9. **Markenprüfung "YourTrip" wegen your-trips.de und yourtrip.de (siehe Abschnitt 6.4) vor jedem Invest in die Marke.**
 
 Datengrundlagen: GeoNames unter CC BY 4.0 und OpenStreetMap unter ODbL erfordern korrekte Attribution; die Lizenzhinweise sind fest im Produkt zu verankern (bereits im Repository dokumentiert).
 
@@ -298,13 +319,13 @@ Datengrundlagen: GeoNames unter CC BY 4.0 und OpenStreetMap unter ODbL erfordern
 
 ## 13.1 Betriebsumgebung
 
-YourTrip läuft als eigenständiges Docker-Compose-Projekt auf dem bestehenden IONOS-VPS neben GastroOS, jenssmit.de und den Hilfeseiten. Das Routing übernimmt der vorhandene Reverse-Proxy, die Domain your-trip.eu zeigt auf denselben Host. Ressourcenlimits (CPU und Speicher pro Container) verhindern, dass YourTrip die anderen Projekte beeinträchtigt.
+YourTrip läuft als eigenständiges Docker-Compose-Projekt auf dem bestehenden IONOS-VPS neben GastroOS, jenssmit.de und den Hilfeseiten. Das Routing übernimmt der vorhandene Reverse-Proxy, die Domain yourtrip.eu zeigt auf denselben Host. Ressourcenlimits (CPU und Speicher pro Container) verhindern, dass YourTrip die anderen Projekte beeinträchtigt.
 
 ## 13.2 Betriebs- und Sicherheitskonzept
 
 - **Health-Endpoints:** vorhandene Endpunkte für Liveness und Readiness (Datenbankprüfung) werden in das bestehende Web-Check-Setup aufgenommen.
 - **Fehlertracking:** bestehende GlitchTip-Instanz, eigener DSN für YourTrip.
-- **Monitoring:** der geplante Security-Pilot des Businesspiloten erweitert seine Web-Checks (Erreichbarkeit, TLS-Restlaufzeit, Impressum-Regression) um your-trip.eu. Projektspezifische Warnungen (PHP-Schwachstellen analog dem PHP2Shell-Vorfall) greifen für den YourTrip-Container automatisch, weil derselbe PHP-Basisimage-Pin-Prozess genutzt wird.
+- **Monitoring:** der geplante Security-Pilot des Businesspiloten erweitert seine Web-Checks (Erreichbarkeit, TLS-Restlaufzeit, Impressum-Regression) um yourtrip.eu. Projektspezifische Warnungen (PHP-Schwachstellen analog dem PHP2Shell-Vorfall) greifen für den YourTrip-Container automatisch, weil derselbe PHP-Basisimage-Pin-Prozess genutzt wird.
 - **Backups:** tägliches pg_dump des YourTrip-Schemas in den bestehenden Objektspeicher (drei Generationen), vor jedem Deployment ein Backup im Workflow (bereits im Repository so eingerichtet).
 - **Deployment:** GitHub Actions auf Push auf main, Secrets als einzelne GitHub-Secrets nach dem bereits dokumentierten Muster. Keine Zugangsdaten im Repository oder Image.
 - **Recovery-Ziel:** Wiederanlauf innerhalb einer Stunde, Datenverlust maximal 24 Stunden. Für ein Reiseplanungswerkzeug ohne Buchungsdaten akzeptabel.
@@ -319,7 +340,7 @@ Bis 500 gleichzeitige Nutzer ist der gemeinsame VPS ausreichend. Danach Umzug au
 
 | Zeitraum | Meilenstein | Kriterium |
 |---|---|---|
-| Dezember 2026 | Businessplan verabschiedet, Domain your-trip.eu gesichert, Rechtstexte-Entwürfe, Markenrecherche beauftragt | Domain registriert, Generator-Texte vorliegen |
+| Dezember 2026 | Businessplan verabschiedet, Registerrecherche (DPMA, EUIPO) dokumentiert, Nutzungsnachweis yourtrip.eu erstellt, eigene Markenanmeldung eingereicht, Rechtstexte-Entwürfe | Rechercheergebnis liegt vor, Markenanmeldung hat Zeitrang |
 | Januar 2027 | Gewerbeanmeldung (mit GastroOS-Anmeldung koordiniert), Staging-Deployment auf dem VPS, Mollie-Website-Profil | Anmeldung bestätigt, Staging über HTTPS erreichbar |
 | Februar bis März 2027 | Geschlossene Beta über Blog-Leserschaft, Preistest, seitenspezifische Rechtstexte live | 50 bis 200 Beta-Nutzer, Feedback zu KI-Qualität und Preis |
 | April 2027 | Öffentlicher Launch mit Premium-Abo, Rechtstexte final, Widerruf und Kündigungsbutton geprüft | erster zahlender Kunde |
@@ -336,7 +357,7 @@ Die Reihenfolge ist bewusst mit dem GastroOS-Launch (erstes Quartal 2027) versch
 | Risiko | Eintrittswahrscheinlichkeit | Wirkung | Gegenmaßnahme |
 |---|---|---|---|
 | Zeitkonflikt mit Hauptberuf und GastroOS | hoch | Verzögerung des Launch | Meilensteine hinter GastroOS-Betastart gelegt, sechs bis zehn Wochenstunden als Obergrenze, kein Launch unter Zeitdruck |
-| Markenkonflikt mit your-trips.de | mittel | Umbenennung nach Invest | Namensrecherche vor jedem Markenaufbau, Umbenennung vor dem Launch bleibt als Rückfall möglich |
+| Markenkonflikt mit Drittzeichen (your-trips.de, yourtrip.de, mögliche eingetragene Marken) | mittel | Umbenennung nach Invest | Registerrecherche und eigene Markenanmeldung vor jedem Markenaufwand, dokumentierte Nutzungshistorie der Bestandsdomain, Umbenennung vor dem Launch als Rückfalloption |
 | Plattformrisiko: generische KI-Assistenten übernehmen Reiseplanung vollständig | mittel | Preis- und Relevanzverlust | MCP-Endpunkt macht YourTrip zum Werkzeug der Assistenten statt zum Opfer; Daten- und Speicherfunktion als eigenständiger Wert bleibt |
 | USt-Grenze durch kombinierte Umsätze mit GastroOS | mittel | Übergang zur Umsatzsteuerpflicht | monatlicher kombinierter Umsatzreport, Rückstellungen ab 20.000 Euro Lauf | 
 | KI-Kostenausbruch | niedrig | Budgetüberschreitung | Monatslimit im Gateway, Fallback ohne API-Schlüssel, Modellstrategie Small zuerst |
@@ -365,7 +386,8 @@ Die Reihenfolge ist bewusst mit dem GastroOS-Launch (erstes Quartal 2027) versch
 - Mistral Small: rund 0,15 US-Dollar Eingabe und 0,60 US-Dollar Ausgabe je Million Tokens: Mistral-Preislisten und unabhängige Preisdatenbanken (Oktober bis Dezember 2026).
 - Wanderlog Pro 39,99 US-Dollar jährlich, TripIt Pro 49 US-Dollar jährlich: unabhängige Vergleiche, geprüft November 2026.
 - PlanYourTrip kostenlos mit KI-Tageslimit: planyourtrip.travel.
-- your-trips.de als bestehendes Nischenprodukt: your-trips.de.
+- your-trips.de als bestehendes Nischenprodukt: your-trips.de; yourtrip.de als älteres Drittangebot (Impressum Paderborn).
+- Kennzeichenrechtliche Grundlagen (kein Kennzeichenrecht aus bloßer Domainregistrierung; Benutzungszwang; Verwirkung nach Paragraf 21 MarkenG; DPMA-Gebührenordnung mit Grundgebühr für drei Klassen): gesetze-im-internet.de (MarkenG), dejure.org, bettinger.de, dpma.de.
 
 **Aus dem eigenen Umfeld verifiziert:**
 
