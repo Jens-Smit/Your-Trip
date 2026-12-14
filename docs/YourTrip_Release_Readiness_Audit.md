@@ -87,6 +87,28 @@ Abgeschlossene Phase (nach P0-Umsetzung aus PR #3):
 
 Arbeitsliste des Coding-Agenten: `docs/AI_AGENT_TASKPLAN.md` (AP-1 bis AP-12). Manuelle Aufgaben des Betreibers: `docs/FINAL_TASKS_HUMAN.md` (H-1 bis H-7).
 
+## Premium-Billing (Update Umsetzung PB-1 bis PB-9)
+
+Vollständige Umsetzung des Umsetzungsplans `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md`:
+
+- **PB-1 Fundament:** Pakete `mollie/mollie-api-php` ^3.9 und `dompdf/dompdf` ^3.1 (Composer-Audit ohne Advisories), Env-Parameter (`MOLLIE_API_KEY`, `MOLLIE_TESTMODE`, `PREMIUM_*`, `BILLING_*`), `security.yaml` (Webhook öffentlich, Premium-Bereich `ROLE_USER`), Deploy-Workflow um Mollie-Secrets ergänzt.
+- **PB-2 Datenmodell:** `Plan`, `Subscription`, `Invoice`, `User.mollieCustomerId`; Migration `Version20260601120000`; idempotente Plan-Fixtures via `app:fixtures:load`; Bestandsmigrationstest um Premium-Schema erweitert.
+- **PB-3 MollieService-Port:** `App\Billing\MollieSdkGateway` (offizielles SDK, Datenminimierung: Name, E-Mail, userId als Metadatum) hinter `MollieClientInterface`; `MollieClientMock` (GastroOS-Muster) im Test-Env gebunden; `MollieService` ohne Mandantenkontext.
+- **PB-4 Tarif-/Checkout-Seiten:** `/pricing` (öffentlich, Endpreise, Paragraf-19-Hinweis, Links auf Rechtstexte), Checkout mit beiden Pflicht-Checkboxen (serverseitig validiert), `/premium/status`.
+- **PB-5 Webhook/Aktivierung:** `POST /billing/webhook` (öffentlich, rate-limitiert, Zahlung ausschließlich per API verifiziert, Betragsprüfung, Idempotenz über eindeutige `paymentId` am Beleg); doppelte Zustellung aktiviert genau einmal; Willkommens-Mail nur bei erster Zahlung; fehlgeschlagene Zahlung: `past_due`, Nutzer-Mail, Betreiber-Alarm (MONITORING.md).
+- **PB-6 Feature-Gates:** `PremiumService` (canceled behält Premium bis `nextBillingDate`); KI-Limit Premium 100/Tag je Konto, Free unverändert 10/Tag je IP; Free-Tier max. 3 gespeicherte Reisen; Companion 20/Tag (Premium unbegrenzt); PDF-Export (`TripExportService`, dompdf) und Budget-Tagessummen nur mit Premium.
+- **PB-7 Kündigung/Belege:** Kündigungsbutton mit Bestätigungsseite und Restlaufzeit, Bestätigungsmail; fortlaufende Belegnummern (`YT-JJJJJ-0001`); Beleg-PDF mit Pflichtangaben nach Paragraf 14 UStG inkl. Paragraf-19-Hinweis; solange `BILLING_TAX_NUMBER` ungesetzt, zeigt der Beleg einen sichtbaren Platzhalter (Livegang-Blocker, PB-H-4).
+- **PB-8 Betrieb:** `app:billing:sync` täglich (Cron wie `app:planning-sessions:purge`), MONITORING.md um Billing-Sync und failed-payment-Alarm ergänzt.
+- **PB-9 Abnahme:** PHPUnit grün (196 Tests, inkl. 18 neuer Premium-Tests gegen SQLite; Bestandsmigrationstest im PostgreSQL-Job), PHPStan Level 9 ohne Fehler, Composer-Audit ohne Advisories, Twig lint OK; E2E-Spec `tests/e2e/specs/premium.spec.ts` für `/pricing` und Checkout-Pflichtfelder.
+
+**GO-Kriterien für den Premium-Livegang (alle manuell, Betreiber):**
+
+1. PB-H-1: Mollie-Website-Profil und API-Key als Secret hinterlegt.
+2. PB-H-2: vollständiger Probeablauf im Testmodus (Testzahlung, Webhook, Beleg, Kündigung).
+3. PB-H-3: Rechtstexte-Erweiterung (AGB-Premium, Widerruf, DSE-Zahlungsdaten, Preisangaben, Belegangaben) fachkundig geprüft.
+4. PB-H-4: Preise final in Env gesetzt; `BILLING_TAX_NUMBER`/`BILLING_OPERATOR_*` gesetzt (kein Platzhalter live).
+5. PB-H-6: Doppel-Webhook, Beleginhalt, Kündigung mit Restlaufzeit, failed-Zahlung, Logs ohne Überschüsse geprüft.
+
 ## Release-Prüfung (Update 2026-11-28, dritter Stand)
 
 Statische Verifikation des Repository-Stands auf `main` (inkl. PR #5, `7b61327`); jeder Punkt wurde gegen den Code geprüft.

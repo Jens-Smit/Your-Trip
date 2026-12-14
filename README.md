@@ -85,9 +85,25 @@ PostgreSQL-Datenbank aus.
   `php bin/console doctrine:migrations:migrate` (mit vorherigem Backup).
 - Messenger-Worker produktiv betreiben: `php bin/console messenger:consume async`.
 - Aufräumarbeiten zeitgesteuert ausführen:
-  `php bin/console app:planning-sessions:purge` (empfohlen stündlich).
+  `php bin/console app:planning-sessions:purge` (empfohlen stündlich),
+  `php bin/console app:billing:sync` (täglich; Premium-Abo-Abgleich mit Mollie).
 - Health-Checks: `GET /health` (Liveness) und `GET /health/ready` (Readiness,
   prüft die Datenbankverbindung).
+## Premium-Abrechnung (Mollie)
+
+- Premium-Abo monatlich/jährlich über Mollie (`mollie/mollie-api-php`), Testmodus
+  bis zur Livegang-Freigabe (`MOLLIE_TESTMODE=true`, PB-H-2 im Umsetzungsplan
+  `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md`).
+- Preise und Limits aus Env: `PREMIUM_PRICE_MONTHLY_CENTS` (399),
+  `PREMIUM_PRICE_ANNUAL_CENTS` (3499), `PREMIUM_FREE_MAX_TRIPS` (3),
+  `PREMIUM_DAILY_AI_GENERATIONS` (100).
+- Webhook `POST /billing/webhook` (öffentlich, rate-limitiert; Zahlung wird
+  ausschließlich über die Mollie-API verifiziert); Sicherheitsnetz:
+  `php bin/console app:billing:sync` täglich per Cron.
+- Belege als PDF mit Pflichtangaben (Paragraf 14 UStG); solange
+  `BILLING_TAX_NUMBER`/`BILLING_OPERATOR_*` ungesetzt sind, enthält der Beleg
+  einen sichtbaren Platzhalter und blockiert den produktiven Einsatz (PB-H-4).
+
 ## Deployment über GitHub Actions (einzelne Secrets)
 
 `.github/workflows/deploy.yml` deployt den `main`-Stand per SSH auf den

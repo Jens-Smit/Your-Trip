@@ -11,6 +11,8 @@
   - `php bin/console app:planning-sessions:purge`
   - `php bin/console app:ai-usage:purge --days=365`
   - `php bin/console app:affiliate:link-check --limit=50`
+  - `php bin/console app:billing:sync` (PB-8: Abgleich der Premium-Abos mit
+    Mollie als Sicherheitsnetz fuer verpasste Webhooks)
 - Metriken (aggregiert, datenschutzkonform):
   `php bin/console app:metrics:report` – Konten, Reisen, Sitzungen,
   KI-Generierungen (Erfolg/Fallback), Affiliate-Klicks. Keine
@@ -33,5 +35,9 @@ ergebnis des Betreibers und im Code integriert:
   2. wachsende `failed`-Queue (`app:messenger:stats`, z. B. per Cron mit
      Alarm bei > 0 Nachrichten),
   3. hohe Fallback-Quote der KI-Generierungen (`app:metrics:report`).
+  4. fehlgeschlagene Premium-Zahlungen: `MollieService` loggt bei jeder
+     fehlgeschlagenen Zahlung einen ERROR (`Premium-Zahlung fehlgeschlagen`)
+     und setzt das Abo auf `past_due` - Alarm auf dieses Issue einrichten
+     (Betreiber-Hinweis an den Nutzer erfolgt automatisch per E-Mail).
 - Correlation: jede Anfrage erhält im Sentry-SDK eine Trace-ID; Monolog-
   Meldungen bleiben rotierend auf dem Host (siehe oben).
