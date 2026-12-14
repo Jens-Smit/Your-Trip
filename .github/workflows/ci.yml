@@ -87,6 +87,7 @@ jobs:
           DATABASE_URL: "postgresql://ci:ci@127.0.0.1:5432/ci?serverVersion=16"
           MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
           AFFILIATE_ENCRYPTION_KEY: "Y2ktZXhhbXBsZS0zMi1ieXRlLWtleS1ub3QtcHJvZCE="
+          SENTRY_DSN: "https://examplePublicKey@glitchtip.example.com/1"
 
   postgres-integration:
     name: PHPUnit gegen PostgreSQL (Integration)
@@ -163,7 +164,7 @@ jobs:
           APP_SECRET=e2e-test-secret-not-for-production-00
           DATABASE_URL="sqlite:///${{ github.workspace }}/var/e2e.db"
           MESSENGER_TRANSPORT_DSN=sync://
-          OPENAI_API_KEY=
+          MISTRAL_API_KEY=
           AFFILIATE_ENCRYPTION_KEY="dGVzdC1vbmx5LWFmZmlsaWF0ZS1lbmNyeXB0aW9uMDA="
           DEFAULT_URI="http://127.0.0.1:8090"
           MAILER_DSN=null://null

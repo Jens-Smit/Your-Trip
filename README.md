@@ -19,14 +19,14 @@ composer install
 # PostgreSQL aufsetzen (.env: DATABASE_URL), dann Schema per Migration aufbauen:
 php bin/console doctrine:migrations:migrate
 # AI konfigurieren (optional – ohne Key nutzt die App den deterministischen Fallback):
-# OPENAI_API_KEY=sk-... in .env.local
+# MISTRAL_API_KEY=sk-... in .env.local
 php bin/console server:run   # oder symfony serve
 ```
 
 `doctrine:schema:update --force` darf nicht mehr für produktive Schemata
 verwendet werden; Schemaänderungen laufen ausschließlich über Doctrine-Migrationen.
 
-Ohne `OPENAI_API_KEY` erstellt `TripPlanningService` den Reiseentwurf über den
+Ohne `MISTRAL_API_KEY` erstellt `TripPlanningService` den Reiseentwurf über den
 deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
 
 ## Automatischer Destination-Aufbau
@@ -72,7 +72,7 @@ PostgreSQL-Datenbank aus.
 ## Produktionseinsatz / Deployment
 
 - `APP_ENV=prod`, `APP_DEBUG=0` sowie `APP_SECRET`, `DATABASE_URL`,
-  `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `DEFAULT_URI` und
+  `MESSENGER_TRANSPORT_DSN`, `MISTRAL_API_KEY`, `DEFAULT_URI` und
   `AFFILIATE_ENCRYPTION_KEY` werden ausschließlich als Deployment-Umgebung
   injiziert – niemals in Git oder Image.
 - `AFFILIATE_ENCRYPTION_KEY` (Base64 von 32 Zufallsbytes, z. B.
@@ -88,6 +88,27 @@ PostgreSQL-Datenbank aus.
   `php bin/console app:planning-sessions:purge` (empfohlen stündlich).
 - Health-Checks: `GET /health` (Liveness) und `GET /health/ready` (Readiness,
   prüft die Datenbankverbindung).
+## Deployment über GitHub Actions (einzelne Secrets)
+
+`.github/workflows/deploy.yml` deployt den `main`-Stand per SSH auf den
+Produktionshost (manueller Start, `workflow_dispatch`, GitHub Environment
+`production`). Alle Werte kommen aus **einzelnen GitHub Secrets**:
+
+| Secret | Verwendung |
+|---|---|
+| `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`, `DEPLOY_PATH` | SSH-Deploy |
+| `APP_SECRET`, `DEFAULT_URI`, `TRUSTED_PROXIES` | App-Basis |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DATABASE_URL` (vom Workflow mit `rawurlencode` zusammengesetzt – Sonderzeichen im Passwort sind unkritisch) |
+| `MAILER_HOST`, `MAILER_PORT`, `MAILER_USER`, `MAILER_PASSWORD`, `MAILER_FROM` | `MAILER_DSN` (ebenso URL-encoded zusammengesetzt) |
+| `MISTRAL_API_KEY` | KI-Plattform Mistral |
+| `AFFILIATE_ENCRYPTION_KEY` | Credential-Verschlüsselung |
+| `SENTRY_DSN` | GlitchTip-Fehlertracking (Pflicht in Produktion) |
+
+Der Workflow erzeugt `.env` auf dem Host, baut die Container, nimmt vor
+der Migration ein `pg_dump`-Backup, migriert und verifiziert mit
+`app:deployment:check` plus `/health`-Smoke-Test. Secrets werden nie als
+fertige DSN mit Sonderzeichen konfiguriert.
+
 - Docker-Image: `docker build -t yourtrip .` – Apache routet über
   `FallbackResource` auf `public/index.php`, nur `public/` ist erreichbar,
   `.env*`-Dateien werden nicht ins Image kopiert (`.dockerignore`).

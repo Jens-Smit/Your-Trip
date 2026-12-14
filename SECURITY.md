@@ -43,7 +43,15 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   die Anbieterkosten (`AiUsageGuard`); bei Erschöpfung greift der
   Fallback. Der Fallback ist in der UI transparent als solcher gekennzeichnet.
 - Secrets: keine produktiven Secrets im Repository oder Docker-Image;
-  `APP_SECRET`, `DATABASE_URL` etc. werden ausschließlich zur Laufzeit injiziert.
+  `APP_SECRET`, `DATABASE_URL`, `MISTRAL_API_KEY`, `SENTRY_DSN` etc. werden
+  ausschließlich zur Laufzeit injiziert. Das Deployment
+  (`.github/workflows/deploy.yml`) liest Mail-Server/Benutzer/Passwort und
+  DB-Zugriff aus einzelnen GitHub Secrets und setzt `DATABASE_URL`/
+  `MAILER_DSN` erst im Workflow URL-encoded zusammen (keine Probleme mit
+  Sonderzeichen in Passwörtern).
+- Fehlertracking: GlitchTip (Sentry-API-kompatibel) über `SENTRY_DSN`
+  (`sentry/sentry-symfony`, `send_default_pii: false`); der Deployment-Check
+  verlangt den DSN in Produktion.
 - Bereinigung und Aufbewahrungsfristen (AP-7):
   - Anonyme Planungssitzungen: 48 Stunden, danach Löschung inklusive nicht
     gespeicherter Entwürfe (`app:planning-sessions:purge`, täglich per Cron).

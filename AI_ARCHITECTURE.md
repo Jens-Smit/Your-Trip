@@ -45,6 +45,21 @@ Die Domänen-Logik hängt nur an den Ports – Unit-Tests brauchen keinen API-Ke
 Token-Usage des Agenten kann über `$agent->call()->getMetadata()->get('token_usage')`
 ausgelesen werden (siehe offizielle Doku); Erfassung und Persistenz je Generierung (Modell, Laufzeit, `token_usage`, Fallback-Nutzung, Kosten) ist als AP-3 im AI-Agent-Aufgabenplan (`docs/AI_AGENT_TASKPLAN.md`) geplant.
 
+"## KI-Plattform: Mistral (Abschnitt 10.7 des Gesamtkonzepts)
+
+Umgestellt von der OpenAI- auf die Mistral-Plattform
+(`symfony/ai-mistral-platform`, offizielles Paket; `symfony/ai-open-ai-platform`
+entfernt). Die Ports/Adapter in `src/AI` bleiben unveraendert (Agenten werden
+per Service-ID `ai.platform.mistral` referenziert):
+
+| Agent | Modell (Default) | Verwendung |
+|---|---|---|
+| `trip_planner` | `mistral-medium-latest` (`AI_PLANNER_MODEL`) | vollstaendige Reiseplanungen, striktes JSON |
+| `companion` | `mistral-small-latest` (`AI_COMPANION_MODEL`) | Travel Companion, kostensensible Dialoge |
+
+Secrets: `MISTRAL_API_KEY` (ersetzt `OPENAI_API_KEY`); ohne Key greift der
+deterministische Fallback. Nutzungserfassung speichert Provider `mistral`.
+
 ## Nutzungslimits und Kostendeckelung (AP-3)
 
 - Pro IP und Tag werden höchstens 10 KI-Generierungen erlaubt

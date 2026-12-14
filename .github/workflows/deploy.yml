@@ -1,0 +1,143 @@
+name: Deployment (Produktion)
+
+# Deployment auf den Produktionshost per SSH. Alle Werte kommen aus
+# einzelnen GitHub Secrets (nie als fertige DSN mit Sonderzeichen):
+# Mail-Server, Benutzer, Passwort und Datenbankzugriff werden hier mit
+# rawurlencode zu MAILER_DSN / DATABASE_URL zusammengesetzt, damit
+# Sonderzeichen in Passwoertern keine Probleme verursachen.
+#
+# Benoetigte GitHub Secrets:
+#   SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH
+#   APP_SECRET, DEFAULT_URI
+#   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+#   MAILER_HOST, MAILER_PORT, MAILER_USER, MAILER_PASSWORD, MAILER_FROM
+#   MISTRAL_API_KEY, AFFILIATE_ENCRYPTION_KEY, SENTRY_DSN, TRUSTED_PROXIES
+#
+# Optional: GitHub Environment "production" fuer Approvals verwenden.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deployment-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, env aus Secrets, SSH-Deploy, Migrationen, Smoke-Test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Umgebungsdatei aus einzelnen Secrets erzeugen
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          DEFAULT_URI: ${{ secrets.DEFAULT_URI }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          MAILER_HOST: ${{ secrets.MAILER_HOST }}
+          MAILER_PORT: ${{ secrets.MAILER_PORT }}
+          MAILER_USER: ${{ secrets.MAILER_USER }}
+          MAILER_PASSWORD: ${{ secrets.MAILER_PASSWORD }}
+          MAILER_FROM: ${{ secrets.MAILER_FROM }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          AFFILIATE_ENCRYPTION_KEY: ${{ secrets.AFFILIATE_ENCRYPTION_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          TRUSTED_PROXIES: ${{ secrets.TRUSTED_PROXIES }}
+        run: |
+          set -euo pipefail
+          {
+            echo 'APP_ENV=prod'
+            echo 'APP_DEBUG=0'
+            printf 'APP_SECRET=%s\n' "$APP_SECRET"
+            # Datenbank: Einzelwerte aus den Secrets, URL-encoded zusammengefasst
+            printf 'DATABASE_URL="postgresql://%s:%s@%s:%s/%s?serverVersion=16&charset=utf8"\n' \
+              "$(php -r 'echo rawurlencode($argv[1]);' "$DB_USER")" \
+              "$(php -r 'echo rawurlencode($argv[1]);' "$DB_PASSWORD")" \
+              "$DB_HOST" "$DB_PORT" "$DB_NAME"
+            echo 'MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0'
+            printf 'MISTRAL_API_KEY=%s\n' "$MISTRAL_API_KEY"
+            echo 'AI_PLANNER_MODEL=mistral-medium-latest'
+            echo 'AI_COMPANION_MODEL=mistral-small-latest'
+            printf 'AFFILIATE_ENCRYPTION_KEY=%s\n' "$AFFILIATE_ENCRYPTION_KEY"
+            printf 'SENTRY_DSN=%s\n' "$SENTRY_DSN"
+            printf 'DEFAULT_URI=%s\n' "$DEFAULT_URI"
+            printf 'TRUSTED_PROXIES=%s\n' "${TRUSTED_PROXIES:-}"
+            # Mail-Server: Host, Benutzer und Passwort einzeln, URL-encoded
+            printf 'MAILER_DSN="smtp://%s:%s@%s:%s"\n' \
+              "$(php -r 'echo rawurlencode($argv[1]);' "$MAILER_USER")" \
+              "$(php -r 'echo rawurlencode($argv[1]);' "$MAILER_PASSWORD")" \
+              "$MAILER_HOST" "$MAILER_PORT"
+            printf 'MAILER_FROM=%s\n' "$MAILER_FROM"
+            printf 'POSTGRES_DB=%s\n' "$DB_NAME"
+            printf 'POSTGRES_USER=%s\n' "$DB_USER"
+            printf 'POSTGRES_PASSWORD=%s\n' "$DB_PASSWORD"
+          } > deploy.env
+
+      - name: SSH-Zugang einrichten
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Code aktualisieren
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_PATH' && git fetch origin && git reset --hard origin/main"
+
+      - name: Umgebungsdatei uebertragen (einzelne Secrets, zusammengesetzte DSNs)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          scp -P "${SSH_PORT:-22}" deploy.env "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/.env"
+
+      - name: Backup, Container-Update und Migrationen
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
+            docker compose build --pull && \
+            docker compose up -d && \
+            sleep 5 && \
+            mkdir -p var/backups && \
+            docker compose exec -T database pg_dump -U \$POSTGRES_USER \$POSTGRES_DB > var/backups/pre-deploy-\$(date +%Y%m%d-%H%M%S).dump"
+
+      - name: Deployment-Check und Smoke-Test
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEFAULT_URI: ${{ secrets.DEFAULT_URI }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
+            docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
+            docker compose exec -T php php bin/console app:deployment:check && \
+            curl -fsS '$DEFAULT_URI/health' && curl -fsS '$DEFAULT_URI/health/ready'"

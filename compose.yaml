@@ -30,9 +30,12 @@ services:
       APP_SECRET: ${APP_SECRET}
       DATABASE_URL: ${DATABASE_URL}
       MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY}
+      AI_PLANNER_MODEL: ${AI_PLANNER_MODEL:-mistral-medium-latest}
+      AI_COMPANION_MODEL: ${AI_COMPANION_MODEL:-mistral-small-latest}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+      SENTRY_DSN: ${SENTRY_DSN:-}
       MAILER_DSN: ${MAILER_DSN:-null://null}
       MAILER_FROM: ${MAILER_FROM:-no-reply@yourtrip.example}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
@@ -51,9 +54,12 @@ services:
       APP_SECRET: ${APP_SECRET}
       DATABASE_URL: ${DATABASE_URL}
       MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default?auto_setup=0}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY}
+      AI_PLANNER_MODEL: ${AI_PLANNER_MODEL:-mistral-medium-latest}
+      AI_COMPANION_MODEL: ${AI_COMPANION_MODEL:-mistral-small-latest}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
+      SENTRY_DSN: ${SENTRY_DSN:-}
       MAILER_DSN: ${MAILER_DSN:-null://null}
       MAILER_FROM: ${MAILER_FROM:-no-reply@yourtrip.example}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}

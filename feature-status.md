@@ -51,7 +51,9 @@
 | Startverhalten bei DB-Ausfall | tested | `/health` ohne DB (kein Crash-Loop), `/health/ready` 503, Worker warten mit `--sleep=1` + `restart: unless-stopped` (AP-1) |
 | Backup-/Restore-Skripte (pg_dump) | implemented | `scripts/db/backup.sh` / `restore.sh`; Echtausfuehrung obliegt dem Betreiber (H-5) (AP-2) |
 | PHPUnit gegen PostgreSQL | implemented | CI-Job `postgres-integration`; Schema-Reset je Test (AP-2) |
-| Monitoring (GlitchTip/Sentry) | planned | Betreiber-Entscheidung Self-Hosted vs. SaaS (AP-11); Vorgehen dokumentiert in `docs/MONITORING.md` |
+| Monitoring (GlitchTip) | implemented | `sentry/sentry-symfony`, `SENTRY_DSN` (GlitchTip, Sentry-API-kompatibel), PII-Off; Deployment-Check verlangt DSN; Alarmierung eingerichtet werden in GlitchTip (AP-11, siehe `docs/MONITORING.md`) |
+| KI-Plattform Mistral | implemented | `symfony/ai-mistral-platform`, `trip_planner`=`mistral-medium-latest`, `companion`=`mistral-small-latest`, `MISTRAL_API_KEY`; Fallback unveraendert (Abschnitt 10.7) |
+| Deployment-Workflow (GitHub Secrets) | implemented | `.github/workflows/deploy.yml`: SSH-Deploy, einzelne Secrets (Mail/DB/KI), URL-encoded DSN-Zusammensetzung, Backup vor Migration, Deployment-Check + Smoke-Test |
 | Messenger-Restpunkte | tested | Retry-Strategie bewusst konfiguriert (3 Versuche, exponentieller Backoff), Doppelzustellungs-/Idempotenztest, Queue-Ueberwachung `app:messenger:stats` (AP-11) |
 | Retention/Datenminimierung | tested | Rotierende Logs (14 Tage, `MONOLOG_MAX_FILES`), `app:ai-usage:purge` (365 Tage), Sitzungen 48 h; Prompt-Datenminimierung dokumentiert (AP-7) |
 | Fixtures + redaktioneller Admin-Bereich | tested | `app:fixtures:load` (idempotent, Luebeck-Fixture), Admin-CRUD fuer Destinationen/Places (anlegen, bearbeiten, veröffentlichen/deaktivieren, CSRF) (AP-10) |

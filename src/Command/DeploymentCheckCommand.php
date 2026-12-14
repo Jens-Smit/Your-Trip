@@ -34,6 +34,7 @@ final class DeploymentCheckCommand extends Command
         private readonly string $databaseUrl,
         private readonly string $messengerTransportDsn,
         private readonly string $affiliateEncryptionKey,
+        private readonly string $sentryDsn,
     ) {
         parent::__construct();
     }
@@ -108,6 +109,10 @@ final class DeploymentCheckCommand extends Command
 
         if (preg_match(self::AFFILIATE_ENCRYPTION_KEY_PATTERN, $this->affiliateEncryptionKey) !== 1) {
             $problems[] = 'AFFILIATE_ENCRYPTION_KEY fehlt oder ist kein gueltiger Base64-Schluessel (32 Bytes).';
+        }
+
+        if (preg_match('~^https://~i', $this->sentryDsn) !== 1) {
+            $problems[] = 'SENTRY_DSN fehlt (GlitchTip-Fehlertracking ist Pflicht in Produktion).';
         }
 
         return $problems;

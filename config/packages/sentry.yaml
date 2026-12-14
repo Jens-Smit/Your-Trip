@@ -1,0 +1,7 @@
+# GlitchTip (Sentry-API-kompatibel) als Fehlertracking- und Alarmierungssystem.
+# SENTRY_DSN zeigt auf die GlitchTip-Instanz des Betreibers; ohne DSN ist das
+# Bundle inaktiv (z. B. Entwicklung/Tests).
+sentry:
+    dsn: '%env(default::SENTRY_DSN)%'
+    options:
+        send_default_pii: false
