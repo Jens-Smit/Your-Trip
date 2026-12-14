@@ -51,10 +51,13 @@ deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
   Testlink erzeugt und bestätigt wurde.
 - Technische und fachliche Partnerdokumentation: `docs/AFFILIATE_PARTNERS.md`.
 - Produktion: `docker compose up -d` startet Datenbank, App (Apache, Healthcheck
-  auf `/health`) und einen dauerhaften Messenger-Worker
+  auf `/health`), einen dauerhaften Messenger-Worker
   (`messenger:consume async`, sauber beendbar via `messenger:stop-workers`
   bzw. `--time-limit`; fehlgeschlagene Nachrichten landen im `failed`-Transport
-  und sind über `messenger:failed:show` administrierbar).
+  und sind über `messenger:failed:show` administrierbar) sowie einen
+  Scheduler-Container (`docker/scheduler/scheduler.sh`): stündlich
+  `app:planning-sessions:purge`, täglich `app:ai-usage:purge`,
+  `app:affiliate:link-check --limit=50` und `app:billing:sync`.
 
 ## Tests & Qualität
 
@@ -84,9 +87,11 @@ PostgreSQL-Datenbank aus.
 - Schemaaufbau und -änderungen ausschließlich über
   `php bin/console doctrine:migrations:migrate` (mit vorherigem Backup).
 - Messenger-Worker produktiv betreiben: `php bin/console messenger:consume async`.
-- Aufräumarbeiten zeitgesteuert ausführen:
-  `php bin/console app:planning-sessions:purge` (empfohlen stündlich),
-  `php bin/console app:billing:sync` (täglich; Premium-Abo-Abgleich mit Mollie).
+- Aufräumarbeiten und Billing-Sync laufen produktiv automatisch über den
+  Scheduler-Container (compose-Service `scheduler`). Bei Betrieb ohne Docker
+  sind `app:planning-sessions:purge` (stündlich), `app:ai-usage:purge`,
+  `app:affiliate:link-check` und `app:billing:sync` (täglich) per Cron
+  einzuplanen.
 - Health-Checks: `GET /health` (Liveness) und `GET /health/ready` (Readiness,
   prüft die Datenbankverbindung).
 ## Premium-Abrechnung (Mollie)
@@ -99,7 +104,8 @@ PostgreSQL-Datenbank aus.
   `PREMIUM_DAILY_AI_GENERATIONS` (100).
 - Webhook `POST /billing/webhook` (öffentlich, rate-limitiert; Zahlung wird
   ausschließlich über die Mollie-API verifiziert); Sicherheitsnetz:
-  `php bin/console app:billing:sync` täglich per Cron.
+  `app:billing:sync` läuft täglich über den Scheduler-Container
+  (compose-Service `scheduler`).
 - Belege als PDF mit Pflichtangaben (Paragraf 14 UStG); solange
   `BILLING_TAX_NUMBER`/`BILLING_OPERATOR_*` ungesetzt sind, enthält der Beleg
   einen sichtbaren Platzhalter und blockiert den produktiven Einsatz (PB-H-4).
