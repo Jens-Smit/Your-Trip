@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Premium – YourTrip{% endblock %}
+
+{% block meta_description %}YourTrip Premium: mehr KI-Reiseentwuerfe, unbegrenzte Reisen und Reiseassistent, PDF-Export und erweitertes Budget-Tracking.{% endblock %}
+
+{% block body %}
+<h1>YourTrip Premium</h1>
+<p class="muted">Der kostenlose Tarif bleibt vollstaendig nutzbar. Premium schaltet zusaetzliche Kapazitaet und Funktionen frei.</p>
+
+<div class="card">
+    <h2>Premium monatlich</h2>
+    <p><strong>{{ (priceMonthlyCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro</strong> je Monat (Grundpreis)</p>
+    <ul>
+        <li>100 KI-Reiseentwuerfe je Tag je Konto</li>
+        <li>Unbegrenzt gespeicherte Reisen</li>
+        <li>Unbegrenzte Fragen an den Travel Companion</li>
+        <li>PDF-Export deiner Reisen</li>
+        <li>Budget-Tracking mit Tagessummen</li>
+    </ul>
+    {% if app.user %}
+        <form action="{{ path('app_premium_checkout', { planKey: 'monthly' }) }}" method="post">
+            {{ include('premium/_checkout_checkboxes.html.twig') }}
+            <button class="btn" type="submit">Jetzt buchen (monatlich)</button>
+        </form>
+    {% else %}
+        <p><a class="btn" href="{{ path('app_login') }}">Anmelden zum Buchen</a></p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Premium jaehrlich</h2>
+    <p><strong>{{ (priceAnnualCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro</strong> je Jahr</p>
+    <p class="muted">Entspricht {{ (monthlyComparisonCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro je Monat.</p>
+    <ul>
+        <li>Alle monatlichen Premium-Funktionen</li>
+        <li>12 Monate Laufzeit, taggenau kuendbar</li>
+    </ul>
+    {% if app.user %}
+        <form action="{{ path('app_premium_checkout', { planKey: 'annual' }) }}" method="post">
+            {{ include('premium/_checkout_checkboxes.html.twig') }}
+            <button class="btn" type="submit">Jetzt buchen (jaehrlich)</button>
+        </form>
+    {% else %}
+        <p><a class="btn" href="{{ path('app_login') }}">Anmelden zum Buchen</a></p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3>Preisangaben und Rechtliches</h3>
+    <p class="muted">
+        Alle Preise sind Endpreise. Kleinstunternehmer nach &sect; 19 UStG:
+        Umsatzsteuer wird nicht ausgewiesen (Kleinunternehmerregelung).
+        Abrechnung und Zahlung erfolgen &uuml;ber unseren Zahlungsdienstleister
+        Mollie. Mit der Buchung beginnt der Vertrag sofort; Details regeln
+        AGB und Widerrufsbelehrung (siehe
+        <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>).
+    </p>
+    <p class="muted">
+        Abo verl&auml;ngert sich zum Laufzeitende, wenn es nicht gek&uuml;ndigt wird.
+        K&uuml;ndigung jederzeit &uuml;ber den K&uuml;ndigungsbutton in deinem Konto
+        zum Laufzeitende (Gesetz f&uuml;r faire Verbrauchervertr&auml;ge).
+    </p>
+</div>
+{% endblock %}

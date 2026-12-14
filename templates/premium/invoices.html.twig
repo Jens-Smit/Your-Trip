@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Premium-Belege – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Premium-Belege</h1>
+
+{% if invoices is empty %}
+    <p class="muted">Noch keine Belege vorhanden.</p>
+{% else %}
+    <div class="card">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Nummer</th>
+                <th scope="col">Datum</th>
+                <th scope="col">Zeitraum</th>
+                <th scope="col">Betrag</th>
+                <th scope="col">Download</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for invoice in invoices %}
+                <tr>
+                    <td>{{ invoice.number }}</td>
+                    <td>{{ invoice.issuedAt|date('d.m.Y') }}</td>
+                    <td>{{ invoice.periodStart|date('d.m.Y') }} &ndash; {{ invoice.periodEnd|date('d.m.Y') }}</td>
+                    <td>{{ (invoice.amountCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro</td>
+                    <td><a href="{{ path('app_premium_invoice_download', { id: invoice.id }) }}">PDF</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}
