@@ -1,11 +1,12 @@
-FROM php:8.4-fpm AS runtime
+# mirror.gcr.io spiegelt Docker Hub und vermeidet 429-Ratelimits (Shared Runner / VPS)
+FROM mirror.gcr.io/library/php:8.4-fpm AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         nginx libpq-dev unzip git curl \
     && docker-php-ext-install pdo pdo_pgsql opcache \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=mirror.gcr.io/library/composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/app
 
