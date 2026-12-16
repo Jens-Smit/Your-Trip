@@ -228,6 +228,9 @@ jobs:
             sleep 2
           done
           echo "Health check failed"
+          curl -v http://127.0.0.1:8088/health || true
           docker logs yourtrip-smoke || true
+          docker exec yourtrip-smoke cat /var/log/nginx/yourtrip_error.log || true
+          docker exec yourtrip-smoke cat /var/www/app/var/log/prod.log 2>/dev/null | tail -20 || true
           docker rm -f yourtrip-smoke
           exit 1
