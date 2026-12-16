@@ -49,6 +49,16 @@ services:
       BILLING_OPERATOR_NAME: ${BILLING_OPERATOR_NAME:-}
       BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
     restart: unless-stopped
+    networks:
+      - default
+      - webproxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=webproxy"
+      - "traefik.http.routers.yourtrip.rule=Host(`yourtrip.eu`)"
+      - "traefik.http.routers.yourtrip.entrypoints=websecure"
+      - "traefik.http.routers.yourtrip.tls.certresolver=letsencrypt"
+      - "traefik.http.services.yourtrip.loadbalancer.server.port=80"
 
   worker:
     build: .
@@ -117,6 +127,10 @@ services:
       BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
     restart: unless-stopped
     command: ["/bin/sh", "docker/scheduler/scheduler.sh"]
+
+networks:
+  webproxy:
+    external: true
 
 volumes:
 ###> doctrine/doctrine-bundle ###

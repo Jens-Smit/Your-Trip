@@ -137,11 +137,11 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
-            docker compose build --pull && \
-            docker compose up -d && \
+            docker compose -f compose.yaml build --pull && \
+            docker compose -f compose.yaml up -d && \
             sleep 5 && \
             mkdir -p var/backups && \
-            docker compose exec -T database pg_dump -U \$POSTGRES_USER \$POSTGRES_DB > var/backups/pre-deploy-\$(date +%Y%m%d-%H%M%S).dump"
+            docker compose -f compose.yaml exec -T database pg_dump -U \$POSTGRES_USER \$POSTGRES_DB > var/backups/pre-deploy-\$(date +%Y%m%d-%H%M%S).dump"
 
       - name: Deployment-Check und Smoke-Test
         env:
@@ -152,6 +152,6 @@ jobs:
           DEFAULT_URI: ${{ secrets.DEFAULT_URI }}
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
-            docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
-            docker compose exec -T php php bin/console app:deployment:check && \
+            docker compose -f compose.yaml exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
+            docker compose -f compose.yaml exec -T php php bin/console app:deployment:check && \
             curl -fsS '$DEFAULT_URI/health' && curl -fsS '$DEFAULT_URI/health/ready'"
