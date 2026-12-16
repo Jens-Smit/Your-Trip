@@ -23,9 +23,9 @@
 | Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; anonyme Planungssitzungen 10/Stunde je IP (AP-5); `TRUSTED_PROXIES` fuer `X-Forwarded-For` |
 | Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
-| Frontend-Assets | implemented | CSS aus `public/css`, Apache-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
+| Frontend-Assets | implemented | CSS aus `public/css`, nginx-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
 | Doctrine-Migrationen | tested | CI migriert leere PostgreSQL-DB; Bestandsmigration-Test (vorheriges Release-Schema, Daten bleiben erhalten) laeuft im CI-Job `postgres-integration`; Rollback-/Forward-Fix-Strategie in DATABASE.md (AP-2) |
-| Apache-Fallback-Routing im Docker-Image | implemented | `FallbackResource`, nur `public/` erreichbar, `.dockerignore` |
+| nginx-Fallback-Routing im Docker-Image | implemented | `try_files ... /index.php`, nur `public/` erreichbar, `.dockerignore` |
 | Premium-Abrechnung (Mollie, PB-1 bis PB-9) | tested | Tarif-/Checkout-Seiten (`/pricing`), Webhook `/billing/webhook` mit API-Verifizierung und Idempotenz, Kündigung mit Restlaufzeit, fortlaufende Belege als PDF (Paragraph 14 UStG), `app:billing:sync`; SDK `mollie/mollie-api-php` ^3.9, Mock-Bindung im Test-Env; Details `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md` |
 | Premium-Feature-Gates | tested | Free-Tier: max. 3 gespeicherte Reisen (`PREMIUM_FREE_MAX_TRIPS`), Companion 20/Tag; Premium: 100 KI-Entwürfe/Tag je Konto, unbegrenzte Reisen/Companion, PDF-Export, Budget-Tagessummen |
 | Kartenansicht (MapLibre) | planned | Nicht Teil des ersten Releaseversprechens |
@@ -43,7 +43,7 @@
 | Freitext-Destinationssuche im Wizard | implemented | `DestinationResolver` legt unbekannte Ziele on demand an; Planung ohne touristische Zusatzdaten moeglich |
 | Affiliate-Zuordnung fuer Unterkuenfte | implemented | `AccommodationOfferMatcher`, nicht blockierend; Linkgenerierung nur mit aktiven, unterstuetzten Partnern |
 | PostGIS | planned | aktuell Float-Koordinaten |
-| Docker | implemented | Prod-Image mit Apache-VHost, Healthcheck, keine Env-Dateien im Image |
+| Docker | implemented | Prod-Image mit nginx-Serverblock + PHP-FPM, Healthcheck, keine Env-Dateien im Image |
 | Rechtstexte | implemented | Datenflüsse der tatsächlichen Implementierung; Impressum mit Betreiberangaben ergänzt (Jens Smit, Einzelunternehmen, info@yourtrip.eu), DSE um Empfänger (IONOS SE, Mistral AI, Mollie), Speicherfristen und Drittlandtransfers konkretisiert; fachkundige Prüfung vor Livegang erforderlich (PB-H-3) |
 | Release-Planung: Implementierungsauftrag und Aufgabenpläne | implemented | `docs/IMPLEMENTIERUNGSAUFTRAG.md` (verbindliche Vorgabe), `docs/AI_AGENT_TASKPLAN.md` (Coding-Agent), `docs/FINAL_TASKS_HUMAN.md` (Betreiber) |
 | KI-Nutzungs-/Kostenerfassung (Modell, token_usage, Laufzeit, Fallback) | tested | `AiGenerationUsage` je Generierung; Nutzungslimits (10/Tag je IP, Tages-Tokenbudget `AI_DAILY_TOKEN_BUDGET`), Fallback transparent in der UI gekennzeichnet (`used_ai`, Migration `Version20260501120000`); Log-Redaktionstests (AP-3) |

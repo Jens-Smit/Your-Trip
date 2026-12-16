@@ -50,8 +50,8 @@ deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
   Betreiber; ein Partner wird erst mit Status `active` beworben, wenn ein
   Testlink erzeugt und bestätigt wurde.
 - Technische und fachliche Partnerdokumentation: `docs/AFFILIATE_PARTNERS.md`.
-- Produktion: `docker compose up -d` startet Datenbank, App (Apache, Healthcheck
-  auf `/health`), einen dauerhaften Messenger-Worker
+- Produktion: `docker compose up -d` startet Datenbank, App (nginx + PHP-FPM,
+  Healthcheck auf `/health`), einen dauerhaften Messenger-Worker
   (`messenger:consume async`, sauber beendbar via `messenger:stop-workers`
   bzw. `--time-limit`; fehlgeschlagene Nachrichten landen im `failed`-Transport
   und sind über `messenger:failed:show` administrierbar) sowie einen
@@ -138,8 +138,8 @@ der Migration ein `pg_dump`-Backup, migriert und verifiziert mit
 `app:deployment:check` plus `/health`-Smoke-Test. Secrets werden nie als
 fertige DSN mit Sonderzeichen konfiguriert.
 
-- Docker-Image: `docker build -t yourtrip .` – Apache routet über
-  `FallbackResource` auf `public/index.php`, nur `public/` ist erreichbar,
+- Docker-Image: `docker build -t yourtrip .` – nginx routet über
+  `try_files` auf `public/index.php`, nur `public/` ist erreichbar,
   `.env*`-Dateien werden nicht ins Image kopiert (`.dockerignore`).
 
 ## Release-Planung

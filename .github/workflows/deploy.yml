@@ -19,6 +19,8 @@ name: Deployment (Produktion)
 # Optional: GitHub Environment "production" fuer Approvals verwenden.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

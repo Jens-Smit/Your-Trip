@@ -12,7 +12,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # mirror.gcr.io spiegelt Docker Hub und vermeidet 429-Ratelimits auf den Shared Runnern
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: yourtrip
           POSTGRES_PASSWORD: yourtrip
@@ -95,7 +96,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # mirror.gcr.io spiegelt Docker Hub und vermeidet 429-Ratelimits auf den Shared Runnern
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: yourtrip
           POSTGRES_PASSWORD: yourtrip
@@ -196,8 +198,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build Docker image
-        run: docker build -t yourtrip:ci-${{ github.sha }} .
+      - name: Build Docker image (mit Retry gegen Docker-Hub-Ratelimit 429)
+        run: |
+          for i in 1 2 3 4 5; do
+            if docker build -t yourtrip:ci-${{ github.sha }} .; then
+              exit 0
+            fi
+            echo "Docker build attempt $i failed, retrying after backoff..."
+            sleep $((i * 60))
+          done
+          echo "Docker build failed after 5 attempts"
+          exit 1
 
       - name: Smoke test (container startet, Health-Check erreichbar)
         run: |

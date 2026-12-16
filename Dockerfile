@@ -1,7 +1,7 @@
-FROM php:8.4-apache AS runtime
+FROM php:8.4-fpm AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpq-dev unzip git curl \
+        nginx libpq-dev unzip git curl \
     && docker-php-ext-install pdo pdo_pgsql opcache \
     && rm -rf /var/lib/apt/lists/*
 
@@ -15,14 +15,19 @@ RUN composer install --no-dev --no-scripts --no-progress --no-autoloader
 COPY . .
 RUN composer dump-autoload --optimize --classmap-authoritative
 
-RUN rm -f /etc/apache2/sites-enabled/000-default.conf \
-    && cp docker/apache/yourtrip.conf /etc/apache2/sites-available/yourtrip.conf \
-    && ln -s /etc/apache2/sites-available/yourtrip.conf /etc/apache2/sites-enabled/yourtrip.conf \
-    && a2enmod rewrite headers expires
+COPY docker/nginx/yourtrip.conf /etc/nginx/sites-available/yourtrip.conf
+RUN rm -f /etc/nginx/sites-enabled/default \
+    && ln -s /etc/nginx/sites-available/yourtrip.conf /etc/nginx/sites-enabled/yourtrip.conf \
+    && mkdir -p /var/www/app/var/cache /var/www/app/var/log \
+    && chown -R www-data:www-data /var/www/app/var
+
+COPY docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENV APP_ENV=prod APP_DEBUG=0
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost/health || exit 1
 
-CMD ["apache2-foreground"]
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["web"]
