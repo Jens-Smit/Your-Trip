@@ -109,6 +109,12 @@ PostgreSQL-Datenbank aus.
 - Belege als PDF mit Pflichtangaben (Paragraf 14 UStG); solange
   `BILLING_TAX_NUMBER`/`BILLING_OPERATOR_*` ungesetzt sind, enthält der Beleg
   einen sichtbaren Platzhalter und blockiert den produktiven Einsatz (PB-H-4).
+- `MOLLIE_API_KEY` ist **optional** und wird nicht für Deployment oder
+  Betrieb der Website benötigt: Ohne Key laufen App, Health-Checks und alle
+  Nicht-Billing-Seiten (z. B. `/pricing`) normal; erst der Checkout bzw. der
+  Mollie-Webhook schlägt kontrolliert fehl (`MOLLIE_API_KEY ist nicht
+  gesetzt`, Fail-closed in `MollieSdkGateway`). Der Key kann jederzeit als
+  GitHub Secret nachgereicht werden (PB-H-1), ohne erneutes Deployment.
 
 ## Deployment über GitHub Actions (einzelne Secrets)
 
@@ -125,6 +131,7 @@ Produktionshost (manueller Start, `workflow_dispatch`, GitHub Environment
 | `MISTRAL_API_KEY` | KI-Plattform Mistral |
 | `AFFILIATE_ENCRYPTION_KEY` | Credential-Verschlüsselung |
 | `SENTRY_DSN` | GlitchTip-Fehlertracking (Pflicht in Produktion) |
+| `MOLLIE_API_KEY` (optional) | Premium-Billing; ohne Key läuft Deploy und Website normal, nur Checkout/Webhook schlagen kontrolliert fehl |
 
 Der Workflow erzeugt `.env` auf dem Host, baut die Container, nimmt vor
 der Migration ein `pg_dump`-Backup, migriert und verifiziert mit
