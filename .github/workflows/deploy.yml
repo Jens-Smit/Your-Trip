@@ -149,6 +149,7 @@ jobs:
             docker compose up -d && \
             sleep 5 && \
             mkdir -p var/backups && \
+            set -a && . ./.env && set +a && \
             docker compose exec -T database pg_dump -U \$POSTGRES_USER \$POSTGRES_DB > var/backups/pre-deploy-\$(date +%Y%m%d-%H%M%S).dump"
 
       - name: Deployment-Check und Smoke-Test
