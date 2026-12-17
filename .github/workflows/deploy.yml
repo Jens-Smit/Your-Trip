@@ -79,6 +79,8 @@ jobs:
             printf 'MISTRAL_API_KEY=%s\n' "$MISTRAL_API_KEY"
             echo 'AI_PLANNER_MODEL=mistral-medium-latest'
             echo 'AI_COMPANION_MODEL=mistral-small-latest'
+            # int-Parameter in config/services.yaml; ohne Wert bricht der Prod-Container ab
+            echo 'AI_DAILY_TOKEN_BUDGET=500000'
             printf 'AFFILIATE_ENCRYPTION_KEY=%s\n' "$AFFILIATE_ENCRYPTION_KEY"
             printf 'SENTRY_DSN=%s\n' "$SENTRY_DSN"
             printf 'DEFAULT_URI=%s\n' "$DEFAULT_URI"
