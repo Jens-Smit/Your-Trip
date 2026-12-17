@@ -49,6 +49,8 @@ services:
       BILLING_OPERATOR_NAME: ${BILLING_OPERATOR_NAME:-}
       BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
     restart: unless-stopped
+    volumes:
+      - ./.env:/var/www/app/.env:ro
 
   worker:
     build: .
@@ -82,6 +84,8 @@ services:
       BILLING_OPERATOR_NAME: ${BILLING_OPERATOR_NAME:-}
       BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
     restart: unless-stopped
+    volumes:
+      - ./.env:/var/www/app/.env:ro
     command: ["bin/console", "messenger:consume", "async", "--time-limit=3600", "--limit=100", "--sleep=1"]
 
   scheduler:
@@ -116,6 +120,8 @@ services:
       BILLING_OPERATOR_NAME: ${BILLING_OPERATOR_NAME:-}
       BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
     restart: unless-stopped
+    volumes:
+      - ./.env:/var/www/app/.env:ro
     command: ["/bin/sh", "docker/scheduler/scheduler.sh"]
 
 volumes:
