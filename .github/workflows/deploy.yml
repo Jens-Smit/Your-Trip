@@ -121,7 +121,9 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "cd '$DEPLOY_PATH' && git fetch origin && git reset --hard origin/main"
+            "cd '$DEPLOY_PATH' && \
+             { git rev-parse --git-dir >/dev/null 2>&1 || git clone https://github.com/Jens-Smit/Your-Trip.git . ; } && \
+             git fetch origin && git reset --hard origin/main"
 
       - name: Umgebungsdatei uebertragen (einzelne Secrets, zusammengesetzte DSNs)
         env:
