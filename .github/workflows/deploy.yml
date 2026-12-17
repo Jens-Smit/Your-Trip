@@ -66,46 +66,50 @@ jobs:
           MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
         run: |
           set -euo pipefail
+          # CR/LF aus Secret-Werten entfernen, damit keine .env-Zeile aufgespalten wird
+          clean() { printf '%s' "$1" | tr -d '\r\n'; }
           {
             echo 'APP_ENV=prod'
             echo 'APP_DEBUG=0'
-            printf 'APP_SECRET=%s\n' "$APP_SECRET"
+            printf 'APP_SECRET=%s\n' "$(clean "$APP_SECRET")"
             # Datenbank: Einzelwerte aus den Secrets, URL-encoded zusammengefasst
             printf 'DATABASE_URL="postgresql://%s:%s@%s:%s/%s?serverVersion=16&charset=utf8"\n' \
-              "$(php -r 'echo rawurlencode($argv[1]);' "$DB_USER")" \
-              "$(php -r 'echo rawurlencode($argv[1]);' "$DB_PASSWORD")" \
-              "$DB_HOST" "$DB_PORT" "$DB_NAME"
+              "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$DB_USER")")" \
+              "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$DB_PASSWORD")")" \
+              "$(clean "$DB_HOST")" "$(clean "$DB_PORT")" "$(clean "$DB_NAME")"
             echo 'MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0'
-            printf 'MISTRAL_API_KEY=%s\n' "$MISTRAL_API_KEY"
+            printf 'MISTRAL_API_KEY=%s\n' "$(clean "$MISTRAL_API_KEY")"
             echo 'AI_PLANNER_MODEL=mistral-medium-latest'
             echo 'AI_COMPANION_MODEL=mistral-small-latest'
             # int-Parameter in config/services.yaml; ohne Wert bricht der Prod-Container ab
             echo 'AI_DAILY_TOKEN_BUDGET=500000'
-            printf 'AFFILIATE_ENCRYPTION_KEY=%s\n' "$AFFILIATE_ENCRYPTION_KEY"
-            printf 'SENTRY_DSN=%s\n' "$SENTRY_DSN"
-            printf 'DEFAULT_URI=%s\n' "$DEFAULT_URI"
-            printf 'TRUSTED_PROXIES=%s\n' "${TRUSTED_PROXIES:-}"
+            printf 'AFFILIATE_ENCRYPTION_KEY=%s\n' "$(clean "$AFFILIATE_ENCRYPTION_KEY")"
+            printf 'SENTRY_DSN=%s\n' "$(clean "$SENTRY_DSN")"
+            printf 'DEFAULT_URI=%s\n' "$(clean "$DEFAULT_URI")"
+            printf 'TRUSTED_PROXIES=%s\n' "$(clean "${TRUSTED_PROXIES:-}")"
             # PB-1: Premium-Billing (Mollie). Testmodus bleibt bis zur
             # Livegang-Freigabe (PB-H-2) aktiv.
-            printf 'MOLLIE_API_KEY=%s\n' "$MOLLIE_API_KEY"
+            printf 'MOLLIE_API_KEY=%s\n' "$(clean "$MOLLIE_API_KEY")"
             echo 'MOLLIE_TESTMODE=true'
             echo 'PREMIUM_PRICE_MONTHLY_CENTS=399'
             echo 'PREMIUM_PRICE_ANNUAL_CENTS=3499'
             echo 'PREMIUM_FREE_MAX_TRIPS=3'
             echo 'PREMIUM_DAILY_AI_GENERATIONS=100'
-            printf 'BILLING_TAX_NUMBER=%s\n' "${BILLING_TAX_NUMBER:-}"
-            printf 'BILLING_OPERATOR_NAME=%s\n' "${BILLING_OPERATOR_NAME:-}"
-            printf 'BILLING_OPERATOR_ADDRESS=%s\n' "${BILLING_OPERATOR_ADDRESS:-}"
+            printf 'BILLING_TAX_NUMBER=%s\n' "$(clean "${BILLING_TAX_NUMBER:-}")"
+            printf 'BILLING_OPERATOR_NAME=%s\n' "$(clean "${BILLING_OPERATOR_NAME:-}")"
+            printf 'BILLING_OPERATOR_ADDRESS=%s\n' "$(clean "${BILLING_OPERATOR_ADDRESS:-}")"
             # Mail-Server: Host, Benutzer und Passwort einzeln, URL-encoded
             printf 'MAILER_DSN="smtp://%s:%s@%s:%s"\n' \
-              "$(php -r 'echo rawurlencode($argv[1]);' "$MAILER_USER")" \
-              "$(php -r 'echo rawurlencode($argv[1]);' "$MAILER_PASSWORD")" \
-              "$MAILER_HOST" "$MAILER_PORT"
-            printf 'MAILER_FROM=%s\n' "$MAILER_FROM"
-            printf 'POSTGRES_DB=%s\n' "$DB_NAME"
-            printf 'POSTGRES_USER=%s\n' "$DB_USER"
-            printf 'POSTGRES_PASSWORD=%s\n' "$DB_PASSWORD"
+              "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$MAILER_USER")")" \
+              "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$MAILER_PASSWORD")")" \
+              "$(clean "$MAILER_HOST")" "$(clean "$MAILER_PORT")"
+            printf 'MAILER_FROM=%s\n' "$(clean "$MAILER_FROM")"
+            printf 'POSTGRES_DB=%s\n' "$(clean "$DB_NAME")"
+            printf 'POSTGRES_USER=%s\n' "$(clean "$DB_USER")"
+            printf 'POSTGRES_PASSWORD=%s\n' "$(clean "$DB_PASSWORD")"
           } > deploy.env
+          # Debug: Zeilen ohne '=' (defekte .env-Zeilen, nur Schluessel anzeigen)
+          awk -F= 'NF < 2 {print "MALFORMED line " NR ": key=" $1}' deploy.env || true
 
       - name: SSH-Zugang einrichten
         env:
