@@ -23,6 +23,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: deployment-production
   cancel-in-progress: false
@@ -113,7 +116,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
 
-      - name: Code aktualisieren
+      - name: Code klonen (Runner, via GITHUB_TOKEN) und per tar auf den VPS uebertragen
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
@@ -121,11 +124,9 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "cd '$DEPLOY_PATH' && \
-             { git rev-parse --git-dir >/dev/null 2>&1 || git clone \"https://x-access-token:$GH_TOKEN@github.com/Jens-Smit/Your-Trip.git\" . ; } && \
-             git remote set-url origin https://github.com/Jens-Smit/Your-Trip.git && \
-             git fetch origin && git reset --hard origin/main"
+          git clone --depth 1 --branch main "https://x-access-token:$GH_TOKEN@github.com/Jens-Smit/Your-Trip.git" /tmp/yourtrip-deploy
+          tar -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+            "mkdir -p '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && tar -xzf -"
 
       - name: Umgebungsdatei uebertragen (einzelne Secrets, zusammengesetzte DSNs)
         env:
