@@ -136,7 +136,7 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || true"
+            "id; echo ---; docker ps -a --format '{{.Names}} | {{.Ports}} | {{.Status}}' 2>&1; echo ---; ls -ld /etc/nginx /etc/apache2 2>&1; test -w /etc/nginx && echo NGINX_WRITABLE || echo NGINX_NOT_WRITABLE; echo ---; command -v nginx apachectl apache2ctl 2>&1; echo ---; ss -ltn 2>/dev/null | grep -E ':443|:80 ' || true"
 
       - name: Code klonen (Runner, via GITHUB_TOKEN) und per tar auf den VPS uebertragen
         env:
