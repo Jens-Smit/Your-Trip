@@ -138,16 +138,6 @@ jobs:
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
             "ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || true"
 
-      - name: Reverse-Proxy-Skript auf den VPS laden und vHost installieren
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-        run: |
-          scp -P "${SSH_PORT:-22}" scripts/install-proxy.sh "$SSH_USER@$SSH_HOST:/tmp/install-proxy.sh"
-          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "sudo -n sh /tmp/install-proxy.sh"
-
       - name: Code klonen (Runner, via GITHUB_TOKEN) und per tar auf den VPS uebertragen
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -159,6 +149,16 @@ jobs:
           git clone --depth 1 --branch main "https://x-access-token:$GH_TOKEN@github.com/Jens-Smit/Your-Trip.git" /tmp/yourtrip-deploy
           tar -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && tar -xzf -"
+
+      - name: Reverse-Proxy-vHost installieren (braucht sudoers-NOPASSWD fuer das Skript)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+            "sudo -n sh '$DEPLOY_PATH/scripts/install-proxy.sh'"
 
       - name: Umgebungsdatei uebertragen (einzelne Secrets, zusammengesetzte DSNs)
         env:
