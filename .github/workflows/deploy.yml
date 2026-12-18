@@ -129,6 +129,15 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
 
+      - name: Debug Leitungen auf dem VPS
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+            "ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || true"
+
       - name: Code klonen (Runner, via GITHUB_TOKEN) und per tar auf den VPS uebertragen
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -176,6 +185,6 @@ jobs:
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
             docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
             docker compose exec -T php php bin/console app:deployment:check && \
-            curl -fsS 'http://127.0.0.1:8080/health' && curl -fsS 'http://127.0.0.1:8080/health/ready' && \
+            curl -fsS 'http://127.0.0.1:18080/health' && curl -fsS 'http://127.0.0.1:18080/health/ready' && \
             echo '--- oeffentliche URL ---' && \
             curl -fsSk '$DEFAULT_URI/health' && curl -fsSk '$DEFAULT_URI/health/ready'"
