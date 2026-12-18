@@ -177,6 +177,12 @@ jobs:
           MAILER_DSN=null://null
           MAILER_FROM="no-reply@yourtrip.example"
           EOF
+          # Im Test-Env laedt Symfony .env.test NACH .env.local; .env.test.local
+          # laedt als letztes und ueberschreibt so die relative SQLite-URL aus
+          # .env.test mit der absoluten E2E-Datenbank (Server-CWD ist tests/e2e).
+          cat > .env.test.local <<'EOF'
+          DATABASE_URL="sqlite:////home/runner/work/Your-Trip/Your-Trip/var/e2e.db"
+          EOF
 
       - name: Prepare E2E database (schema)
         run: php bin/console doctrine:schema:update --force
