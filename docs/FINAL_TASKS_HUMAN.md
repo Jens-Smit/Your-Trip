@@ -33,13 +33,14 @@ Die technische Arbeitsliste des Coding-Agenten liegt in [AI_AGENT_TASKPLAN.md](A
 
 ## H-4 Produktionsentscheidungen und Geheimnisse
 
-- [ ] DNS bei IONOS vervollstaendigen: Die Apex-Domain `your-trip.eu` hat einen A-Record
-      auf den VPS. Fuer `www.your-trip.eu` fehlt der Eintrag - dort einen CNAME
-      `www` -> `your-trip.eu` (oder einen A-Record auf dieselbe VPS-IP) anlegen.
-      Der Traefik-Router akzeptiert beide Hosts (Letsencrypt-Zertifikat fuer beide
-      SANs) und leitet `www` dauerhaft (301) auf die Apex-Domain um; solange der
-      DNS-Eintrag fehlt, ist `www.your-trip.eu` im Browser nicht aufloesbar
-      (DNS-Fehler, keine Anwendungskonfiguration).
+- [x] DNS bei IONOS geklaert: Die Apex-Domain `your-trip.eu` hat einen A-Record
+      auf den VPS, `www.your-trip.eu` bewusst nicht. Der Traefik-Router in
+      `compose.yaml` bedient deshalb nur noch `Host(`your-trip.eu`)` und fordert
+      das Letsencrypt-Zertifikat nur noch fuer die Apex-Domain an (vorher schlug
+      die Ausstellung fehl, weil die Challenge fuer `www` ohne DNS-Eintrag nicht
+      bestehen konnte). Der 301-Redirect von `www` auf die Apex-Domain ist
+      entfallen. Falls `www` spaeter dazukommen soll: CNAME `www` -> `your-trip.eu`
+      anlegen und den Host plus Redirect im Router wieder ergaenzen.
 - [ ] `DEFAULT_URI` als `https://your-trip.eu` (Apex, kanonischer Host) als
       Deployment-Umgebung hinterlegen; App-URLs, Canonical-Links und Belege nutzen
       diesen Wert.
