@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin-Logs – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Letzte Logzeilen</h1>
+
+<p class="muted">
+    Nur für Administratoren sichtbar. Übliche Secret-Felder werden maskiert;
+    operative oder personenbezogene Daten können trotzdem enthalten sein.
+    Die Anzeige ersetzt keine datensparsame Protokollierung.
+</p>
+
+<div class="card">
+    {% if tail is null %}
+        <p>Es wurde keine lesbare Logdatei gefunden.</p>
+    {% else %}
+        <p><strong>Datei:</strong> {{ tail.fileName }}<br>
+            <strong>Angezeigt:</strong> {{ tail.lines|length }} von höchstens 200 Zeilen</p>
+        {% if tail.lines is not empty %}
+            <pre><code>{% for line in tail.lines %}{{ line }}{% if not loop.last %}
+{% endif %}{% endfor %}</code></pre>
+        {% else %}
+            <p>Die Logdatei enthält keine lesbaren Zeilen.</p>
+        {% endif %}
+    {% endif %}
+</div>
+
+<p><a href="{{ path('app_admin_destinations_index') }}">Zum Destination-Manager</a></p>
+{% endblock %}

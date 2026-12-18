@@ -26,6 +26,8 @@ parameters:
     app.billing.operator_name: '%env(BILLING_OPERATOR_NAME)%'
     app.billing.operator_address: '%env(BILLING_OPERATOR_ADDRESS)%'
     app.billing.default_uri: '%env(DEFAULT_URI)%'
+    app.log_dir: '%kernel.logs_dir%'
+    app.log_environment: '%kernel.environment%'
 
 services:
     _defaults:
