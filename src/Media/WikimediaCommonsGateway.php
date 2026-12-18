@@ -41,6 +41,7 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
         try {
             $response = $this->httpClient->request('GET', $this->endpoint, [
                 'query' => $params,
+                'timeout' => 5,
                 'headers' => ['User-Agent' => 'YourTrip/1.0 (contact: info@yourtrip.eu)'],
             ]);
             $raw = $response->getContent(throw: false);

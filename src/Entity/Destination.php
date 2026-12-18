@@ -291,6 +291,11 @@ class Destination
         return $this->imageFetchedAt;
     }
 
+    public function setImageFetchedAt(\DateTimeImmutable $fetchedAt): void
+    {
+        $this->imageFetchedAt = $fetchedAt;
+    }
+
     public function setImage(string $url, string $attribution, string $license): void
     {
         $this->imageUrl = $url;

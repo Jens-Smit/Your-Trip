@@ -18,3 +18,4 @@ framework:
             App\Message\ImportGeoHierarchyMessage: async
             App\Message\ImportCountryMessage: async
             App\Message\EnrichDestinationMessage: async
+            App\Message\FetchDestinationImagesMessage: async

@@ -23,7 +23,7 @@ final class HomeController extends AbstractController
         $destinations = $this->destinationRepository->findPublished();
 
         try {
-            $this->imageService->decorate($destinations);
+            $this->imageService->fetchAsync($destinations);
         } catch (\Throwable) {
             // The start page must never fail because of an image lookup.
         }
