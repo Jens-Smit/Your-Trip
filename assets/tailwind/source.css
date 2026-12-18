@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+/*
+ * YourTrip Design auf Basis von Tailwind CSS v4 (Standalone-CLI, kein Node-Build).
+ * Build: scripts/build-css.sh  ->  public/css/app.css
+ * Alle bestehenden Template-Klassen bleiben als Komponenten erhalten.
+ */
+
+@theme {
+    --color-primary: #173b4a;
+    --color-primary-dark: #0f2a36;
+    --color-primary-light: #1f4b5e;
+    --color-secondary: #dce9e4;
+    --color-accent: #e7b66b;
+    --color-accent-dark: #d8a75c;
+    --color-background: #f5f4f0;
+    --color-surface: #ffffff;
+    --color-content: #242b30;
+    --color-muted: #5d6a72;
+
+    --font-sans: "Inter", "Manrope", system-ui, -apple-system, sans-serif;
+
+    --shadow-card: 0 1px 3px rgb(36 43 48 / 0.08), 0 8px 24px rgb(36 43 48 / 0.06);
+    --shadow-card-hover: 0 4px 12px rgb(23 59 74 / 0.12), 0 16px 40px rgb(23 59 74 / 0.10);
+}
+
+@layer base {
+    body {
+        @apply bg-background text-content font-sans antialiased;
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    a {
+        @apply text-primary hover:text-primary-light transition-colors;
+    }
+
+    label {
+        @apply block font-semibold mb-1;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        @apply w-full px-3 py-2 border border-slate-300 rounded-lg bg-white
+            text-content focus:outline-none focus:ring-2 focus:ring-accent/60
+            focus:border-accent transition-shadow;
+    }
+
+    .checkbox label,
+    .radio label {
+        @apply inline-flex items-center gap-2 font-normal mb-1.5;
+    }
+
+    .checkbox input,
+    .radio input {
+        @apply w-auto;
+    }
+}
+
+@layer components {
+    /* ---------- Header / Navigation ---------- */
+    .skip-link {
+        @apply absolute -left-[9999px] top-0 z-[100] bg-primary-dark text-white
+            px-4 py-2 rounded-b-lg;
+    }
+    .skip-link:focus {
+        @apply left-0 text-white;
+    }
+
+    .site-header {
+        @apply sticky top-0 z-50 bg-primary/95 backdrop-blur text-white
+            px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4
+            shadow-lg shadow-primary/20;
+    }
+    .site-header a {
+        @apply text-white/90 no-underline hover:text-accent transition-colors;
+    }
+    .site-header nav {
+        @apply flex flex-wrap items-center gap-x-5 gap-y-2;
+    }
+    .site-header .brand {
+        @apply font-bold text-xl text-white flex items-center gap-2;
+    }
+
+    main {
+        @apply max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full;
+    }
+
+    .site-footer {
+        @apply bg-primary-dark text-white/80 px-4 sm:px-8 py-6 text-sm
+            flex flex-wrap justify-between gap-4 mt-16;
+    }
+    .site-footer a {
+        @apply text-accent no-underline hover:text-accent-dark;
+    }
+
+    .inline-form {
+        @apply flex gap-2 flex-wrap items-end;
+    }
+    .inline-form .field {
+        @apply mb-0;
+    }
+
+    header.site-header form.inline-form {
+        @apply inline-flex ml-5;
+    }
+    .btn-link {
+        @apply bg-transparent border-0 text-white/90 cursor-pointer
+            w-auto p-0;
+        font: inherit;
+    }
+    .btn-link:hover {
+        @apply underline text-accent;
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+        @apply bg-gradient-to-br from-secondary via-background to-accent/30
+            rounded-2xl p-8 sm:p-12 mb-8 shadow-card;
+    }
+    .hero h1 {
+        @apply mt-0 text-primary text-3xl sm:text-5xl font-extrabold tracking-tight;
+    }
+    .hero .claim {
+        @apply text-primary font-semibold tracking-wide text-lg;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+        @apply inline-block bg-primary text-white px-6 py-2.5 rounded-xl
+            no-underline border-0 text-base cursor-pointer font-semibold
+            shadow-md shadow-primary/25 hover:bg-primary-light hover:shadow-lg
+            hover:-translate-y-0.5 focus:ring-2 focus:ring-accent/60
+            transition-all duration-200;
+    }
+    .btn-accent {
+        @apply bg-accent text-content hover:bg-accent-dark shadow-accent/30;
+    }
+
+    /* ---------- Karten ---------- */
+    .card-grid {
+        @apply grid gap-5 grid-cols-[repeat(auto-fill,minmax(250px,1fr))];
+    }
+    .card {
+        @apply bg-surface rounded-2xl p-5 shadow-card border border-slate-200/60
+            hover:shadow-card-hover hover:-translate-y-1 transition-all duration-200;
+    }
+    .card h3 {
+        @apply mt-0 mb-1 text-primary font-bold;
+    }
+    .card .muted,
+    .muted {
+        @apply text-muted;
+    }
+
+    .affiliate-offer {
+        @apply border-accent/40 bg-accent/5;
+    }
+    .affiliate-note {
+        @apply text-xs text-muted;
+    }
+
+    /* ---------- Formulare ---------- */
+    .form-section {
+        @apply mb-6;
+    }
+    form .field {
+        @apply mb-4;
+    }
+    .form-errors li {
+        @apply text-red-700;
+    }
+    .filter-form {
+        @apply flex flex-wrap items-end gap-3 mb-6 bg-surface rounded-2xl
+            p-4 sm:p-5 border border-slate-200/60 shadow-card;
+    }
+    .filter-form label {
+        @apply mb-0.5 text-sm text-muted font-semibold;
+    }
+    .filter-form input[type="search"],
+    .filter-form select {
+        @apply w-full sm:w-56;
+    }
+
+    /* ---------- Meldungen ---------- */
+    .flash {
+        @apply px-4 py-3 rounded-xl mb-4 border;
+    }
+    .flash-success {
+        @apply bg-secondary border-emerald-300 text-emerald-900;
+    }
+    .flash-error {
+        @apply bg-red-50 border-red-300 text-red-800;
+    }
+    .flash-info {
+        @apply bg-sky-50 border-sky-300 text-sky-900;
+    }
+    .flash ul {
+        @apply my-0 pl-5;
+    }
+
+    .warnings {
+        @apply bg-amber-50 border border-accent px-4 py-3 rounded-xl;
+    }
+    .warnings ul {
+        @apply my-0 pl-5;
+    }
+
+    /* ---------- Tagesplan / Reise ---------- */
+    .day {
+        @apply bg-surface rounded-2xl p-5 mb-4 shadow-card border border-slate-200/60;
+    }
+    .day h3 {
+        @apply mt-0 text-primary font-bold;
+    }
+    .activity {
+        @apply border-l-4 border-accent py-1.5 pl-3 mb-2.5;
+    }
+    .activity form {
+        @apply inline;
+    }
+
+    /* ---------- Tabellen ---------- */
+    table.simple {
+        @apply border-collapse w-full;
+    }
+    table.simple th {
+        @apply text-left py-2 px-2 border-b-2 border-slate-200 text-primary
+            font-semibold;
+    }
+    table.simple td {
+        @apply text-left py-2 px-2 border-b border-slate-200;
+    }
+
+    /* ---------- Karte (Leaflet) ---------- */
+    .trip-map-leaflet {
+        @apply w-full h-[400px] border border-slate-200 rounded-xl z-0;
+    }
+    .legend-dot {
+        @apply inline-block w-2.5 h-2.5 rounded-full mx-0.5 ml-2;
+    }
+    .trip-map-legend {
+        @apply mt-2 mb-1;
+    }
+    .leaflet-interactive.trip-map-marker-activity { fill: #1d3557; }
+    .leaflet-interactive.trip-map-marker-accommodation { fill: #2a7f62; }
+    .leaflet-interactive.trip-map-marker-gastronomy { fill: #d8912c; }
+    .legend-dot.trip-map-marker-activity { background: #1d3557; }
+    .legend-dot.trip-map-marker-accommodation { background: #2a7f62; }
+    .legend-dot.trip-map-marker-gastronomy { background: #d8912c; }
+
+    /* ---------- Lizenzfreie Destination-Bilder ---------- */
+    .destination-image {
+        @apply w-full h-44 object-cover block rounded-t-2xl;
+    }
+    .destination-image-attribution {
+        @apply text-xs text-muted px-2 py-1 block;
+    }
+}

@@ -4,8 +4,8 @@
 |---|---|---|
 | Symfony-Gerüst (7.4, PHP 8.4, Twig, Messenger, Doctrine) | tested | CI grün erforderlich |
 | CI-Pipeline (Composer-Audit, PHPStan 9, PHPUnit) | implemented | GitHub Actions, PHP 8.4 |
-| Landingpage | tested | Farbpalette/Typografie des Plans als CSS-Umsetzung; Tailwind-Build folgt |
-| Destination-Übersicht/-Detail | tested | |
+| Landingpage | tested | Modernes responsives Design auf Tailwind-CSS-v4-Basis (Standalone-CLI-Build, `scripts/build-css.sh`) |
+| Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
 | Place-Detail | tested | Unsichere Angaben als Schätzung gekennzeichnet |
 | Reiseplanungs-Wizard (5 Schritte, Validierung) | tested | Serverseitig validiert; Schritt-Navigation via JS folgt (Stimulus) |
 | Anonyme Planungssession + Status-Endpunkt | tested | sync-Messenger im Dev/Test; Prod: Doctrine-Transport |
@@ -23,7 +23,7 @@
 | Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; anonyme Planungssitzungen 10/Stunde je IP (AP-5); `TRUSTED_PROXIES` fuer `X-Forwarded-For` |
 | Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
-| Frontend-Assets | implemented | CSS aus `public/css`, nginx-Cache-Header; Tailwind/Stimulus bewusst zurückgestellt |
+| Frontend-Assets | implemented | CSS aus `public/css` (Tailwind v4, Build via `scripts/build-css.sh` aus `assets/tailwind/source.css`), nginx-Cache-Header; Stimulus bleibt zurückgestellt |
 | Doctrine-Migrationen | tested | CI migriert leere PostgreSQL-DB; Bestandsmigration-Test (vorheriges Release-Schema, Daten bleiben erhalten) laeuft im CI-Job `postgres-integration`; Rollback-/Forward-Fix-Strategie in DATABASE.md (AP-2) |
 | nginx-Fallback-Routing im Docker-Image | implemented | `try_files ... /index.php`, nur `public/` erreichbar, `.dockerignore` |
 | Premium-Abrechnung (Mollie, PB-1 bis PB-9) | tested | Tarif-/Checkout-Seiten (`/pricing`), Webhook `/billing/webhook` mit API-Verifizierung und Idempotenz, Kündigung mit Restlaufzeit, fortlaufende Belege als PDF (Paragraph 14 UStG), `app:billing:sync`; SDK `mollie/mollie-api-php` ^3.9, Mock-Bindung im Test-Env; Details `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md` |
@@ -33,6 +33,7 @@
 | Gastronomie-Anreicherung (OSM) | implemented | Overpass `amenity`-Import (restaurant/cafe/bar/...), Empfehlungen auf der Ergebnis-Seite |
 | Lizenzfreie Startseiten-Bilder | implemented | Wikimedia-Commons-Adapter (Lizenz + Attribution werden gemeinsam gespeichert, 30-Tage-Fenster); Lookup laeuft asynchron ueber Messenger (`FetchDestinationImagesMessage`) ausserhalb des Render-Pfads mit hartem 5-s-Timeout; Fehlversuche werden einen Tag negativ gecacht (keine Request-Sturms); Endpoint-Env optional mit Default; Netzwerk-, Konfigurations- und DB-Fehler fuehren nie zum Abbruch der Startseite; Migration `Version20260701120000` |
 | Wizard-UX (Textfeld, Datum, Budget) | implemented | Reiseziel als Freitext (Dropdown entfernt), Enddatum wird automatisch auf Startdatum gesetzt und ist nicht frueher waehlbar, Budget-Eingabe in Euro statt Cent (DTO bleibt Minor Units) |
+| Aktivitäten-Suche (ohne KI) | tested | `/activities?q=&destination=` durchsucht alle über OSM/Overpass angereicherten Aktivitäten; Repository-Suche ohne KI-Beteiligung |
 | Favoriten | planned | |
 | Admin-Bereich (Affiliate) | implemented | Partner-Onboarding, Credentials (verschlüsselt), Testlink, Angebotsverwaltung, Audit-Log; nur `ROLE_ADMIN` |
 | Affiliate-Partnerkatalog + Status-Lifecycle | tested | `docs/AFFILIATE_PARTNERS.md`; Aktivierung nur nach bestätigtem Testlink |

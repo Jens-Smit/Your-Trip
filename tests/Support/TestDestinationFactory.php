@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Entity\Activity;
 use App\Entity\Destination;
 use App\Entity\Place;
 
@@ -34,5 +35,14 @@ final class TestDestinationFactory
         $place2->setPriceLevel('free');
 
         return [$place1, $place2];
+    }
+
+    /** @return list<Activity> */
+    public static function activities(Destination $destination): array
+    {
+        return [
+            new Activity($destination, 'Surfkurs Costa da Caparica', Activity::CATEGORY_WATER_SPORTS, 38.6450, -9.2350),
+            new Activity($destination, 'Stadtfuehrung Alfama', Activity::CATEGORY_TOUR, 38.7118, -9.1300),
+        ];
     }
 }

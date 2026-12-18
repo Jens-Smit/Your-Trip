@@ -3,17 +3,24 @@
 {% block title %}{{ destination.name }} – YourTrip{% endblock %}
 
 {% block body %}
-<h1>{{ destination.name }}, {{ destination.country }}</h1>
-<p class="muted">{{ destination.tagline }}</p>
+<h1 class="text-3xl sm:text-4xl font-extrabold text-primary">{{ destination.name }}, {{ destination.country }}</h1>
+<p class="muted text-lg">{{ destination.tagline }}</p>
 
-<div class="card" style="margin-bottom: 1rem;">
+{% if destination.imageUrl %}
+<figure class="mt-4 mb-6">
+    <img class="w-full h-auto rounded-2xl shadow-card" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}">
+    <figcaption class="destination-image-attribution">Bild: {{ destination.imageAttribution }} &middot; {{ destination.imageLicense }}</figcaption>
+</figure>
+{% endif %}
+
+<div class="card mb-8">
     <h3>&Uuml;berblick</h3>
     <p>{{ destination.description }}</p>
     <p class="muted">Beste Reisezeit: {{ destination.bestSeason }} &middot; Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage</p>
 </div>
 
-<h2>Orte und Aktivit&auml;ten</h2>
-<div class="card-grid">
+<h2 class="text-2xl font-bold text-primary">Orte und Sehensw&uuml;rdigkeiten</h2>
+<div class="card-grid mt-4">
     {% for place in places %}
         <div class="card">
             <h3>{{ place.name }}</h3>
@@ -25,10 +32,23 @@
     {% endfor %}
 </div>
 
+<h2 class="text-2xl font-bold text-primary mt-10">Aktivit&auml;ten</h2>
+<div class="card-grid mt-4">
+    {% for activity in activities %}
+        <div class="card">
+            <h3>{{ activity.name }}</h3>
+            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivit&auml;t'}[activity.category] ?? activity.category }}</p>
+        </div>
+    {% else %}
+        <p>F&uuml;r diese Destination liegen noch keine Aktivit&auml;ten vor.</p>
+    {% endfor %}
+</div>
+<p class="mt-4"><a href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle Aktivit&auml;ten in {{ destination.name }} durchsuchen &rarr;</a></p>
+
 {% if affiliateOffers %}
-<h2>Partnerangebote</h2>
-<p class="muted">Werbung / Partnerangebote: YourTrip erh&auml;lt bei Buchung ggf. eine Provision. Der Link f&uuml;hrt zum externen Partner.</p>
-<div class="card-grid">
+<h2 class="text-2xl font-bold text-primary mt-10">Partnerangebote</h2>
+<p class="affiliate-note">Werbung / Partnerangebote: YourTrip erh&auml;lt bei Buchung ggf. eine Provision. Der Link f&uuml;hrt zum externen Partner.</p>
+<div class="card-grid mt-2">
     {% for offer in affiliateOffers %}
         <div class="card affiliate-offer">
             <h3>{{ offer.title }}</h3>
@@ -39,7 +59,7 @@
 </div>
 {% endif %}
 
-<p style="margin-top: 2rem;">
+<p class="mt-10">
     <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Individuelle Reise nach {{ destination.name }} planen</a>
 </p>
 {% endblock %}

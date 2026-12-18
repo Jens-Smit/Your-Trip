@@ -3,17 +3,48 @@
 {% block title %}Reiseziele – YourTrip{% endblock %}
 
 {% block body %}
-<h1>Reiseziele</h1>
+<div class="hero">
+    <p class="claim">Alle Reiseziele &ndash; ohne KI durchsuchbar</p>
+    <h1>Reiseziele entdecken</h1>
+    <p class="max-w-2xl">
+        Durchsuche alle &uuml;ber GeoNames und OpenStreetMap verbundenen Reiseziele
+        &uuml;ber Name, Land oder Stichwort &ndash; ganz ohne KI.
+    </p>
+</div>
+
+<form method="get" action="{{ path('app_destination_index') }}" class="filter-form" role="search">
+    <div class="grow">
+        <label for="destination-query">Suche</label>
+        <input type="search" id="destination-query" name="q" value="{{ query }}" placeholder="z. B. Lissabon, Portugal, Hafenstadt">
+    </div>
+    <div>
+        <label for="destination-country">Land</label>
+        <select id="destination-country" name="country">
+            <option value="">Alle L&auml;nder</option>
+            {% for countryOption in countries %}
+                <option value="{{ countryOption }}" {% if countryOption == country %}selected{% endif %}>{{ countryOption }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-accent">Suchen</button>
+</form>
+
+<p class="mb-4"><a href="{{ path('app_activity_index') }}">Alle Aktivit&auml;ten durchsuchen &rarr;</a></p>
+
 <div class="card-grid">
     {% for destination in destinations %}
         <div class="card">
+            {% if destination.imageUrl %}
+                <img class="destination-image" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}" loading="lazy">
+                <small class="destination-image-attribution">{{ destination.imageAttribution }} &middot; {{ destination.imageLicense }}</small>
+            {% endif %}
             <h3>{{ destination.name }}</h3>
             <p class="muted">{{ destination.country }} &middot; {{ destination.tagline }}</p>
             <p>Beste Reisezeit: {{ destination.bestSeason }}</p>
             <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Details ansehen</a>
         </div>
     {% else %}
-        <p>Aktuell sind keine Reiseziele verf&uuml;gbar.</p>
+        <p>Keine Reiseziele gefunden. Passe die Suche an oder <a href="{{ path('app_destination_index') }}">zeige alle Reiseziele</a>.</p>
     {% endfor %}
 </div>
 {% endblock %}

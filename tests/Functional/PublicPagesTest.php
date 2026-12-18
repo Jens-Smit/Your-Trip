@@ -30,6 +30,47 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertStringContainsString('Torre de Belem', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testDestinationSearchFiltersByName(): void
+    {
+        $this->seedDestination();
+
+        $this->client->request('GET', '/destinations?q=lissabon');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Lissabon', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', '/destinations?q=nirgendwo');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Keine Reiseziele gefunden', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testActivityIndexListsAndSearchesActivities(): void
+    {
+        $this->seedDestination();
+
+        $this->client->request('GET', '/activities');
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Surfkurs Costa da Caparica', $content);
+
+        $this->client->request('GET', '/activities?q=surf');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Surfkurs Costa da Caparica', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', '/activities?q=nirgendwo');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Keine Aktivit&auml;ten gefunden', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testDestinationDetailShowsActivities(): void
+    {
+        $this->seedDestination();
+
+        $this->client->request('GET', '/destinations/lissabon');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Surfkurs Costa da Caparica', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testUnknownDestinationIsNotFound(): void
     {
         $this->seedDestination();
