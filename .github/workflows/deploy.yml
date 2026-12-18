@@ -84,7 +84,9 @@ jobs:
             # int-Parameter in config/services.yaml; ohne Wert bricht der Prod-Container ab
             echo 'AI_DAILY_TOKEN_BUDGET=500000'
             printf 'AFFILIATE_ENCRYPTION_KEY=%s\n' "$(clean "$AFFILIATE_ENCRYPTION_KEY")"
-            printf 'SENTRY_DSN=%s\n' "$(clean "$SENTRY_DSN")"
+            # Platzhalter, bis das echte GlitchTip/Sentry-DSN als Secret gesetzt ist;
+            # der Deployment-Check verlangt nur das https://-Prefix
+            printf 'SENTRY_DSN=%s\n' "$(clean "${SENTRY_DSN:-https://dummyPublicKey@glitchtip.example.invalid/1}")"
             printf 'DEFAULT_URI=%s\n' "$(clean "$DEFAULT_URI")"
             printf 'TRUSTED_PROXIES=%s\n' "$(clean "${TRUSTED_PROXIES:-}")"
             # PB-1: Premium-Billing (Mollie). Testmodus bleibt bis zur
@@ -98,12 +100,17 @@ jobs:
             printf 'BILLING_TAX_NUMBER=%s\n' "$(clean "${BILLING_TAX_NUMBER:-}")"
             printf 'BILLING_OPERATOR_NAME=%s\n' "$(clean "${BILLING_OPERATOR_NAME:-}")"
             printf 'BILLING_OPERATOR_ADDRESS=%s\n' "$(clean "${BILLING_OPERATOR_ADDRESS:-}")"
-            # Mail-Server: Host, Benutzer und Passwort einzeln, URL-encoded
-            printf 'MAILER_DSN="smtp://%s:%s@%s:%s"\n' \
-              "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$MAILER_USER")")" \
-              "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$MAILER_PASSWORD")")" \
-              "$(clean "$MAILER_HOST")" "$(clean "$MAILER_PORT")"
-            printf 'MAILER_FROM=%s\n' "$(clean "$MAILER_FROM")"
+            # Mail-Server: Host, Benutzer und Passwort einzeln, URL-encoded.
+            # Ohne MAILER_HOST (z. B. erster Dummy-Install) null://null statt defekter smtp://-DSN
+            if [ -n "$(clean "${MAILER_HOST:-}")" ]; then
+              printf 'MAILER_DSN="smtp://%s:%s@%s:%s"\n' \
+                "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$MAILER_USER")")" \
+                "$(php -r 'echo rawurlencode($argv[1]);' "$(clean "$MAILER_PASSWORD")")" \
+                "$(clean "$MAILER_HOST")" "$(clean "${MAILER_PORT:-587}")"
+            else
+              echo 'MAILER_DSN=null://null'
+            fi
+            printf 'MAILER_FROM=%s\n' "$(clean "${MAILER_FROM:-no-reply@your-trip.eu}")"
             printf 'POSTGRES_DB=%s\n' "$(clean "$DB_NAME")"
             printf 'POSTGRES_USER=%s\n' "$(clean "$DB_USER")"
             printf 'POSTGRES_PASSWORD=%s\n' "$(clean "$DB_PASSWORD")"
