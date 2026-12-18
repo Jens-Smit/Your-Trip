@@ -33,6 +33,16 @@ Die technische Arbeitsliste des Coding-Agenten liegt in [AI_AGENT_TASKPLAN.md](A
 
 ## H-4 Produktionsentscheidungen und Geheimnisse
 
+- [ ] Ersten Admin einrichten: Der Deployment-Workflow (deploy.yml) vergibt
+      ROLE_ADMIN nach den Migrationen automatisch an das bestehende Konto
+      `j.smit@hotmail.de` (idempotent; Warnung im Deploy-Log, falls das Konto
+      fehlt). Registrierung und E-Mail-Bestaetigung des Kontos bleiben
+      Betreiber-Aufgaben. Der manuelle Befehl
+      `docker compose exec -T php php bin/console app:user:promote '<email>'`
+      bleibt als Fallback. Nach dem Deploy `/admin/logs` im Browser pruefen.
+      Passwort und Zugangsdaten weder an den AI-Agenten geben noch ins
+      Repository committen.
+
 - [x] DNS bei IONOS geklaert: Die Apex-Domain `your-trip.eu` hat einen A-Record
       auf den VPS, `www.your-trip.eu` bewusst nicht. Der Traefik-Router in
       `compose.yaml` bedient deshalb nur noch `Host(`your-trip.eu`)` und fordert

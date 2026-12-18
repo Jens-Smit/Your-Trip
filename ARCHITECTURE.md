@@ -15,6 +15,7 @@ Verbindliche Vorgabe für Release-Finalisierung und Affiliate-Ausbau:
 | Affiliate | `src/Entity/Affiliate*`, `src/Affiliate/*`, `Service/Affiliate/AffiliateRedirectResolver`, `Controller/AffiliateController`, `Controller/Admin/AffiliateAdminController` | Partner-Onboarding, Adapter, Linkgenerierung, Angebote, kontrollierter Redirect, Klicktracking |
 | Companion | `AI/CompanionAgentInterface`, `Controller/CompanionController` | Kontextbezogener KI-Assistent |
 | Security | `src/Entity/User`, `Controller/SecurityController`, `RegistrationController` | Registrierung, Login |
+| Betrieb | `src/Logging`, `Controller/Admin/LogController`, `Command/PromoteUserCommand` | Admin-Logansicht mit Maskierung und manueller Admin-Freigabe bestehender Konten |
 
 ## Zentrale Abläufe
 

@@ -63,6 +63,26 @@ Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
   `app:planning-sessions:purge`, täglich `app:ai-usage:purge`,
   `app:affiliate:link-check --limit=50` und `app:billing:sync`.
 
+## Admin-Logs und Admin-Freigabe
+
+- `/admin/logs` ist nur für `ROLE_ADMIN` erreichbar und zeigt die letzten 200
+  Zeilen der aktuellen Logdatei. Übliche Secret-Felder werden maskiert, HTML
+  escaped und die Antwort mit `no-store` ausgeliefert. Logs können trotzdem
+  operative oder personenbezogene Daten enthalten.
+- Die Admin-Freigabe für den bestehenden Betreiber-Account
+  `j.smit@hotmail.de` setzt der Deployment-Workflow
+  (`.github/workflows/deploy.yml`) nach den Migrationen automatisch und
+  idempotent. Der manuelle Weg bleibt als Fallback, etwa für weitere Konten:
+  1. Unter `/register` ein Konto mit eigener E-Mail-Adresse und selbst
+     gewähltem Passwort registrieren und die E-Mail-Adresse bestätigen.
+  2. Auf dem VPS im Deployment-Verzeichnis ausführen:
+     ```bash
+     docker compose exec -T php php bin/console app:user:promote 'betreiber@example.com'
+     ```
+  3. Anmelden und über die Navigation „Logs“ den Admin-Logbereich öffnen.
+- `app:user:promote` legt keinen Benutzer an und verarbeitet kein Passwort.
+  Ohne vorhandenes Konto bricht der Befehl kontrolliert ab.
+
 ## Tests & Qualität
 
 ```bash

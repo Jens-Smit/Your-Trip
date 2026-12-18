@@ -20,6 +20,13 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   Statuswechsel und Konfigurationsänderungen werden im Audit-Log
   (`AffiliateAuditLog`) ohne Secrets protokolliert.
   Route nur per GET erreichbar.
+- Admin-Logbereich `/admin/logs` nur für `ROLE_ADMIN` (Firewall und
+  `IsGranted`), ausschließlich GET, mit `no-store`, `Referrer-Policy:
+  no-referrer` und `X-Robots-Tag: noindex`. Er liest höchstens 1 MB und zeigt
+  maximal 200 Zeilen der aktuellen Umgebung. Übliche Secret-Schlüssel,
+  URL-Zugangsdaten und Bearer-Tokens werden maskiert; Twig escaped alle
+  Logzeilen. Die Maskierung ersetzt nicht die Vorgabe, keine Secrets oder
+  unnötigen personenbezogenen Daten zu protokollieren.
 - KI-Ausgaben werden strukturell validiert, bevor Daten persistiert werden.
 - Validierung aller Nutzereingaben (Validator-Constraints + Form-Types);
   manuelle POST-Parameter laufen über validierte DTOs (`TripActivityInput`).

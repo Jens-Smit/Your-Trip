@@ -1,3 +1,6 @@
+parameters:
+    app.log_dir: '%kernel.project_dir%/var/test-logs'
+
 services:
     # PB-3: Test-Bindung des Mollie-Ports auf den deterministischen Mock.
     # Muss nach config/services.yaml geladen werden, um den Produktions-Alias

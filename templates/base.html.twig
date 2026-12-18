@@ -25,6 +25,10 @@
         {% if app.user %}
             <a href="{{ path('app_trip_index') }}">Meine Reisen</a>
             <a href="{{ path('app_account') }}">Konto</a>
+            {% if is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('app_admin_destinations_index') }}">Admin</a>
+                <a href="{{ path('app_admin_logs') }}">Logs</a>
+            {% endif %}
             <form action="{{ path('app_logout') }}" method="post" class="inline-form">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                 <button type="submit" class="btn-link">Abmelden</button>
