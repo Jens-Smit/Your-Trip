@@ -16,6 +16,7 @@ final class TripMapServiceTest extends TestCase
     public function testMapContainsMarkersRoutesAndDestinationCenter(): void
     {
         $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
         $places = TestDestinationFactory::places($destination);
 
         $trip = \App\Tests\Support\TripFactoryForTests::tripWithTwoDays($destination, $places[0], $places[1]);
@@ -46,6 +47,7 @@ final class TripMapServiceTest extends TestCase
     public function testMapWithoutMarkersStillHasCenter(): void
     {
         $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
         $trip = \App\Tests\Support\TripFactoryForTests::tripWithoutPlaces($destination);
 
         $map = (new TripMapService())->buildMap($trip, [], []);
