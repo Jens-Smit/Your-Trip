@@ -44,7 +44,14 @@ final class DestinationController extends AbstractController
         if ($destinations === [] && $query !== '' && $country === '') {
             $bucket = 'destination_search.' . ($request->getClientIp() ?? 'unknown');
             if ($this->rateLimiter->allow($bucket, self::LOOKUP_LIMIT, self::LOOKUP_WINDOW_SECONDS)) {
-                $resolved = $this->destinationResolver->resolve($query);
+                try {
+                    $resolved = $this->destinationResolver->resolve($query);
+                } catch (\Throwable) {
+                    // z. B. GeoNames nicht konfiguriert/erreichbar: die Suche
+                    // zeigt das lokale Ergebnis, statt mit einem 500-Fehler
+                    // abzubrechen.
+                    $resolved = null;
+                }
                 if ($resolved !== null && $resolved->isPublished()) {
                     $destinations = [$resolved];
                     $resolvedViaApi = true;

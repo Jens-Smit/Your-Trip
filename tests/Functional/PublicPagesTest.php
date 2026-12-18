@@ -70,6 +70,18 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertNotNull($repository->findOneBySlug('kopenhagen'), 'Destination wird on demand gespeichert.');
     }
 
+    public function testDestinationSearchNeverFailsWhenGeoNamesIsUnavailable(): void
+    {
+        $this->seedDestination();
+        FakeGeoDataGateway::reset();
+        FakeGeoDataGateway::$fail = true;
+
+        $this->client->request('GET', '/destinations?q=nirgendwo');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Kein Reiseziel gefunden', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testDestinationDetailEnrichesActivitiesOnDemand(): void
     {
         FakeTourismDataGateway::reset();
