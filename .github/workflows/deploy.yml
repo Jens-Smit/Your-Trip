@@ -88,7 +88,7 @@ jobs:
             # der Deployment-Check verlangt nur das https://-Prefix
             printf 'SENTRY_DSN=%s\n' "$(clean "${SENTRY_DSN:-https://dummyPublicKey@glitchtip.example.invalid/1}")"
             printf 'DEFAULT_URI=%s\n' "$(clean "$DEFAULT_URI")"
-            printf 'TRUSTED_PROXIES=%s\n' "$(clean "${TRUSTED_PROXIES:-}")"
+            printf 'TRUSTED_PROXIES=%s\n' "$(clean "${TRUSTED_PROXIES:-127.0.0.1,REMOTE_ADDR}")"
             # PB-1: Premium-Billing (Mollie). Testmodus bleibt bis zur
             # Livegang-Freigabe (PB-H-2) aktiv.
             printf 'MOLLIE_API_KEY=%s\n' "$(clean "$MOLLIE_API_KEY")"
@@ -138,6 +138,16 @@ jobs:
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
             "ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null || true"
 
+      - name: Reverse-Proxy-Skript auf den VPS laden und vHost installieren
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          scp -P "${SSH_PORT:-22}" scripts/install-proxy.sh "$SSH_USER@$SSH_HOST:/tmp/install-proxy.sh"
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+            "sudo -n sh /tmp/install-proxy.sh"
+
       - name: Code klonen (Runner, via GITHUB_TOKEN) und per tar auf den VPS uebertragen
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -186,6 +196,4 @@ jobs:
             docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
             docker compose exec -T php php bin/console app:deployment:check && \
             curl -fsS 'http://127.0.0.1:18080/health' && curl -fsS 'http://127.0.0.1:18080/health/ready' && \
-            echo '--- oeffentliche URL (Warnung, bis der Host-Proxy auf 127.0.0.1:18080 zeigt) ---' && \
-            { curl -fsSk '$DEFAULT_URI/health' && curl -fsSk '$DEFAULT_URI/health/ready' \
-              || echo 'WARN: oeffentliche URL antwortet noch nicht mit 200 (Reverse Proxy auf dem VPS konfigurieren)'; }"
+            curl -fsSk '$DEFAULT_URI/health' && curl -fsSk '$DEFAULT_URI/health/ready'"
