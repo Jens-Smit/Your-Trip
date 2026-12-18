@@ -57,7 +57,8 @@ final class CannedTripPlannerAgent implements TripPlannerAgentInterface
 JSON;
     }
 
-    public function lastTokenUsage(): ?array
+    /** @return array{prompt_tokens: int, completion_tokens: int, total_tokens: int} */
+    public function lastTokenUsage(): array
     {
         return ['prompt_tokens' => 100, 'completion_tokens' => 200, 'total_tokens' => 300];
     }

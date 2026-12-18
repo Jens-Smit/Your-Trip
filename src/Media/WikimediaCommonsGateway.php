@@ -113,7 +113,8 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
     /** @param array<string, mixed> $metadata */
     private function metadataValue(array $metadata, string $key): string
     {
-        $value = $metadata[$key]['value'] ?? null;
+        $entry = $metadata[$key] ?? null;
+        $value = is_array($entry) ? ($entry['value'] ?? null) : null;
 
         return is_string($value) ? trim(strip_tags($value)) : '';
     }

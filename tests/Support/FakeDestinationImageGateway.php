@@ -29,14 +29,6 @@ final class FakeDestinationImageGateway implements DestinationImageGatewayInterf
             throw new \RuntimeException('image gateway unavailable');
         }
 
-        if (self::$image !== null) {
-            return self::$image;
-        }
-
-        return new LicensedImage(
-            'https://commons.test/images/'.$destinationName.'.jpg',
-            'Bild: Testautor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)',
-            'CC BY-SA 4.0',
-        );
+        return self::$image;
     }
 }
