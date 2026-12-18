@@ -16,12 +16,12 @@ final class PlanFlowTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('Reise planen')->form();
-        $form['trip_planning_request[destinationSlug]'] = 'lissabon';
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
         $form['trip_planning_request[startDate]'] = '2026-06-01';
         $form['trip_planning_request[endDate]'] = '2026-06-03';
         $form['trip_planning_request[adults]'] = '2';
         $form['trip_planning_request[children]'] = '1';
-        $form['trip_planning_request[budgetTotalMinor]'] = '100000';
+        $form['trip_planning_request[budgetEur]'] = '1000';
         $form['trip_planning_request[mobility]'] = 'public_transport';
 
         $this->client->submit($form);
@@ -54,7 +54,7 @@ final class PlanFlowTest extends FunctionalTestCase
 
         $crawler = $this->client->request('GET', '/plan/new');
         $form = $crawler->selectButton('Reise planen')->form();
-        $form['trip_planning_request[destinationSlug]'] = 'lissabon';
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
 
         $this->client->submit($form);
         $location = (string) $this->client->getResponse()->headers->get('Location');

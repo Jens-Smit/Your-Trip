@@ -8,12 +8,13 @@ use App\Entity\TripPlanningSession;
 use App\Repository\TripPlanningSessionRepository;
 
 /**
- * AP-3/AP-5: fallback transparency in the UI and per-context limits for
- * anonymous planning sessions (cache-based, no persistent personal data).
+ * AP-3/AP-5 + requirement 1 (AI is mandatory): drafts are always AI-made
+ * and labelled as such; when the AI limit is reached, the session fails
+ * transparently instead of degrading to a deterministic template.
  */
 final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 {
-    public function testFallbackDraftIsLabelledTransparently(): void
+    public function testDraftIsLabelledAsAiGenerated(): void
     {
         $this->seedDestination();
         $token = $this->submitValidPlanForm();
@@ -21,11 +22,12 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
         $this->client->request('GET', '/plan/'.$token);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.flash-warning', 'deterministischer Fallback');
+        self::assertSelectorTextContains('.flash-info', 'KI');
         self::assertStringContainsString('Luftlinien-Sch', (string) $this->client->getResponse()->getContent());
 
         $session = $this->findSession($token);
-        self::assertFalse($session->usedAi());
+        self::assertTrue($session->usedAi());
+        self::assertSame('completed', $session->getStatus());
     }
 
     public function testEleventhSessionPerContextIsRejected(): void
@@ -39,14 +41,14 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 
         $crawler = $this->client->request('GET', '/plan/new');
         $form = $crawler->selectButton('Reise planen')->form();
-        $form['trip_planning_request[destinationSlug]'] = 'lissabon';
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
         $this->client->submit($form);
         $this->client->followRedirect();
 
         self::assertSelectorTextContains('.flash-error', 'Zu viele Planungssitzungen');
     }
 
-    public function testAiGenerationLimitSwitchesToFallbackTransparently(): void
+    public function testAiGenerationLimitFailsSessionInsteadOfFallback(): void
     {
         $this->seedDestination();
 
@@ -60,14 +62,18 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 
         $session = $this->findSession($token);
         self::assertFalse($session->aiAllowed(), 'Nach dem Limit darf der Anbieter nicht mehr aufgerufen werden.');
-        self::assertSame('completed', $session->getStatus());
+        self::assertSame('failed', $session->getStatus(), 'Ohne KI ist keine Reiseplanung moeglich (Anforderung 1).');
+
+        $this->client->request('GET', '/plan/'.$token);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.flash-error', 'keine KI-Planung');
     }
 
     private function submitValidPlanForm(): string
     {
         $crawler = $this->client->request('GET', '/plan/new');
         $form = $crawler->selectButton('Reise planen')->form();
-        $form['trip_planning_request[destinationSlug]'] = 'lissabon';
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
         $form['trip_planning_request[startDate]'] = '2026-06-01';
         $form['trip_planning_request[endDate]'] = '2026-06-03';
         $form['trip_planning_request[adults]'] = '2';

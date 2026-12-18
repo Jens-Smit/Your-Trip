@@ -11,7 +11,7 @@ test('plan a trip and view the generated draft', async ({ page }) => {
   }
   expect(response?.ok(), `plan page status ${response?.status()}`).toBeTruthy();
 
-  await page.selectOption('#trip_planning_request_destinationSlug', 'luebeck');
+  await page.fill('#trip_planning_request_destinationQuery', 'Lübeck');
   await page.fill('#trip_planning_request_adults', '2');
   await page.fill('#trip_planning_request_children', '0');
   await page.getByRole('button', { name: 'Reise planen' }).click();

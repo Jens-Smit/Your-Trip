@@ -10,8 +10,8 @@ use App\Service\Geo\DistanceCalculator;
 use App\Service\Planning\AiTripDraftGenerator;
 use App\Service\Planning\AiUsageGuard;
 use App\Service\Planning\AiUsageRecorderInterface;
-use App\Service\Planning\DeterministicTripDraftGenerator;
 use App\Service\Planning\TripDraftValidator;
+use App\Service\Planning\TripGenerationUnavailableException;
 use App\Service\Planning\TripPlanningService;
 use App\Tests\Support\FailingTripPlannerAgent;
 use App\Tests\Support\FakeTripPlannerAgent;
@@ -36,18 +36,92 @@ final class TripPlanningServiceTest extends TestCase
         self::assertSame('KI-Plan', $result['draft']->summary);
     }
 
-    public function testFallsBackDeterministicallyWhenAgentFails(): void
+    public function testPlanningFailsWhenAgentFails(): void
     {
         $recorder = new AiUsageRecorderSpy();
         $service = $this->createService(new FailingTripPlannerAgent(), $recorder);
 
         $destination = TestDestinationFactory::destination();
-        $places = TestDestinationFactory::places($destination);
-        $result = $service->createDraft($destination, new TripPlanningRequest(), $places);
 
-        self::assertFalse($result['usedAi']);
-        self::assertNotSame('', $result['draft']->summary);
-        self::assertNotSame([], $result['draft']->days);
+        try {
+            $service->createDraft($destination, new TripPlanningRequest(), TestDestinationFactory::places($destination));
+            self::fail('Planning without AI must fail.');
+        } catch (TripGenerationUnavailableException) {
+        }
+
+        self::assertCount(1, $recorder->recordings);
+        self::assertFalse($recorder->recordings[0]['usedAi']);
+        self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
+    }
+
+    public function testPlanningFailsWhenTokenBudgetIsExhausted(): void
+    {
+        $recorder = new AiUsageRecorderSpy();
+        $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
+        $guard = new AiUsageGuard(new ArrayAdapter(), 100);
+        $guard->consume(150);
+        $service = $this->createService($agent, $recorder, $guard);
+
+        $destination = TestDestinationFactory::destination();
+
+        try {
+            $service->createDraft($destination, new TripPlanningRequest(), []);
+            self::fail('Planning without AI must fail.');
+        } catch (TripGenerationUnavailableException) {
+        }
+
+        self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
+    }
+
+    public function testPlanningFailsWhenAiNotAllowedPerContext(): void
+    {
+        $recorder = new AiUsageRecorderSpy();
+        $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
+        $service = $this->createService($agent, $recorder);
+
+        $destination = TestDestinationFactory::destination();
+
+        try {
+            $service->createDraft(
+                $destination,
+                new TripPlanningRequest(),
+                TestDestinationFactory::places($destination),
+                false,
+            );
+            self::fail('Planning without AI must fail.');
+        } catch (TripGenerationUnavailableException) {
+        }
+
+        self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
+    }
+
+    public function testFailureOnInvalidJsonDoesNotLogApiKey(): void
+    {
+        $agent = new FakeTripPlannerAgent('not json at all');
+        $recorder = new AiUsageRecorderSpy();
+        $logs = new CapturingLogger();
+        $service = new TripPlanningService(
+            new AiTripDraftGenerator($agent),
+            new TripDraftValidator(new DistanceCalculator()),
+            $agent,
+            $recorder,
+            new AiUsageGuard(new ArrayAdapter(), 500000),
+            $logs,
+            'gpt-test-model',
+        );
+
+        $destination = TestDestinationFactory::destination();
+
+        try {
+            $service->createDraft($destination, new TripPlanningRequest(), []);
+        } catch (TripGenerationUnavailableException) {
+            // expected: planning is not possible without AI
+        }
+
+        foreach ($logs->entries as $entry) {
+            self::assertStringNotContainsString('sk-', $entry);
+            self::assertStringNotContainsString('Bearer ', $entry);
+        }
     }
 
     public function testRecordsAiUsageWithModelAndRuntime(): void
@@ -67,84 +141,10 @@ final class TripPlanningServiceTest extends TestCase
         self::assertIsInt($recorder->recordings[0]['runtimeMs']);
     }
 
-    public function testRecordsFallbackUsageWhenAgentFails(): void
-    {
-        $recorder = new AiUsageRecorderSpy();
-        $service = $this->createService(new FailingTripPlannerAgent(), $recorder);
-
-        $destination = TestDestinationFactory::destination();
-        $service->createDraft($destination, new TripPlanningRequest(), []);
-
-        self::assertCount(1, $recorder->recordings);
-        self::assertFalse($recorder->recordings[0]['usedAi']);
-        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
-        self::assertNull($recorder->recordings[0]['model']);
-    }
-
-    public function testFallsBackWhenTokenBudgetIsExhausted(): void
-    {
-        $recorder = new AiUsageRecorderSpy();
-        $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
-        $guard = new AiUsageGuard(new ArrayAdapter(), 100);
-        $guard->consume(150);
-        $service = $this->createService($agent, $recorder, $guard);
-
-        $destination = TestDestinationFactory::destination();
-        $result = $service->createDraft($destination, new TripPlanningRequest(), TestDestinationFactory::places($destination));
-
-        self::assertFalse($result['usedAi']);
-        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
-    }
-
-    public function testSkipsAiWhenNotAllowedPerContext(): void
-    {
-        $recorder = new AiUsageRecorderSpy();
-        $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
-        $service = $this->createService($agent, $recorder);
-
-        $destination = TestDestinationFactory::destination();
-        $result = $service->createDraft(
-            $destination,
-            new TripPlanningRequest(),
-            TestDestinationFactory::places($destination),
-            false,
-        );
-
-        self::assertFalse($result['usedAi']);
-        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
-    }
-
-    public function testFallbackOnInvalidJsonDoesNotLogApiKey(): void
-    {
-        $agent = new FakeTripPlannerAgent('not json at all');
-        $recorder = new AiUsageRecorderSpy();
-        $logs = new CapturingLogger();
-        $service = new TripPlanningService(
-            new AiTripDraftGenerator($agent),
-            new DeterministicTripDraftGenerator(),
-            new TripDraftValidator(new DistanceCalculator()),
-            $agent,
-            $recorder,
-            new AiUsageGuard(new ArrayAdapter(), 500000),
-            $logs,
-            'gpt-test-model',
-        );
-
-        $destination = TestDestinationFactory::destination();
-        $result = $service->createDraft($destination, new TripPlanningRequest(), []);
-
-        self::assertFalse($result['usedAi']);
-        foreach ($logs->entries as $entry) {
-            self::assertStringNotContainsString('sk-', $entry);
-            self::assertStringNotContainsString('Bearer ', $entry);
-        }
-    }
-
     private function createService(\App\AI\TripPlannerAgentInterface $agent, AiUsageRecorderInterface $recorder, ?AiUsageGuard $guard = null): TripPlanningService
     {
         return new TripPlanningService(
             new AiTripDraftGenerator($agent),
-            new DeterministicTripDraftGenerator(),
             new TripDraftValidator(new DistanceCalculator()),
             $agent,
             $recorder,

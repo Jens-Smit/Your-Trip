@@ -57,9 +57,11 @@ Injektion über `#[Autowire(service: 'ai.agent.trip_planner')]`.
    definiert das Schema; `AiTripDraftGenerator` validiert jeden Knoten
    (fehlende Tage/invalide Aktivitäten → `InvalidTripDraftException`).
    Grund: robust, Framework-unabhängig und vollständig unit-testbar.
-3. **Deterministischer Fallback**: Schlägt der Agent fehl (kein Key, Netzwerk,
-   kaputtes JSON), erzeugt `DeterministicTripDraftGenerator` einen Plan aus den
-   bekannten Places → die Planung funktioniert auch ohne KI-Key.
+3. **KI-Pflicht statt Fallback**: Schlägt der Agent fehl (kein Key, Netzwerk,
+   kaputtes JSON), wirft `TripPlanningService` eine `TripGenerationUnavailableException`
+   → die Session schlägt fehl (Status `failed`). Eine Reiseplanung ohne KI ist
+   bewusst nicht möglich (Produktanforderung); der frühere
+   `DeterministicTripDraftGenerator` wurde entfernt.
 4. **Plausibilität nach der KI** (nie der KI vertrauen): `TripDraftValidator`
    prüft Tagesrhythmus, Überlappungen, Aktivitäten/Tag und Reisezeiten per
    Haversine. Warnungen werden an der Session gespeichert und im UI angezeigt.
@@ -68,7 +70,7 @@ Injektion über `#[Autowire(service: 'ai.agent.trip_planner')]`.
    # config/packages/test/services.yaml
    services:
        App\AI\TripPlannerAgentInterface:
-           class: App\Tests\Support\FailingTripPlannerAgent   # → Fallback-Pfad
+           class: App\Tests\Support\CannedTripPlannerAgent    # → feste, valide KI-Antwort
        App\AI\CompanionAgentInterface:
            class: App\Tests\Support\FakeCompanionAgent         # → feste Antwort
    ```

@@ -41,7 +41,7 @@ parameters:
 ## Teststrategie (verifiziert: 52 Tests, 163 Assertions, grün)
 
 - **Unit**: TripDraftValidator (6 Regeln), AiTripDraftGenerator (6 Fehlerpfade),
-  DeterministicTripDraftGenerator, TripPlanningService (KI + Fallback),
+  TripPlanningService (KI-Pflicht ohne Fallback),
   AffiliateRedirectResolver (4 Sicherheitsfälle), Distanz, DTO-Constraints
 - **Funktional** (WebTestCase + dateibasiertes SQLite + sync-Messenger):
   öffentliche Seiten, anonymer Planungs-Flow inkl. Status-Endpunkt,

@@ -101,6 +101,10 @@ final class DestinationEnrichmentService
             $this->upsertActivity($destination, $record, $source, $now, $counts, $run);
         }
 
+        foreach ($this->gateway->findGastronomy($destination, $this->maxItemsPerType) as $record) {
+            $this->upsertPlace($destination, $record, $source, $now, $counts, $run);
+        }
+
         $destination->setLastEnrichedAt($now);
         $source->markRun($now);
         $this->entityManager->flush();

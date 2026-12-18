@@ -63,6 +63,6 @@ final class PlanDestinationQueryTest extends FunctionalTestCase
         $this->client->submit($form);
 
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.flash-error', 'nicht verfuegbar');
+        self::assertSelectorTextContains('.flash-error', 'konnte leider nicht gefunden werden');
     }
 }

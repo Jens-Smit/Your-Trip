@@ -161,6 +161,30 @@ final class OverpassGateway implements TourismDataGatewayInterface
         return $records;
     }
 
+    /** @return list<PoiRecord> */
+    public function findGastronomy(Destination $destination, int $limit): array
+    {
+        $elements = $this->query($destination, [$this->tagFilter('amenity', array_keys(GastronomyCategories::AMENITY_MAP))]);
+
+        $records = [];
+        foreach ($elements as $element) {
+            $value = $this->tags($element)['amenity'] ?? null;
+            if (!is_string($value) || !isset(GastronomyCategories::AMENITY_MAP[$value])) {
+                continue;
+            }
+
+            $record = $this->poiRecord($element, GastronomyCategories::AMENITY_MAP[$value]);
+            if ($record !== null) {
+                $records[] = $record;
+                if (count($records) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return $records;
+    }
+
     /**
      * @param list<string> $filters
      *

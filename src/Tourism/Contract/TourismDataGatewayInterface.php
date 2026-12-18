@@ -30,4 +30,11 @@ interface TourismDataGatewayInterface
      * @return list<ActivityRecord>
      */
     public function findActivities(Destination $destination, int $limit): array;
+
+    /**
+     * Gastronomy (restaurants, cafes, bars, ...) around the destination.
+     *
+     * @return list<PoiRecord>
+     */
+    public function findGastronomy(Destination $destination, int $limit): array;
 }

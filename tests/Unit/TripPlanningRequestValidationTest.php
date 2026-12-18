@@ -21,14 +21,14 @@ final class TripPlanningRequestValidationTest extends TestCase
     public function testMinimalRequestIsValid(): void
     {
         $request = new TripPlanningRequest();
-        $request->destinationSlug = 'lissabon';
+        $request->destinationQuery = 'Lissabon';
 
         $violations = $this->validator->validate($request);
 
         self::assertCount(0, $violations);
     }
 
-    public function testEmptyDestinationSelectionIsRejected(): void
+    public function testEmptyDestinationQueryIsRejected(): void
     {
         $request = new TripPlanningRequest();
 
@@ -50,7 +50,7 @@ final class TripPlanningRequestValidationTest extends TestCase
     public function testNegativeAdultsIsRejected(): void
     {
         $request = new TripPlanningRequest();
-        $request->destinationSlug = 'lissabon';
+        $request->destinationQuery = 'Lissabon';
         $request->adults = -1;
 
         $violations = $this->validator->validate($request);
@@ -61,7 +61,7 @@ final class TripPlanningRequestValidationTest extends TestCase
     public function testInvalidInterestIsRejected(): void
     {
         $request = new TripPlanningRequest();
-        $request->destinationSlug = 'lissabon';
+        $request->destinationQuery = 'Lissabon';
         $request->interests = ['spaceflights'];
 
         $violations = $this->validator->validate($request);
@@ -72,7 +72,7 @@ final class TripPlanningRequestValidationTest extends TestCase
     public function testInvalidMobilityIsRejected(): void
     {
         $request = new TripPlanningRequest();
-        $request->destinationSlug = 'lissabon';
+        $request->destinationQuery = 'Lissabon';
         $request->mobility = 'teleport';
 
         $violations = $this->validator->validate($request);
@@ -88,5 +88,19 @@ final class TripPlanningRequestValidationTest extends TestCase
         $request->startDate = new \DateTimeImmutable('2026-06-01');
         $request->endDate = new \DateTimeImmutable('2026-06-05');
         self::assertSame(5, $request->getTripDurationDays());
+    }
+
+    public function testBudgetEurMapsToMinorUnits(): void
+    {
+        $request = new TripPlanningRequest();
+        $request->destinationQuery = 'Lissabon';
+        $request->setBudgetEur(12.34);
+
+        self::assertSame(1234, $request->budgetTotalMinor);
+        self::assertSame(12.34, $request->getBudgetEur());
+
+        $request->setBudgetEur(null);
+        self::assertNull($request->budgetTotalMinor);
+        self::assertNull($request->getBudgetEur());
     }
 }

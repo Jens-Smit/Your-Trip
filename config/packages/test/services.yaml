@@ -6,6 +6,7 @@ parameters:
     app.geo.import_admin2: false
     env(GEONAMES_USERNAME): 'test'
     env(OVERPASS_ENDPOINT): 'https://overpass.test/api/interpreter'
+    env(WIKIMEDIA_API_ENDPOINT): 'https://commons.test/w/api.php'
 
 services:
     App\Tests\Support\FakeGeoDataGateway:
@@ -14,11 +15,16 @@ services:
     App\Tests\Support\FakeTourismDataGateway:
         public: true
 
+    App\Tests\Support\FakeDestinationImageGateway:
+        public: true
+
+    App\Media\Contract\DestinationImageGatewayInterface: '@App\Tests\Support\FakeDestinationImageGateway'
+
     App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
     App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'
 
     App\AI\TripPlannerAgentInterface:
-        class: App\Tests\Support\FailingTripPlannerAgent
+        class: App\Tests\Support\CannedTripPlannerAgent
 
     App\AI\CompanionAgentInterface:
         class: App\Tests\Support\FakeCompanionAgent

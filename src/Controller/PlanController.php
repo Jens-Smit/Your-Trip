@@ -9,11 +9,13 @@ use App\Entity\TripPlanningSession;
 use App\Entity\User;
 use App\Form\TripPlanningRequestType;
 use App\Message\GenerateTripMessage;
-use App\Repository\DestinationRepository;
+use App\Repository\AccommodationRepository;
+use App\Repository\PlaceRepository;
 use App\Repository\TripPlanningSessionRepository;
 use App\Repository\TripRepository;
 use App\Security\RateLimiter;
 use App\Service\Billing\PremiumService;
+use App\Service\Trip\TripMapService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,9 +30,9 @@ final class PlanController extends AbstractController
     private const int RATE_LIMIT = 20;
     private const int RATE_WINDOW_SECONDS = 3600;
 
-    /** AP-3/AP-5: AI generation attempts per IP per day; beyond this limit
-     * sessions still work, but without provider costs (deterministic
-     * fallback, transparently labelled in the UI). */
+    /** AP-3/AP-5 + KI-Pflicht: AI generation attempts per IP per day; beyond
+     * this limit the session fails transparently (no deterministic fallback
+     * any more, requirement 1). */
     private const int AI_RATE_LIMIT = 10;
     private const int AI_RATE_WINDOW_SECONDS = 86400;
 
@@ -40,13 +42,15 @@ final class PlanController extends AbstractController
     private const int SESSION_WINDOW_SECONDS = 3600;
 
     public function __construct(
-        private readonly DestinationRepository $destinationRepository,
         private readonly TripPlanningSessionRepository $sessionRepository,
         private readonly TripRepository $tripRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly RateLimiter $rateLimiter,
         private readonly \App\Geo\DestinationResolver $destinationResolver,
         private readonly PremiumService $premiumService,
+        private readonly PlaceRepository $placeRepository,
+        private readonly AccommodationRepository $accommodationRepository,
+        private readonly TripMapService $tripMapService,
     ) {
     }
 
@@ -62,9 +66,7 @@ final class PlanController extends AbstractController
             }
         }
 
-        $form = $this->createForm(TripPlanningRequestType::class, new TripPlanningRequest(), [
-            'destinations' => $this->destinationRepository->findPublished(),
-        ]);
+        $form = $this->createForm(TripPlanningRequestType::class, new TripPlanningRequest());
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -73,7 +75,7 @@ final class PlanController extends AbstractController
 
             $destination = $this->resolveDestination($data);
             if ($destination === null) {
-                $this->addFlash('error', 'Das gewaehlte Reiseziel ist nicht verfuegbar.');
+                $this->addFlash('error', 'Das Reiseziel konnte leider nicht gefunden werden. Bitte versuche es mit einer anderen Eingabe.');
 
                 return $this->redirectToRoute('app_plan_new');
             }
@@ -123,13 +125,42 @@ final class PlanController extends AbstractController
     {
         $session = $this->findSession($token);
 
+        $trip = $session->getTrip();
+        $map = null;
+        $accommodations = [];
+        $gastronomy = [];
+
+        if ($trip !== null && $trip->getDestination() !== null) {
+            $destination = $trip->getDestination();
+            $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
+            $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy);
+        }
+
         $response = $this->render('plan/result.html.twig', [
             'session' => $session,
+            'map' => $map,
+            'accommodations' => array_slice($accommodations, 0, 5),
+            'gastronomy' => array_slice($gastronomy, 0, 5),
+            'route_mode' => $this->routeModeLabel($session),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('Referrer-Policy', 'no-referrer');
 
         return $response;
+    }
+
+    private function routeModeLabel(TripPlanningSession $session): ?string
+    {
+        $mobility = is_string($session->getPayload()['mobility'] ?? null) ? $session->getPayload()['mobility'] : null;
+
+        return match ($mobility) {
+            TripPlanningRequest::MOBILITY_WALK => 'Zu Fuss',
+            TripPlanningRequest::MOBILITY_PUBLIC => 'Oeffentliche Verkehrsmittel',
+            TripPlanningRequest::MOBILITY_CAR => 'PKW (Parkplatz zu Parkplatz, letzter Abschnitt zu Fuss)',
+            TripPlanningRequest::MOBILITY_BIKE => 'Fahrrad',
+            default => null,
+        };
     }
 
     #[Route('/plan/{token}/status', name: 'app_plan_status', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
@@ -194,23 +225,17 @@ final class PlanController extends AbstractController
     {
         $query = trim($request->destinationQuery ?? '');
 
-        if ($query !== '') {
-            try {
-                $destination = $this->destinationResolver->resolve($query);
-            } catch (\Throwable) {
-                return null;
-            }
-
-            if ($destination !== null) {
-                return $destination;
-            }
-
-            if (($request->destinationSlug ?? '') === '') {
-                return null;
-            }
+        if ($query === '') {
+            return null;
         }
 
-        return $this->destinationRepository->findOneBySlug($request->destinationSlug ?? '');
+        try {
+            $destination = $this->destinationResolver->resolve($query);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $destination;
     }
 
     private function findSession(string $token): TripPlanningSession

@@ -89,6 +89,7 @@ jobs:
           MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
           AFFILIATE_ENCRYPTION_KEY: "Y2ktZXhhbXBsZS0zMi1ieXRlLWtleS1ub3QtcHJvZCE="
           SENTRY_DSN: "https://examplePublicKey@glitchtip.example.com/1"
+          MISTRAL_API_KEY: "ci-example-mistral-api-key-not-real"
 
   postgres-integration:
     name: PHPUnit gegen PostgreSQL (Integration)
@@ -133,6 +134,10 @@ jobs:
   e2e:
     name: E2E (Playwright, Chromium)
     runs-on: ubuntu-latest
+    # Im Test-Env laedt Symfony .env.test nach .env.local; die E2E-DB muss
+    # deshalb als Prozess-Env festgelegt werden (Env gewinnt ueber Dotenv).
+    env:
+      DATABASE_URL: "sqlite:////home/runner/work/Your-Trip/Your-Trip/var/e2e.db"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -161,8 +166,8 @@ jobs:
       - name: Write .env.local for the E2E run
         run: |
           cat > .env.local <<'EOF'
-          APP_ENV=dev
-          APP_DEBUG=1
+          # Test-Env: KI-Pflicht ohne echten Anbieter (CannedTripPlannerAgent)
+          APP_ENV=test
           APP_SECRET=e2e-test-secret-not-for-production-00
           DATABASE_URL="sqlite:///${{ github.workspace }}/var/e2e.db"
           MESSENGER_TRANSPORT_DSN=sync://
@@ -171,6 +176,12 @@ jobs:
           DEFAULT_URI="http://127.0.0.1:8090"
           MAILER_DSN=null://null
           MAILER_FROM="no-reply@yourtrip.example"
+          EOF
+          # Im Test-Env laedt Symfony .env.test NACH .env.local; .env.test.local
+          # laedt als letztes und ueberschreibt so die relative SQLite-URL aus
+          # .env.test mit der absoluten E2E-Datenbank (Server-CWD ist tests/e2e).
+          cat > .env.test.local <<'EOF'
+          DATABASE_URL="sqlite:////home/runner/work/Your-Trip/Your-Trip/var/e2e.db"
           EOF
 
       - name: Prepare E2E database (schema)

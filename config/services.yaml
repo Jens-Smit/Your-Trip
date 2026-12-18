@@ -97,6 +97,7 @@ services:
             $messengerTransportDsn: '%env(MESSENGER_TRANSPORT_DSN)%'
             $affiliateEncryptionKey: '%env(AFFILIATE_ENCRYPTION_KEY)%'
             $sentryDsn: '%env(SENTRY_DSN)%'
+            $mistralApiKey: '%env(MISTRAL_API_KEY)%'
 
 
     App\Affiliate\Travelpayouts\TravelpayoutsAdapter:

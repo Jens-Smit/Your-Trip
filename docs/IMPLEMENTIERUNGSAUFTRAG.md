@@ -95,7 +95,8 @@ Prüfe den aktuellen Messenger-Transport, die Migration und Compose-Konfiguratio
 Prüfe die gesamte Nutzerreise vom Planungsformular bis zum gespeicherten Reiseplan.
 
 - KI-Ausgaben bleiben strikt DTO-/Schema-validiert.
-- Der deterministische Fallback bleibt funktionsfähig.
+- KI-Pflicht (aktualisiert): Eine Reiseplanung ohne KI ist nicht möglich;
+  der frühere deterministische Fallback wurde entfernt (siehe feature-status.md).
 - Keine erfundenen Öffnungszeiten, Preise, Verfügbarkeiten, Adressen oder Entfernungen als Tatsachen ausgeben.
 - Externe Fakten müssen aus einer nachvollziehbaren Datenquelle stammen und einen Aktualitätsstatus besitzen.
 - Fehler und Timeouts externer Provider werden nutzerfreundlich behandelt.

@@ -35,6 +35,7 @@ final class DeploymentCheckCommand extends Command
         private readonly string $messengerTransportDsn,
         private readonly string $affiliateEncryptionKey,
         private readonly string $sentryDsn,
+        private readonly string $mistralApiKey,
     ) {
         parent::__construct();
     }
@@ -113,6 +114,10 @@ final class DeploymentCheckCommand extends Command
 
         if (preg_match('~^https://~i', $this->sentryDsn) !== 1) {
             $problems[] = 'SENTRY_DSN fehlt (GlitchTip-Fehlertracking ist Pflicht in Produktion).';
+        }
+
+        if (preg_match('~^\S{16,}$~', $this->mistralApiKey) !== 1) {
+            $problems[] = 'MISTRAL_API_KEY fehlt: Die Reiseplanung ist ohne KI nicht moeglich (KI-Pflicht).';
         }
 
         return $problems;

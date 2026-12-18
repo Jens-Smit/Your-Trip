@@ -16,8 +16,10 @@ Die Konfiguration startet die Anwendung selbst (`webServer` in
 `playwright.config.ts`): PHP 8.4, synchroner Messenger. Die Umgebung
 (DB, Secrets) kommt aus einer `.env.local` (die CI schreibt sie vor dem
 Lauf, siehe Job `e2e` in `.github/workflows/ci.yml`), lokal genügt
-`cp .env .env.local` plus eigener `DATABASE_URL`. Kein OpenAI-Schlüssel
-erforderlich – der deterministische Fallback erzeugt einen gültigen Plan.
+`cp .env .env.local` plus eigener `DATABASE_URL`. Der Lauf nutzt das
+Test-Env (`APP_ENV=test`): kein KI-Schlüssel erforderlich, ein
+`CannedTripPlannerAgent` liefert feste, valide KI-Antworten (KI-Pflicht,
+kein Fallback mehr).
 
 ## Abdeckung
 

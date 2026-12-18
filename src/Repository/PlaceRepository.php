@@ -41,6 +41,33 @@ final class PlaceRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<string> $categories
+     *
+     * @return list<Place>
+     */
+    public function findByDestinationAndCategories(Destination $destination, array $categories, int $limit = 20): array
+    {
+        if ($categories === []) {
+            return [];
+        }
+
+        /** @var list<Place> $result */
+        $result = $this->findBy(
+            ['destination' => $destination, 'published' => true, 'category' => $categories],
+            ['name' => 'ASC'],
+            $limit,
+        );
+
+        return $result;
+    }
+
+    /** @return list<Place> gastronomy places around the destination */
+    public function findGastronomyByDestination(Destination $destination, int $limit = 20): array
+    {
+        return $this->findByDestinationAndCategories($destination, \App\Tourism\GastronomyCategories::all(), $limit);
+    }
+
+    /**
      * @param list<string> $slugs
      *
      * @return list<Place>

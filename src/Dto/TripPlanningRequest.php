@@ -23,6 +23,7 @@ final class TripPlanningRequest
 
     public ?string $destinationSlug = null;
 
+    #[Assert\NotBlank(message: 'Bitte gib ein Reiseziel ein (z. B. Stadt oder Ort).')]
     #[Assert\Length(max: 120)]
     public ?string $destinationQuery = null;
 
@@ -54,6 +55,21 @@ final class TripPlanningRequest
     #[Assert\PositiveOrZero]
     public ?int $budgetTotalMinor = null;
 
+    /** Budget display in whole Euro (requirement 7); maps to the minor-unit field. */
+    public function getBudgetEur(): ?float
+    {
+        if ($this->budgetTotalMinor === null) {
+            return null;
+        }
+
+        return round($this->budgetTotalMinor / 100, 2);
+    }
+
+    public function setBudgetEur(?float $budgetEur): void
+    {
+        $this->budgetTotalMinor = $budgetEur === null ? null : (int) round($budgetEur * 100);
+    }
+
     #[Assert\Choice(choices: ['EUR'])]
     public string $currency = 'EUR';
 
@@ -63,9 +79,9 @@ final class TripPlanningRequest
     #[Assert\Callback]
     public function validateDestination(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
     {
-        if (trim($this->destinationSlug ?? '') === '' && trim($this->destinationQuery ?? '') === '') {
-            $context->buildViolation('Bitte waehle ein Reiseziel oder gib ein eigenes an.')
-                ->atPath('destinationSlug')
+        if (trim($this->destinationQuery ?? '') === '') {
+            $context->buildViolation('Bitte gib ein Reiseziel ein (z. B. Stadt oder Ort).')
+                ->atPath('destinationQuery')
                 ->addViolation();
         }
     }

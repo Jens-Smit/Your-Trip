@@ -12,7 +12,8 @@
     </div>
 {% elseif session.status == 'failed' %}
     <div class="flash flash-error">
-        Die Reiseplanung ist fehlgeschlagen. Du kannst die Planung
+        Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung m&ouml;glich war
+        (Anbieter nicht erreichbar oder Limit erreicht). Du kannst die Planung
         <a href="{{ path('app_plan_new') }}">hier</a> neu starten.
     </div>
 {% endif %}
@@ -32,10 +33,44 @@
     <p class="muted">Entwurf &ndash; erst nach deiner Best&auml;tigung wird die Reise dauerhaft gespeichert.</p>
 
     {% if session.usedAi %}
-        <div class="flash flash-info">Dieser Entwurf wurde mit KI-Unterstützung erstellt.</div>
-    {% else %}
-        <div class="flash flash-warning">
-            Dieser Entwurf wurde ohne KI-Unterstützung erstellt (deterministischer Fallback).
+        <div class="flash flash-info">Dieser Entwurf wurde mit KI-Unterst&uuml;tzung erstellt.</div>
+    {% endif %}
+
+    {% if map %}
+        {% include 'trips/_map.html.twig' with { map: map, route_mode: route_mode } %}
+    {% endif %}
+
+    {% if accommodations is not empty or gastronomy is not empty %}
+        <div class="card" style="margin-top: 1.5rem;">
+            <h3>Empfehlungen am Reiseziel</h3>
+            {% if accommodations is not empty %}
+                <h4>Unterk&uuml;nfte</h4>
+                <ul>
+                    {% for accommodation in accommodations %}
+                        <li>
+                            <strong>{{ accommodation.name }}</strong>
+                            <span class="muted">({{ accommodation.type }})</span>
+                            {% if accommodation.address %} &middot; {{ accommodation.address }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if gastronomy is not empty %}
+                <h4>Gastronomie</h4>
+                <ul>
+                    {% for place in gastronomy %}
+                        <li>
+                            <strong>{{ place.name }}</strong>
+                            <span class="muted">({{ place.category }})</span>
+                            &middot; <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <p class="muted">
+                Empfehlungen basieren auf OpenStreetMap-Daten (ODbL). Preise, &Ouml;ffnungszeiten und
+                Verf&uuml;gbarkeiten werden nicht erfunden &ndash; bitte vor Ort pr&uuml;fen.
+            </p>
         </div>
     {% endif %}
 

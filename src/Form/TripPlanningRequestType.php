@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Form;
 
 use App\Dto\TripPlanningRequest;
-use App\Entity\Destination;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -18,38 +18,29 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class TripPlanningRequestType extends AbstractType
 {
-    /**
-     * @param array<string, mixed> $options
-     */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        /** @var list<Destination> $destinations */
-        $destinations = $options['destinations'];
-        $destinationChoices = [];
-        foreach ($destinations as $destination) {
-            $destinationChoices[$destination->getName()] = $destination->getSlug();
-        }
+        $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 
         $builder
-            ->add('destinationSlug', ChoiceType::class, [
-                'choices' => $destinationChoices,
-                'placeholder' => 'Bitte waehlen...',
-                'label' => 'Bekanntes Reiseziel',
-            ])
             ->add('destinationQuery', TextType::class, [
-                'required' => false,
-                'label' => 'Oder eigenes Reiseziel suchen (z. B. Luebeck)',
-                'attr' => ['placeholder' => 'Stadt oder Ort'],
+                'label' => 'Reiseziel',
+                'attr' => [
+                    'placeholder' => 'z. B. Luebeck, Lissabon, ...',
+                    'autocomplete' => 'off',
+                ],
             ])
             ->add('startDate', DateType::class, [
                 'widget' => 'single_text',
                 'required' => false,
-                'label' => 'Startdatum',
+                'label' => 'Von',
+                'attr' => ['min' => $today],
             ])
             ->add('endDate', DateType::class, [
                 'widget' => 'single_text',
                 'required' => false,
-                'label' => 'Enddatum',
+                'label' => 'Bis',
+                'attr' => ['min' => $today],
             ])
             ->add('adults', IntegerType::class, ['label' => 'Erwachsene'])
             ->add('children', IntegerType::class, ['label' => 'Kinder'])
@@ -75,9 +66,17 @@ final class TripPlanningRequestType extends AbstractType
                 'required' => false,
                 'label' => 'Individuelle Wuensche',
             ])
-            ->add('budgetTotalMinor', IntegerType::class, [
+            ->add('budgetEur', NumberType::class, [
                 'required' => false,
-                'label' => 'Budget (EUR, Cent)',
+                'label' => 'Budget (Euro)',
+                'scale' => 2,
+                'html5' => true,
+                'attr' => [
+                    'step' => '0.01',
+                    'min' => '0',
+                    'inputmode' => 'decimal',
+                    'placeholder' => 'z. B. 1200',
+                ],
             ])
             ->add('mobility', ChoiceType::class, [
                 'choices' => [
@@ -97,8 +96,6 @@ final class TripPlanningRequestType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => TripPlanningRequest::class,
-            'destinations' => [],
         ]);
-        $resolver->setAllowedTypes('destinations', 'array');
     }
 }

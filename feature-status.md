@@ -28,7 +28,11 @@
 | nginx-Fallback-Routing im Docker-Image | implemented | `try_files ... /index.php`, nur `public/` erreichbar, `.dockerignore` |
 | Premium-Abrechnung (Mollie, PB-1 bis PB-9) | tested | Tarif-/Checkout-Seiten (`/pricing`), Webhook `/billing/webhook` mit API-Verifizierung und Idempotenz, Kündigung mit Restlaufzeit, fortlaufende Belege als PDF (Paragraph 14 UStG), `app:billing:sync`; SDK `mollie/mollie-api-php` ^3.9, Mock-Bindung im Test-Env; Details `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md` |
 | Premium-Feature-Gates | tested | Free-Tier: max. 3 gespeicherte Reisen (`PREMIUM_FREE_MAX_TRIPS`), Companion 20/Tag; Premium: 100 KI-Entwürfe/Tag je Konto, unbegrenzte Reisen/Companion, PDF-Export, Budget-Tagessummen |
-| Kartenansicht (MapLibre) | planned | Nicht Teil des ersten Releaseversprechens |
+| Kartenansicht (SVG-Tour-Karte) | implemented | Abhaengigkeitsfreie SVG-Karte je Reise/Entwurf (Aktivitaeten, Unterkuenfte, Gastronomie, Verbindungen als gekennzeichnete Luftlinien je Tag inkl. Mobilitaets-Hinweis); MapLibre-Rasterkarten bleiben geplant |
+| KI-Pflicht (Fallback entfernt) | implemented | Anforderung: Reiseplanung nur mit KI. `DeterministicTripDraftGenerator` entfernt (dokumentierte Migration); ohne KI schlaegt die Session fehl (Status `failed`, transparente Meldung); Test-Env nutzt `CannedTripPlannerAgent` |
+| Gastronomie-Anreicherung (OSM) | implemented | Overpass `amenity`-Import (restaurant/cafe/bar/...), Empfehlungen auf der Ergebnis-Seite |
+| Lizenzfreie Startseiten-Bilder | implemented | Wikimedia-Commons-Adapter (Lizenz + Attribution werden gemeinsam gespeichert, 30-Tage-Fenster, Ausfall schadet der Seite nicht); Migration `Version20260701120000` |
+| Wizard-UX (Textfeld, Datum, Budget) | implemented | Reiseziel als Freitext (Dropdown entfernt), Enddatum wird automatisch auf Startdatum gesetzt und ist nicht frueher waehlbar, Budget-Eingabe in Euro statt Cent (DTO bleibt Minor Units) |
 | Favoriten | planned | |
 | Admin-Bereich (Affiliate) | implemented | Partner-Onboarding, Credentials (verschlüsselt), Testlink, Angebotsverwaltung, Audit-Log; nur `ROLE_ADMIN` |
 | Affiliate-Partnerkatalog + Status-Lifecycle | tested | `docs/AFFILIATE_PARTNERS.md`; Aktivierung nur nach bestätigtem Testlink |

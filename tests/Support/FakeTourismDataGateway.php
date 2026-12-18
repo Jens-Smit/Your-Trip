@@ -27,6 +27,9 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
     /** @var list<ActivityRecord> */
     public static array $activities = [];
 
+    /** @var list<PoiRecord> */
+    public static array $gastronomy = [];
+
     public static bool $fail = false;
 
     public static function reset(): void
@@ -34,6 +37,7 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
         self::$pois = [];
         self::$accommodations = [];
         self::$activities = [];
+        self::$gastronomy = [];
         self::$fail = false;
     }
 
@@ -59,6 +63,14 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
         $this->assertHealthy();
 
         return array_slice(self::$activities, 0, $limit);
+    }
+
+    /** @return list<PoiRecord> */
+    public function findGastronomy(Destination $destination, int $limit): array
+    {
+        $this->assertHealthy();
+
+        return array_slice(self::$gastronomy, 0, $limit);
     }
 
     private function assertHealthy(): void
