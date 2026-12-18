@@ -5,7 +5,7 @@
 | Symfony-Gerüst (7.4, PHP 8.4, Twig, Messenger, Doctrine) | tested | CI grün erforderlich |
 | CI-Pipeline (Composer-Audit, PHPStan 9, PHPUnit) | implemented | GitHub Actions, PHP 8.4 |
 | Landingpage | tested | Modernes responsives Design auf Tailwind-CSS-v4-Basis (Standalone-CLI-Build, `scripts/build-css.sh`) |
-| Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`), On-Demand-Anlage unbekannter Ziele über GeoNames (Rate-Limit 20/h je IP), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
+| Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`) mit Live-Suche beim Tippen (debounced Auto-Submit, `public/js/live-search.js`), On-Demand-Anlage unbekannter Ziele über GeoNames (Rate-Limit 20/h je IP), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
 | Place-Detail | tested | Unsichere Angaben als Schätzung gekennzeichnet |
 | Reiseplanungs-Wizard (5 Schritte, Validierung) | tested | Serverseitig validiert; Schritt-Navigation via JS folgt (Stimulus) |
 | Anonyme Planungssession + Status-Endpunkt | tested | sync-Messenger im Dev/Test; Prod: Doctrine-Transport |
@@ -33,7 +33,7 @@
 | Gastronomie-Anreicherung (OSM) | implemented | Overpass `amenity`-Import (restaurant/cafe/bar/...), Empfehlungen auf der Ergebnis-Seite |
 | Lizenzfreie Startseiten-Bilder | implemented | Wikimedia-Commons-Adapter (Lizenz + Attribution werden gemeinsam gespeichert, 30-Tage-Fenster); Lookup laeuft asynchron ueber Messenger (`FetchDestinationImagesMessage`) ausserhalb des Render-Pfads mit hartem 5-s-Timeout; Fehlversuche werden einen Tag negativ gecacht (keine Request-Sturms); Endpoint-Env optional mit Default; Netzwerk-, Konfigurations- und DB-Fehler fuehren nie zum Abbruch der Startseite; Migration `Version20260701120000` |
 | Wizard-UX (Textfeld, Datum, Budget) | implemented | Reiseziel als Freitext (Dropdown entfernt), Enddatum wird automatisch auf Startdatum gesetzt und ist nicht frueher waehlbar, Budget-Eingabe in Euro statt Cent (DTO bleibt Minor Units) |
-| Aktivitäten-Suche (ohne KI) | tested | `/activities?q=&destination=` durchsucht alle über OSM/Overpass angereicherten Aktivitäten; Repository-Suche ohne KI-Beteiligung |
+| Aktivitäten-Suche (ohne KI) | tested | `/activities?q=&destination=` durchsucht alle über OSM/Overpass angereicherten Aktivitäten; Repository-Suche ohne KI-Beteiligung; Live-Suche beim Tippen (debounced Auto-Submit, `public/js/live-search.js`) |
 | Favoriten | planned | |
 | Admin-Bereich (Affiliate) | implemented | Partner-Onboarding, Credentials (verschlüsselt), Testlink, Angebotsverwaltung, Audit-Log; nur `ROLE_ADMIN` |
 | Affiliate-Partnerkatalog + Status-Lifecycle | tested | `docs/AFFILIATE_PARTNERS.md`; Aktivierung nur nach bestätigtem Testlink |
