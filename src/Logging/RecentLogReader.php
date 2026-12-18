@@ -97,8 +97,15 @@ final class RecentLogReader
             $position = $end;
             $bytesRead = 0;
             $buffer = '';
-            do {
-                $chunkSize = min(self::CHUNK_SIZE, $position, self::MAX_BYTES - $bytesRead);
+            while ($position > 0 && $bytesRead < self::MAX_BYTES && substr_count($buffer, "\n") <= $limit) {
+                $chunkSize = min(self::CHUNK_SIZE, $position);
+                if ($bytesRead + $chunkSize > self::MAX_BYTES) {
+                    $chunkSize = self::MAX_BYTES - $bytesRead;
+                }
+                if ($chunkSize <= 0) {
+                    break;
+                }
+
                 $position -= $chunkSize;
                 if (fseek($handle, $position) !== 0) {
                     return [];
@@ -111,7 +118,7 @@ final class RecentLogReader
 
                 $buffer = $chunk . $buffer;
                 $bytesRead += $chunkSize;
-            } while ($position > 0 && $bytesRead < self::MAX_BYTES && substr_count($buffer, "\n") <= $limit);
+            }
 
             $lines = preg_split('/\r\n|\n|\r/', $buffer);
             if ($lines === false) {

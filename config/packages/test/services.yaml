@@ -7,7 +7,6 @@ parameters:
     env(GEONAMES_USERNAME): 'test'
     env(OVERPASS_ENDPOINT): 'https://overpass.test/api/interpreter'
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.test/w/api.php'
-    app.log_dir: '%kernel.project_dir%/var/test-logs'
 
 services:
     App\Tests\Support\FakeGeoDataGateway:
