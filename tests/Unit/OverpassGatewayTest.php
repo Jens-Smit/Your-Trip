@@ -81,7 +81,8 @@ final class OverpassGatewayTest extends TestCase
                     ['type' => 'node', 'id' => 11, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['amenity' => 'restaurant', 'name' => 'Niederegger Café']],
                     ['type' => 'node', 'id' => 12, 'lat' => 53.87, 'lon' => 10.69, 'tags' => ['amenity' => 'unknown_value', 'name' => 'Kein Gastronomie']],
                     ['type' => 'node', 'id' => 13, 'lat' => 53.88, 'lon' => 10.7, 'tags' => ['amenity' => 'bar']],
-                ], JSON_THROW_ON_ERROR));
+                ],
+            ], JSON_THROW_ON_ERROR));
         });
 
         $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);

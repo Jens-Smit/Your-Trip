@@ -134,6 +134,10 @@ jobs:
   e2e:
     name: E2E (Playwright, Chromium)
     runs-on: ubuntu-latest
+    # Im Test-Env laedt Symfony .env.test nach .env.local; die E2E-DB muss
+    # deshalb als Prozess-Env festgelegt werden (Env gewinnt ueber Dotenv).
+    env:
+      DATABASE_URL: "sqlite:////home/runner/work/Your-Trip/Your-Trip/var/e2e.db"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
