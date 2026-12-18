@@ -24,6 +24,9 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    ports:
+      # host-lokal; der Reverse Proxy auf dem VPS (443) leitet hierhin weiter
+      - "127.0.0.1:8080:80"
     environment:
       APP_ENV: prod
       APP_DEBUG: 0
