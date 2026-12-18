@@ -56,10 +56,6 @@ final class PhotonHttpClient
             throw new GeoImportException('Photon-API nicht erreichbar oder mit ungültiger Antwort.', 0, $exception);
         }
 
-        if (!is_array($body)) {
-            throw new GeoImportException('Unerwartete Antwort der Photon-API.');
-        }
-
         /** @var array<string, mixed> $body */
         return $body;
     }
