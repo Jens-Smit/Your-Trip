@@ -60,7 +60,7 @@ final class SaveTripTest extends FunctionalTestCase
     {
         $crawler = $this->client->request('GET', '/plan/new');
         $form = $crawler->selectButton('Reise planen')->form();
-        $form['trip_planning_request[destinationSlug]'] = 'lissabon';
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
 
         $this->client->submit($form);
 

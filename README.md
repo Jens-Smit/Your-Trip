@@ -18,7 +18,7 @@ Reiseentwürfe generieren, Reisen speichern und bearbeiten. Basis ist der
 composer install
 # PostgreSQL aufsetzen (.env: DATABASE_URL), dann Schema per Migration aufbauen:
 php bin/console doctrine:migrations:migrate
-# AI konfigurieren (optional – ohne Key nutzt die App den deterministischen Fallback):
+# AI konfigurieren (Pflicht – ohne Key schlägt die Reiseplanung fehl, kein Fallback):
 # MISTRAL_API_KEY=sk-... in .env.local
 php bin/console server:run   # oder symfony serve
 ```
@@ -26,8 +26,10 @@ php bin/console server:run   # oder symfony serve
 `doctrine:schema:update --force` darf nicht mehr für produktive Schemata
 verwendet werden; Schemaänderungen laufen ausschließlich über Doctrine-Migrationen.
 
-Ohne `MISTRAL_API_KEY` erstellt `TripPlanningService` den Reiseentwurf über den
-deterministischen Fallback-Generator; die Plausibilitätsprüfung läuft immer.
+KI ist Pflicht: Ohne `MISTRAL_API_KEY`, bei Provider-Ausfall oder erschöpftem
+Tagesbudget schlägt die Planung explizit fehl (`TripGenerationUnavailableException`,
+Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
+(dokumentierte Migration, siehe `feature-status.md`). Die Plausibilitätsprüfung läuft immer.
 
 ## Automatischer Destination-Aufbau
 

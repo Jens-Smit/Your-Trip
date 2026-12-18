@@ -66,6 +66,32 @@ final class OverpassGatewayTest extends TestCase
         self::assertSame('Vorgehensstraße Luebeck', $accommodations[0]->address);
     }
 
+    public function testFindGastronomyMapsAmenities(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
+            $body = $options['body'] ?? '';
+            $bodyString = is_string($body) ? $body : '';
+            parse_str($bodyString, $formFields);
+            $queryData = $formFields['data'] ?? '';
+            $overpassQuery = is_string($queryData) ? $queryData : '';
+            self::assertStringContainsString('nwr[amenity~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|biergarten)$"]', $overpassQuery);
+
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 11, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['amenity' => 'restaurant', 'name' => 'Niederegger Café']],
+                    ['type' => 'node', 'id' => 12, 'lat' => 53.87, 'lon' => 10.69, 'tags' => ['amenity' => 'unknown_value', 'name' => 'Kein Gastronomie']],
+                    ['type' => 'node', 'id' => 13, 'lat' => 53.88, 'lon' => 10.7, 'tags' => ['amenity' => 'bar']],
+                ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $gastronomy = $gateway->findGastronomy($this->destination(), 10);
+
+        self::assertCount(1, $gastronomy);
+        self::assertSame('node/11', $gastronomy[0]->externalId);
+        self::assertSame('restaurant', $gastronomy[0]->category);
+    }
+
     public function testDestinationWithoutCoordinatesYieldsNoApiCall(): void
     {
         $client = new MockHttpClient(static function (): MockResponse {

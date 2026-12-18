@@ -9,11 +9,14 @@ use App\Entity\Trip;
 use App\Entity\TripActivity;
 use App\Entity\TripDay;
 use App\Entity\User;
+use App\Repository\AccommodationRepository;
+use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
 use App\Repository\TripRepository;
 use App\Security\TripVoter;
 use App\Service\Billing\PremiumService;
 use App\Service\Trip\TripExportService;
+use App\Service\Trip\TripMapService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +34,9 @@ final class TripController extends AbstractController
         private readonly ValidatorInterface $validator,
         private readonly PremiumService $premiumService,
         private readonly TripExportService $exportService,
+        private readonly PlaceRepository $placeRepository,
+        private readonly AccommodationRepository $accommodationRepository,
+        private readonly TripMapService $tripMapService,
     ) {
     }
 
@@ -48,10 +54,21 @@ final class TripController extends AbstractController
         $trip = $this->findOwnedTrip($id);
         $isPremium = $this->premiumService->isPremiumActive($user);
 
+        $map = null;
+        $destination = $trip->getDestination();
+        if ($destination !== null) {
+            $map = $this->tripMapService->buildMap(
+                $trip,
+                $this->accommodationRepository->findByDestinationOrderedByName($destination),
+                $this->placeRepository->findGastronomyByDestination($destination),
+            );
+        }
+
         return $this->render('trips/show.html.twig', [
             'trip' => $trip,
             'isPremium' => $isPremium,
             'dayCostsMinor' => $isPremium ? $this->exportService->dayCostsMinor($trip) : [],
+            'map' => $map,
         ]);
     }
 

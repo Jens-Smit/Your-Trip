@@ -25,7 +25,9 @@ Die Domänen-Logik hängt nur an den Ports – Unit-Tests brauchen keinen API-Ke
 1. `TripPlanningService` fragt den AI-Agenten (Prompt inkl. aller bekannten Places).
 2. Antwort muss striktes JSON sein (Prompt definiert das Schema); Markdown-Fences werden toleriert.
 3. `AiTripDraftGenerator` mappt/validiert die Struktur (fehlende Tage/invalide Aktivitäten → `InvalidTripDraftException`).
-4. Bei jedem Fehler greift der deterministische `DeterministicTripDraftGenerator`.
+4. KI-Pflicht: Bei jedem Fehler wirft `TripPlanningService` eine
+   `TripGenerationUnavailableException`, die Session schlägt fehl (Status
+   `failed`) – ein deterministischer Fallback existiert nicht mehr.
 5. `TripDraftValidator` prüft Plausibilität: Tagesrhythmus (06:00–23:30),
    Überlappungen, Aktivitäten pro Tag, Reisezeiten über Haversine-Distanz
    (max. 150 km/h als Plausibilitätsgrenze).
@@ -57,22 +59,22 @@ per Service-ID `ai.platform.mistral` referenziert):
 | `trip_planner` | `mistral-medium-latest` (`AI_PLANNER_MODEL`) | vollstaendige Reiseplanungen, striktes JSON |
 | `companion` | `mistral-small-latest` (`AI_COMPANION_MODEL`) | Travel Companion, kostensensible Dialoge |
 
-Secrets: `MISTRAL_API_KEY` (ersetzt `OPENAI_API_KEY`); ohne Key greift der
-deterministische Fallback. Nutzungserfassung speichert Provider `mistral`.
+Secrets: `MISTRAL_API_KEY` (ersetzt `OPENAI_API_KEY`); ohne Key schlaegt die
+Planung explizit fehl (KI-Pflicht, kein deterministischer Fallback mehr).
+Nutzungserfassung speichert Provider `mistral`.
 
 ## Nutzungslimits und Kostendeckelung (AP-3)
 
 - Pro IP und Tag werden höchstens 10 KI-Generierungen erlaubt
-  (`PlanController`, Bucket `ai_generation.<ip>`); darüber hinaus wird der
-  deterministische Fallback genutzt – Planung bleibt möglich, kostet aber
-  keinen Anbieteraufruf.
+  (`PlanController`, Bucket `ai_generation.<ip>`); darüber hinaus schlägt die
+  Planung fehl (Session-Status `failed`, transparente Meldung) – KI-Pflicht.
 - `AiUsageGuard` begrenzt zusätzlich ein globales Tagesbudget
   (`AI_DAILY_TOKEN_BUDGET`, Standard 500000 Token, cache-basiert). Bei
-  Erschöpfung greift der Fallback, bis das Budget-Fenster zurücksetzt.
+  Erschöpfung schlägt die Planung fehl, bis das Budget-Fenster zurücksetzt.
 - Wiederholungen: pro Anfrage genau ein Anbieteraufruf (keine automatischen
-  Wiederholungen); Fehler → Fallback + Eintrag in `AiGenerationUsage`
-  (Status `fallback`).
-- Fallback-Ergebnisse sind in der UI transparent gekennzeichnet
+  Wiederholungen); Fehler → `TripGenerationUnavailableException` + Eintrag in
+  `AiGenerationUsage` (Status `error`).
+- KI-Ergebnisse sind in der UI als KI-erzeugt gekennzeichnet
   (`trip_planning_session.used_ai`, Badge im Ergebnis-Template).
 - Fehlerlogs enthalten keine API-Schlüssel; Regressionstests für
   fehlerhaftes JSON, Timeouts und Provider-Ausfall:

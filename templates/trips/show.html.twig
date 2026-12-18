@@ -34,6 +34,10 @@
     </div>
 {% endif %}
 
+{% if map %}
+    {% include 'trips/_map.html.twig' with { map: map } %}
+{% endif %}
+
 <p>
     <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung &ouml;ffnen</a>
     {% if isPremium %}

@@ -29,6 +29,7 @@ final class DeploymentCheckTest extends FunctionalTestCase
         self::assertStringContainsString('APP_SECRET', $output);
         self::assertStringContainsString('MESSENGER_TRANSPORT_DSN', $output);
         self::assertStringContainsString('SENTRY_DSN', $output);
+        self::assertStringContainsString('MISTRAL_API_KEY', $output, 'KI-Pflicht: ohne Key ist kein Release-GO.');
         self::assertStringNotContainsStringIgnoringCase('superSicheresPasswort', $output);
     }
 }

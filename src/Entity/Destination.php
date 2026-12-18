@@ -74,6 +74,18 @@ class Destination
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $lastEnrichedAt = null;
 
+    #[ORM\Column(length: 512, nullable: true)]
+    private ?string $imageUrl = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $imageAttribution = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $imageLicense = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $imageFetchedAt = null;
+
     #[ORM\Column]
     private bool $manualOverride = false;
 
@@ -257,6 +269,34 @@ class Destination
     public function getLastEnrichedAt(): ?\DateTimeImmutable
     {
         return $this->lastEnrichedAt;
+    }
+
+    public function getImageUrl(): ?string
+    {
+        return $this->imageUrl;
+    }
+
+    public function getImageAttribution(): ?string
+    {
+        return $this->imageAttribution;
+    }
+
+    public function getImageLicense(): ?string
+    {
+        return $this->imageLicense;
+    }
+
+    public function getImageFetchedAt(): ?\DateTimeImmutable
+    {
+        return $this->imageFetchedAt;
+    }
+
+    public function setImage(string $url, string $attribution, string $license): void
+    {
+        $this->imageUrl = $url;
+        $this->imageAttribution = $attribution;
+        $this->imageLicense = $license;
+        $this->imageFetchedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
     public function setLastEnrichedAt(?\DateTimeImmutable $lastEnrichedAt): void

@@ -9,14 +9,14 @@
     {{ form_start(form) }}
     <div class="form-section">
         <h2>1. Reiseziel</h2>
-        {{ form_row(form.destinationSlug) }}
         {{ form_row(form.destinationQuery) }}
-        <p class="muted">Kein passendes Ziel in der Liste? Gib eine Stadt oder einen Ort ein &ndash; unbekannte Ziele werden automatisch angelegt und angereichert.</p>
+        <p class="muted">Gib eine Stadt oder einen Ort ein &ndash; bekannte Ziele werden direkt verwendet, unbekannte werden automatisch angelegt und angereichert.</p>
     </div>
     <div class="form-section">
         <h2>2. Zeitraum</h2>
         {{ form_row(form.startDate) }}
         {{ form_row(form.endDate) }}
+        <p class="muted">Das Enddatum wird automatisch auf das Startdatum gesetzt und kann danach angepasst werden.</p>
     </div>
     <div class="form-section">
         <h2>3. Reisende</h2>
@@ -30,10 +30,14 @@
     </div>
     <div class="form-section">
         <h2>5. Budget und Fortbewegung</h2>
-        {{ form_row(form.budgetTotalMinor) }}
+        {{ form_row(form.budgetEur) }}
         {{ form_row(form.mobility) }}
     </div>
     {{ form_row(form.submit) }}
     {{ form_end(form) }}
 </div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/plan-wizard.js') }}" defer></script>
 {% endblock %}

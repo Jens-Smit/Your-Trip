@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Entity\Accommodation;
+use App\Entity\Place;
+use App\Repository\TripPlanningSessionRepository;
+use App\Tests\Support\TestDestinationFactory;
+
+/**
+ * Requirements 2, 3 and 8: the generated draft shows a map of the tour
+ * (activities, accommodations, gastronomy, connections) and
+ * recommendations for accommodations and gastronomy.
+ */
+final class PlanResultMapTest extends FunctionalTestCase
+{
+    public function testResultPageShowsMapAndRecommendations(): void
+    {
+        $entityManager = $this->entityManager();
+        $destination = TestDestinationFactory::destination();
+        $entityManager->persist($destination);
+
+        foreach (TestDestinationFactory::places($destination) as $place) {
+            $entityManager->persist($place);
+        }
+
+        $accommodation = new Accommodation($destination, 'Hotel Tejo', 'hotel', 38.70, -9.14, 'n/1');
+        $accommodation->setAddress('Rua Test 1');
+        $entityManager->persist($accommodation);
+
+        $restaurant = new Place($destination, 'restaurante-test', 'Restaurante Test', 'restaurant', 'Beschreibung.', 38.72, -9.15);
+        $entityManager->persist($restaurant);
+
+        $entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/plan/new');
+        $form = $crawler->selectButton('Reise planen')->form();
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
+        $form['trip_planning_request[adults]'] = '2';
+
+        $this->client->submit($form);
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        $token = (string) preg_replace('#^/plan/([a-f0-9]{64})$#', '$1', $location);
+
+        $this->client->request('GET', '/plan/'.$token);
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->client->getResponse()->getContent();
+
+        self::assertSelectorTextContains('.trip-map', 'Reise-Karte');
+        self::assertStringContainsString('trip-map-route', $content, 'Die Karte enthaelt Verbindungen zwischen den Orten.');
+        self::assertStringContainsString('trip-map-marker-accommodation', $content);
+        self::assertStringContainsString('trip-map-marker-gastronomy', $content);
+        self::assertStringContainsString('Luftlinien', $content, 'Verbindungen sind klar als Schaetzungen gekennzeichnet.');
+
+        self::assertSelectorTextContains('.card', 'Empfehlungen am Reiseziel');
+        self::assertStringContainsString('Hotel Tejo', $content);
+        self::assertStringContainsString('Restaurante Test', $content);
+
+        $repository = self::getContainer()->get(TripPlanningSessionRepository::class);
+        \assert($repository instanceof TripPlanningSessionRepository);
+        $session = $repository->findOneByToken($token);
+        self::assertNotNull($session);
+        self::assertTrue($session->usedAi(), 'Der Entwurf wurde mit KI erstellt.');
+    }
+}

@@ -1,0 +1,33 @@
+{% if map.hasMarkers %}
+<div class="trip-map card" aria-label="Karte der Tour">
+    <h3>Reise-Karte</h3>
+    <svg viewBox="0 0 {{ map.width }} {{ map.height }}" role="img" aria-label="Schematische Karte mit Orten der Reise" class="trip-map-svg">
+        {% for route in map.routes %}
+            <polyline
+                points="{% for point in route.points %}{{ point.x|round(1) }},{{ point.y|round(1) }}{% if not loop.last %} {% endif %}{% endfor %}"
+                class="trip-map-route trip-map-route-{{ route.dayIndex % 3 }}"
+                aria-label="Verbindungen Tag {{ route.dayIndex }}"
+            ></polyline>
+        {% endfor %}
+        {% for marker in map.markers %}
+            <circle cx="{{ marker.x|round(1) }}" cy="{{ marker.y|round(1) }}" r="5"
+                class="trip-map-marker trip-map-marker-{{ marker.kind }}">
+                <title>{{ marker.label }}</title>
+            </circle>
+        {% endfor %}
+    </svg>
+    <p class="trip-map-legend muted">
+        <span class="trip-map-marker trip-map-marker-activity legend-dot"></span> Aktivit&auml;ten
+        <span class="trip-map-marker trip-map-marker-accommodation legend-dot"></span> Unterk&uuml;nfte
+        <span class="trip-map-marker trip-map-marker-gastronomy legend-dot"></span> Gastronomie
+        {% if route_mode is defined and route_mode %}
+            &middot; Verbindung gem&auml;&szlig; Fortbewegung: {{ route_mode }}
+        {% endif %}
+    </p>
+    <p class="muted">
+        Hinweis: Verbindungen sind Luftlinien zwischen den Orten{% if route_mode is defined and route_mode %} &ndash;
+        f&uuml;r {{ route_mode }} als Planungsgrundlage{% endif %}. Es handelt sich nicht um berechnete
+        Stra&szlig;en-, &Ouml;PNV- oder Fu&szlig;wege.
+    </p>
+</div>
+{% endif %}
