@@ -8,8 +8,6 @@ parameters:
     env(OVERPASS_ENDPOINT): 'https://overpass.test/api/interpreter'
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.test/w/api.php'
 
-    App\Media\Contract\DestinationImageGatewayInterface: '@App\Tests\Support\FakeDestinationImageGateway'
-
 services:
     App\Tests\Support\FakeGeoDataGateway:
         public: true
@@ -19,6 +17,8 @@ services:
 
     App\Tests\Support\FakeDestinationImageGateway:
         public: true
+
+    App\Media\Contract\DestinationImageGatewayInterface: '@App\Tests\Support\FakeDestinationImageGateway'
 
     App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
     App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'

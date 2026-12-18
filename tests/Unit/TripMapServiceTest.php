@@ -25,7 +25,7 @@ final class TripMapServiceTest extends TestCase
         $map = (new TripMapService())->buildMap($trip, [$accommodation], [$gastronomy]);
 
         self::assertTrue($map->hasMarkers);
-        self::assertCount(3, $map->markers);
+        self::assertCount(4, $map->markers, 'Je Aktivitaet ein Marker plus Unterkunft und Gastronomie.');
 
         $kinds = array_map(static fn ($marker) => $marker->kind, $map->markers);
         self::assertContains('activity', $kinds);

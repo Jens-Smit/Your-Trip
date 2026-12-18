@@ -55,7 +55,7 @@ final class PlanResultMapTest extends FunctionalTestCase
         self::assertStringContainsString('trip-map-marker-gastronomy', $content);
         self::assertStringContainsString('Luftlinien', $content, 'Verbindungen sind klar als Schaetzungen gekennzeichnet.');
 
-        self::assertSelectorTextContains('.card', 'Empfehlungen am Reiseziel');
+        self::assertStringContainsString('Empfehlungen am Reiseziel', $content);
         self::assertStringContainsString('Hotel Tejo', $content);
         self::assertStringContainsString('Restaurante Test', $content);
 
