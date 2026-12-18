@@ -38,6 +38,14 @@
 </p>
 {% endif %}
 
+{% if lookupUnavailable %}
+<p class="flash flash-warning" role="status">
+    Die Live-Suche über GeoNames ist derzeit nicht verfügbar (fehlende Konfiguration
+    oder die API ist nicht erreichbar). Es wurden nur vorhandene Reiseziele durchsucht –
+    bitte später erneut versuchen.
+</p>
+{% endif %}
+
 <div class="card-grid">
     {% for destination in destinations %}
         <div class="card">

@@ -196,6 +196,9 @@
     .flash-info {
         @apply bg-sky-50 border-sky-300 text-sky-900;
     }
+    .flash-warning {
+        @apply bg-amber-50 border-accent text-amber-900;
+    }
     .flash ul {
         @apply my-0 pl-5;
     }

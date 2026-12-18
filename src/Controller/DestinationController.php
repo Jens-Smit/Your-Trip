@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Exception\GeoImportException;
 use App\Geo\DestinationResolver;
 use App\Media\DestinationImageService;
 use App\Repository\ActivityRepository;
@@ -41,16 +42,18 @@ final class DestinationController extends AbstractController
         $destinations = $this->destinationRepository->searchPublished($query, $country);
 
         $resolvedViaApi = false;
+        $lookupUnavailable = false;
         if ($destinations === [] && $query !== '' && $country === '') {
             $bucket = 'destination_search.' . ($request->getClientIp() ?? 'unknown');
             if ($this->rateLimiter->allow($bucket, self::LOOKUP_LIMIT, self::LOOKUP_WINDOW_SECONDS)) {
                 try {
                     $resolved = $this->destinationResolver->resolve($query);
-                } catch (\Throwable) {
+                } catch (GeoImportException) {
                     // z. B. GeoNames nicht konfiguriert/erreichbar: die Suche
                     // zeigt das lokale Ergebnis, statt mit einem 500-Fehler
-                    // abzubrechen.
+                    // abzubrechen; der Hinweis macht die Ursache transparent.
                     $resolved = null;
+                    $lookupUnavailable = true;
                 }
                 if ($resolved !== null && $resolved->isPublished()) {
                     $destinations = [$resolved];
@@ -67,6 +70,7 @@ final class DestinationController extends AbstractController
             'country' => $country,
             'countries' => $this->destinationRepository->findPublishedCountries(),
             'resolvedViaApi' => $resolvedViaApi,
+            'lookupUnavailable' => $lookupUnavailable,
         ]);
     }
 

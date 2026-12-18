@@ -79,7 +79,9 @@ final class PublicPagesTest extends FunctionalTestCase
         $this->client->request('GET', '/destinations?q=nirgendwo');
 
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Kein Reiseziel gefunden', (string) $this->client->getResponse()->getContent());
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Kein Reiseziel gefunden', $content);
+        self::assertStringContainsString('Live-Suche über GeoNames ist derzeit nicht verfügbar', $content);
     }
 
     public function testDestinationDetailEnrichesActivitiesOnDemand(): void

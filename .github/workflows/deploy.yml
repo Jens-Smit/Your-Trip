@@ -12,6 +12,7 @@ name: Deployment (Produktion)
 #   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 #   MAILER_HOST, MAILER_PORT, MAILER_USER, MAILER_PASSWORD, MAILER_FROM
 #   MISTRAL_API_KEY, AFFILIATE_ENCRYPTION_KEY, SENTRY_DSN, TRUSTED_PROXIES
+#   GEONAMES_USERNAME (On-Demand-Reisezielsuche und Geo-Import)
 #   Optional: MOLLIE_API_KEY (PB-H-1; ohne Key laeuft Deploy und Website
 #   normal, nur Checkout/Webhook schlagen kontrolliert fehl),
 #   PREMIUM_PRICE_ANNUAL_CENTS, BILLING_TAX_NUMBER, BILLING_OPERATOR_*
@@ -64,6 +65,9 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           TRUSTED_PROXIES: ${{ secrets.TRUSTED_PROXIES }}
           MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
+          GEONAMES_USERNAME: ${{ secrets.GEONAMES_USERNAME }}
+          OVERPASS_ENDPOINT: ${{ secrets.OVERPASS_ENDPOINT }}
+          WIKIMEDIA_API_ENDPOINT: ${{ secrets.WIKIMEDIA_API_ENDPOINT }}
         run: |
           set -euo pipefail
           # CR/LF aus Secret-Werten entfernen, damit keine .env-Zeile aufgespalten wird
@@ -92,6 +96,11 @@ jobs:
             # PB-1: Premium-Billing (Mollie). Testmodus bleibt bis zur
             # Livegang-Freigabe (PB-H-2) aktiv.
             printf 'MOLLIE_API_KEY=%s\n' "$(clean "$MOLLIE_API_KEY")"
+            # Geo-/Tourismus-Datenquellen: GeoNames (Pflicht für die
+            # On-Demand-Reisezielsuche), Overpass/Wikimedia optional (Defaults).
+            printf 'GEONAMES_USERNAME=%s\n' "$(clean "${GEONAMES_USERNAME:-}")"
+            printf 'OVERPASS_ENDPOINT=%s\n' "$(clean "${OVERPASS_ENDPOINT:-https://overpass-api.de/api/interpreter}")"
+            printf 'WIKIMEDIA_API_ENDPOINT=%s\n' "$(clean "${WIKIMEDIA_API_ENDPOINT:-https://commons.wikimedia.org/w/api.php}")"
             echo 'MOLLIE_TESTMODE=true'
             echo 'PREMIUM_PRICE_MONTHLY_CENTS=399'
             echo 'PREMIUM_PRICE_ANNUAL_CENTS=3499'
