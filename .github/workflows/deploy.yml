@@ -150,15 +150,14 @@ jobs:
           tar -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && tar -xzf -"
 
-      - name: Reverse-Proxy-vHost installieren (braucht sudoers-NOPASSWD fuer das Skript)
+      - name: Traefik-webproxy-Netzwerk pruefen (Reverse Proxy auf dem VPS, kein sudo noetig)
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "sudo -n sh '$DEPLOY_PATH/scripts/install-proxy.sh'"
+            "docker network inspect webproxy >/dev/null && echo 'webproxy-Netzwerk vorhanden' || { echo 'webproxy-Netzwerk fehlt: docker network create webproxy'; exit 1; }"
 
       - name: Umgebungsdatei uebertragen (einzelne Secrets, zusammengesetzte DSNs)
         env:
