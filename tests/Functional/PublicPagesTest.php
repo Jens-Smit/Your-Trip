@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Repository\DestinationRepository;
+use App\Tests\Support\FakeGeoDataGateway;
+use App\Geo\Dto\CityRecord;
+
 final class PublicPagesTest extends FunctionalTestCase
 {
     public function testHomePageListsSeededDestination(): void
@@ -38,9 +42,29 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Lissabon', (string) $this->client->getResponse()->getContent());
 
+        FakeGeoDataGateway::reset();
+
         $this->client->request('GET', '/destinations?q=nirgendwo');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Keine Reiseziele gefunden', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Kein Reiseziel gefunden', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testDestinationSearchResolvesUnknownDestinationViaApiOnDemand(): void
+    {
+        $this->seedDestination();
+        FakeGeoDataGateway::reset();
+        FakeGeoDataGateway::addCity(new CityRecord(2881268, 'Kopenhagen', 'DK', 55.6761, 12.5683, 616098, null));
+
+        $this->client->request('GET', '/destinations?q=kopenhagen');
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Kopenhagen', $content);
+        self::assertStringContainsString('GeoNames-API', $content);
+
+        $repository = self::getContainer()->get(DestinationRepository::class);
+        \assert($repository instanceof DestinationRepository);
+        self::assertNotNull($repository->findOneBySlug('kopenhagen'), 'Destination wird on demand gespeichert.');
     }
 
     public function testActivityIndexListsAndSearchesActivities(): void

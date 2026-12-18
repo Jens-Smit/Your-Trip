@@ -31,6 +31,13 @@
 
 <p class="mb-4"><a href="{{ path('app_activity_index') }}">Alle Aktivit&auml;ten durchsuchen &rarr;</a></p>
 
+{% if resolvedViaApi %}
+<p class="flash flash-info" role="status">
+    &bdquo;{{ query }}&ldquo; wurde &uuml;ber die GeoNames-API gefunden und als Reiseziel angelegt.
+    Sehensw&uuml;rdigkeiten und Aktivit&auml;ten werden automatisch nachgeladen.
+</p>
+{% endif %}
+
 <div class="card-grid">
     {% for destination in destinations %}
         <div class="card">
@@ -44,7 +51,7 @@
             <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Details ansehen</a>
         </div>
     {% else %}
-        <p>Keine Reiseziele gefunden. Passe die Suche an oder <a href="{{ path('app_destination_index') }}">zeige alle Reiseziele</a>.</p>
+        <p>Kein Reiseziel gefunden &ndash; auch die Live-Suche &uuml;ber GeoNames lieferte keinen Treffer. Passe die Suche an oder <a href="{{ path('app_destination_index') }}">zeige alle Reiseziele</a>.</p>
     {% endfor %}
 </div>
 {% endblock %}
