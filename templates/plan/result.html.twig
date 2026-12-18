@@ -12,7 +12,7 @@
     </div>
 {% elseif session.status == 'failed' %}
     <div class="flash flash-error">
-        Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung m&ouml;glich war
+        Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung möglich war
         (Anbieter nicht erreichbar oder Limit erreicht). Du kannst die Planung
         <a href="{{ path('app_plan_new') }}">hier</a> neu starten.
     </div>
@@ -20,7 +20,7 @@
 
 {% if session.warnings|length > 0 %}
     <div class="warnings">
-        <strong>Transparenz-Hinweise des Plausibilit&auml;tschecks:</strong>
+        <strong>Transparenz-Hinweise des Plausibilitätschecks:</strong>
         <ul>
             {% for warning in session.warnings %}
                 <li>{{ warning }}</li>
@@ -30,10 +30,10 @@
 {% endif %}
 
 {% if session.trip %}
-    <p class="muted">Entwurf &ndash; erst nach deiner Best&auml;tigung wird die Reise dauerhaft gespeichert.</p>
+    <p class="muted">Entwurf – erst nach deiner Bestätigung wird die Reise dauerhaft gespeichert.</p>
 
     {% if session.usedAi %}
-        <div class="flash flash-info">Dieser Entwurf wurde mit KI-Unterst&uuml;tzung erstellt.</div>
+        <div class="flash flash-info">Dieser Entwurf wurde mit KI-Unterstützung erstellt.</div>
     {% endif %}
 
     {% if map %}
@@ -44,13 +44,13 @@
         <div class="card" style="margin-top: 1.5rem;">
             <h3>Empfehlungen am Reiseziel</h3>
             {% if accommodations is not empty %}
-                <h4>Unterk&uuml;nfte</h4>
+                <h4>Unterkünfte</h4>
                 <ul>
                     {% for accommodation in accommodations %}
                         <li>
                             <strong>{{ accommodation.name }}</strong>
                             <span class="muted">({{ accommodation.type }})</span>
-                            {% if accommodation.address %} &middot; {{ accommodation.address }}{% endif %}
+                            {% if accommodation.address %} · {{ accommodation.address }}{% endif %}
                         </li>
                     {% endfor %}
                 </ul>
@@ -62,41 +62,41 @@
                         <li>
                             <strong>{{ place.name }}</strong>
                             <span class="muted">({{ place.category }})</span>
-                            &middot; <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a>
+                            · <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a>
                         </li>
                     {% endfor %}
                 </ul>
             {% endif %}
             <p class="muted">
-                Empfehlungen basieren auf OpenStreetMap-Daten (ODbL). Preise, &Ouml;ffnungszeiten und
-                Verf&uuml;gbarkeiten werden nicht erfunden &ndash; bitte vor Ort pr&uuml;fen.
+                Empfehlungen basieren auf OpenStreetMap-Daten (ODbL). Preise, Öffnungszeiten und
+                Verfügbarkeiten werden nicht erfunden – bitte vor Ort prüfen.
             </p>
         </div>
     {% endif %}
 
     <p class="muted">
-        Hinweis: Entfernungs- und Reisezeitangaben beruhen auf Luftlinien-Sch&auml;tzungen
-        und sind keine berechneten Fahrstrecken oder best&auml;tigten Fahrzeiten.
+        Hinweis: Entfernungs- und Reisezeitangaben beruhen auf Luftlinien-Schätzungen
+        und sind keine berechneten Fahrstrecken oder bestätigten Fahrzeiten.
     </p>
 
     {% for day in session.trip.days %}
         <div class="day">
-            <h3>Tag {{ day.dayIndex }}{% if day.date %} &ndash; {{ day.date|date('d.m.Y') }}{% endif %}</h3>
+            <h3>Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h3>
             {% for activity in day.activities %}
                 <div class="activity">
                     <strong>{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }}
-                        &ndash; {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</strong>
+                        – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</strong>
                     {{ activity.title }}
                     {% if activity.place %}
-                        &middot; <a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>
+                        · <a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>
                     {% endif %}
                     {% if activity.estimatedCostMinor is not null %}
-                        &middot; {{ (activity.estimatedCostMinor / 100)|number_format(2) }} {{ session.trip.currency }}
-                        <span class="muted">(Sch&auml;tzung)</span>
+                        · {{ (activity.estimatedCostMinor / 100)|number_format(2) }} {{ session.trip.currency }}
+                        <span class="muted">(Schätzung)</span>
                     {% endif %}
                 </div>
             {% else %}
-                <p class="muted">Keine Aktivit&auml;ten geplant.</p>
+                <p class="muted">Keine Aktivitäten geplant.</p>
             {% endfor %}
         </div>
     {% endfor %}

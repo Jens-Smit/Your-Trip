@@ -5,7 +5,7 @@
 | Symfony-Gerüst (7.4, PHP 8.4, Twig, Messenger, Doctrine) | tested | CI grün erforderlich |
 | CI-Pipeline (Composer-Audit, PHPStan 9, PHPUnit) | implemented | GitHub Actions, PHP 8.4 |
 | Landingpage | tested | Modernes responsives Design auf Tailwind-CSS-v4-Basis (Standalone-CLI-Build, `scripts/build-css.sh`) |
-| Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
+| Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`), On-Demand-Anlage unbekannter Ziele über GeoNames (Rate-Limit 20/h je IP), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
 | Place-Detail | tested | Unsichere Angaben als Schätzung gekennzeichnet |
 | Reiseplanungs-Wizard (5 Schritte, Validierung) | tested | Serverseitig validiert; Schritt-Navigation via JS folgt (Stimulus) |
 | Anonyme Planungssession + Status-Endpunkt | tested | sync-Messenger im Dev/Test; Prod: Doctrine-Transport |

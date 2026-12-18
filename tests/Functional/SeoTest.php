@@ -23,7 +23,7 @@ final class SeoTest extends FunctionalTestCase
         self::assertStringContainsString('rel="canonical"', $content);
         self::assertStringContainsString('property="og:title"', $content);
         self::assertStringContainsString('property="og:description"', $content);
-        self::assertStringContainsString('skip-link', $content, 'Skip-Link fuer Accessibility muss vorhanden sein.');
+        self::assertStringContainsString('skip-link', $content, 'Skip-Link für Accessibility muss vorhanden sein.');
         self::assertStringContainsString('aria-label="Hauptnavigation"', $content);
         self::assertStringContainsString('lang="de"', $content);
     }

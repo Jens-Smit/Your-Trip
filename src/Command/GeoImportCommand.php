@@ -53,7 +53,7 @@ final class GeoImportCommand extends Command
             }
 
             $this->messageBus->dispatch(new ImportCountryMessage($iso));
-            $io->success(sprintf('Import fuer %s wurde an den Messenger uebergeben. Worker verarbeiten ihn asynchron.', $iso));
+            $io->success(sprintf('Import für %s wurde an den Messenger uebergeben. Worker verarbeiten ihn asynchron.', $iso));
 
             return Command::SUCCESS;
         }
@@ -61,7 +61,7 @@ final class GeoImportCommand extends Command
         $continentOption = $input->getOption('continent');
         $continent = strtoupper(is_string($continentOption) ? $continentOption : '');
         $this->messageBus->dispatch(new ImportGeoHierarchyMessage($continent !== '' ? $continent : Continent::EUROPE));
-        $io->success(sprintf('Import fuer Kontinent %s wurde an den Messenger uebergeben. Laender werden als einzelne Batches verarbeitet.', $continent));
+        $io->success(sprintf('Import für Kontinent %s wurde an den Messenger uebergeben. Länder werden als einzelne Batches verarbeitet.', $continent));
 
         return Command::SUCCESS;
     }

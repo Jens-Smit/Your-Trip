@@ -87,7 +87,7 @@ final class PasswordResetController extends AbstractController
                 return $this->redirectToRoute('app_login');
             }
 
-            $this->addFlash('error', 'Der Reset-Link ist ungueltig oder abgelaufen.');
+            $this->addFlash('error', 'Der Reset-Link ist ungültig oder abgelaufen.');
         }
 
         return $this->render('security/reset_password.html.twig', [

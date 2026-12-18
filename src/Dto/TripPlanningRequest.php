@@ -38,7 +38,7 @@ final class TripPlanningRequest
     public ?\DateTimeImmutable $endDate = null;
 
     #[Assert\Positive]
-    #[Assert\LessThan(value: 20, message: 'Bitte kontaktiere uns fuer grosse Gruppen.')]
+    #[Assert\LessThan(value: 20, message: 'Bitte kontaktiere uns für grosse Gruppen.')]
     public int $adults = 2;
 
     #[Assert\PositiveOrZero]

@@ -46,7 +46,7 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
             ]);
             $raw = $response->getContent(throw: false);
         } catch (\Throwable $exception) {
-            // Jede Transport-/Konfigurationsursache: Startseite laeuft ohne Bild weiter.
+            // Jede Transport-/Konfigurationsursache: Startseite läuft ohne Bild weiter.
             $this->logger->info('Wikimedia Commons request failed.', ['exception' => $exception->getMessage()]);
 
             return null;

@@ -137,7 +137,10 @@ Seiten greifen nur auf den über GeoNames/OpenStreetMap aufgebauten
 Datenbestand zu:
 
 - `/destinations?q=&country=` – Volltextsuche (Name, Slug, Tagline, Land)
-  mit Land-Filter (`DestinationRepository::searchPublished`).
+  mit Land-Filter (`DestinationRepository::searchPublished`). Bleibt die
+  lokale Suche ohne Treffer, wird das Reiseziel on demand über die
+  GeoNames-API gesucht (`DestinationResolver`), angelegt und asynchron
+  angereichert – Rate-Limit 20 Suchen/Stunde je IP.
 - `/activities?q=&destination=` – Aktivitätensuche über alle Destinationen
   (`ActivityRepository::search`), optional auf ein Reiseziel begrenzt.
 - Lizenzfreie Bilder: `DestinationImageService` holt fehlende Bilder

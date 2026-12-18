@@ -109,7 +109,7 @@ final class DeploymentCheckCommand extends Command
         }
 
         if (preg_match(self::AFFILIATE_ENCRYPTION_KEY_PATTERN, $this->affiliateEncryptionKey) !== 1) {
-            $problems[] = 'AFFILIATE_ENCRYPTION_KEY fehlt oder ist kein gueltiger Base64-Schluessel (32 Bytes).';
+            $problems[] = 'AFFILIATE_ENCRYPTION_KEY fehlt oder ist kein gueltiger Base64-Schlüssel (32 Bytes).';
         }
 
         if (preg_match('~^https://~i', $this->sentryDsn) !== 1) {
@@ -117,7 +117,7 @@ final class DeploymentCheckCommand extends Command
         }
 
         if (preg_match('~^\S{16,}$~', $this->mistralApiKey) !== 1) {
-            $problems[] = 'MISTRAL_API_KEY fehlt: Die Reiseplanung ist ohne KI nicht moeglich (KI-Pflicht).';
+            $problems[] = 'MISTRAL_API_KEY fehlt: Die Reiseplanung ist ohne KI nicht möglich (KI-Pflicht).';
         }
 
         return $problems;

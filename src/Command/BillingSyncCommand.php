@@ -12,7 +12,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * PB-8: taegliche Abgleich der Premium-Abos mit Mollie (Sicherheitsnetz
- * fuer verpasste Webhooks, gleiche Ablaufplanung wie
+ * für verpasste Webhooks, gleiche Ablaufplanung wie
  * app:planning-sessions:purge, siehe docs/MONITORING.md).
  */
 #[AsCommand(
@@ -32,7 +32,7 @@ final class BillingSyncCommand extends Command
         $result = $this->mollieService->sync();
 
         $output->writeln(sprintf(
-            'Billing sync: %d Abos geprueft, %d Kuendigungen uebernommen.',
+            'Billing sync: %d Abos geprüft, %d Kuendigungen uebernommen.',
             $result['checked'],
             $result['canceled'],
         ));

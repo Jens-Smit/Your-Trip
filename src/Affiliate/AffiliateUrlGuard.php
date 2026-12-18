@@ -30,7 +30,7 @@ final class AffiliateUrlGuard
 
         if (!$partner->allowsHost($host)) {
             throw new UnsafeAffiliateRedirectException(
-                sprintf('Host "%s" ist fuer diesen Partner nicht freigegeben.', $normalized),
+                sprintf('Host "%s" ist für diesen Partner nicht freigegeben.', $normalized),
             );
         }
 
@@ -83,7 +83,7 @@ final class AffiliateUrlGuard
         $url = trim($url);
 
         if ($url === '' || preg_match('/[\x00-\x1f\x7f]/', $url) === 1) {
-            throw new UnsafeAffiliateRedirectException('URL ist ungueltig.');
+            throw new UnsafeAffiliateRedirectException('URL ist ungültig.');
         }
 
         if (parse_url($url, PHP_URL_SCHEME) !== 'https') {
@@ -91,7 +91,7 @@ final class AffiliateUrlGuard
         }
 
         if (parse_url($url, PHP_URL_HOST) === false) {
-            throw new UnsafeAffiliateRedirectException('URL ist ungueltig.');
+            throw new UnsafeAffiliateRedirectException('URL ist ungültig.');
         }
 
         return $url;

@@ -105,6 +105,6 @@ final class AffiliateLinkGenerator
             }
         }
 
-        throw new AffiliateApiException(sprintf('Kein Adapter fuer Netzwerk "%s" vorhanden.', $partner->getNetwork()));
+        throw new AffiliateApiException(sprintf('Kein Adapter für Netzwerk "%s" vorhanden.', $partner->getNetwork()));
     }
 }

@@ -69,7 +69,7 @@ final class GeoImportServiceTest extends FunctionalTestCase
         \assert($regionRepository instanceof RegionRepository);
         self::assertSame(1, $countryRepository->count([]), 'Land darf nicht dupliziert werden.');
         self::assertSame(1, $regionRepository->count([]), 'Region darf nicht dupliziert werden.');
-        self::assertSame(2, $destinationRepository->countAll(), 'Staedte duerfen nicht dupliziert werden.');
+        self::assertSame(2, $destinationRepository->countAll(), 'Staedte dürfen nicht dupliziert werden.');
     }
 
     public function testRepeatedImportDoesNotOverwriteManualDestination(): void
@@ -92,7 +92,7 @@ final class GeoImportServiceTest extends FunctionalTestCase
         $this->entityManager()->clear();
         $reloaded = $destinationRepository->findOneBySlugIncludingUnpublished('luebeck');
         \assert($reloaded !== null);
-        self::assertSame('Lübeck (redaktionell)', $reloaded->getName(), 'Manuelle Aenderungen duerfen nicht ueberschrieben werden.');
+        self::assertSame('Lübeck (redaktionell)', $reloaded->getName(), 'Manuelle Aenderungen dürfen nicht ueberschrieben werden.');
     }
 
     public function testImportCityCreatesDestinationOnDemand(): void

@@ -119,7 +119,7 @@ final class TripDraftValidatorEvaluationTest extends TestCase
         $warnings = $this->validator->validate($draft, $places);
         self::assertNotEmpty(array_filter(
             $warnings,
-            static fn (string $warning): bool => str_contains($warning, 'Reisezeiten konnten dafuer nicht geprueft werden'),
+            static fn (string $warning): bool => str_contains($warning, 'Reisezeiten konnten dafür nicht geprüft werden'),
         ));
     }
 

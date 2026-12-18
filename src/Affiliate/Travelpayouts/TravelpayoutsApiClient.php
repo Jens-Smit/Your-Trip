@@ -74,7 +74,7 @@ final class TravelpayoutsApiClient
         }
 
         if ($statusCode === 401) {
-            throw new AffiliateApiException('Travelpayouts-API-Token ist ungueltig (401).');
+            throw new AffiliateApiException('Travelpayouts-API-Token ist ungültig (401).');
         }
 
         if ($statusCode >= 400) {

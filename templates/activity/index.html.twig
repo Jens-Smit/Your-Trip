@@ -1,14 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Aktivit&auml;ten – YourTrip{% endblock %}
+{% block title %}Aktivitäten – YourTrip{% endblock %}
 
 {% block body %}
 <div class="hero">
-    <p class="claim">Alle Aktivit&auml;ten &ndash; ohne KI durchsuchbar</p>
-    <h1>Aktivit&auml;ten durchsuchen</h1>
+    <p class="claim">Alle Aktivitäten – ohne KI durchsuchbar</p>
+    <h1>Aktivitäten durchsuchen</h1>
     <p class="max-w-2xl">
-        Alle &uuml;ber die verbundenen Datenquellen (OpenStreetMap/Overpass) erfassten
-        Aktivit&auml;ten und Ausflugsziele &ndash; frei durchsuchbar, ohne KI.
+        Alle über die verbundenen Datenquellen (OpenStreetMap/Overpass) erfassten
+        Aktivitäten und Ausflugsziele – frei durchsuchbar, ohne KI.
     </p>
 </div>
 
@@ -33,11 +33,17 @@
     {% for activity in activities %}
         <div class="card">
             <h3>{{ activity.name }}</h3>
-            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivit&auml;t'}[activity.category] ?? activity.category }}</p>
+            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivität'}[activity.category] ?? activity.category }}</p>
             <p><a href="{{ path('app_destination_show', { slug: activity.destination.slug }) }}">{{ activity.destination.name }}, {{ activity.destination.country }}</a></p>
         </div>
     {% else %}
-        <p>Keine Aktivit&auml;ten gefunden. Passe die Suche an oder <a href="{{ path('app_activity_index') }}">zeige alle Aktivit&auml;ten</a>.</p>
+        <p>
+            {% if destinationSlug %}
+                Für dieses Reiseziel liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.
+            {% else %}
+                Keine Aktivitäten gefunden. Passe die Suche an oder <a href="{{ path('app_activity_index') }}">zeige alle Aktivitäten</a>.
+            {% endif %}
+        </p>
     {% endfor %}
 </div>
 {% endblock %}

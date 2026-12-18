@@ -34,7 +34,7 @@ final class MollieSdkGateway implements MollieClientInterface
 
     /**
      * Der Key wird erst beim ersten echten API-Aufruf benoetigt: Seiten wie
-     * /pricing muessen auch ohne konfigurierten Key (Testmodus, E2E, Dev)
+     * /pricing müssen auch ohne konfigurierten Key (Testmodus, E2E, Dev)
      * rendern koennen; erst Checkout/Webhook schlagen kontrolliert fehl.
      */
     private function connect(): void

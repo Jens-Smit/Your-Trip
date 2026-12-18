@@ -11,12 +11,12 @@ use App\Billing\Dto\MolliePayment;
  * PB-3: deterministischer Mock des Mollie-Clients (GastroOS-Muster
  * MollieClientMock). Wird im Test-Environment als Implementierung des
  * MollieClientInterface gebunden; Tests steuern die Zahlungsergebnisse
- * ueber markPaid()/markFailed(). Der Zustand ist bewusst statisch, weil
+ * über markPaid()/markFailed(). Der Zustand ist bewusst statisch, weil
  * der Test-Kernel zwischen Requests neu bootet (Services werden
- * zurueckgesetzt) - so bleibt der Mock ueber den Webhook-Request hinweg
+ * zurueckgesetzt) - so bleibt der Mock über den Webhook-Request hinweg
  * konsistent. reset() stellt die Isolation zwischen Tests her.
  *
- * @internal fuer Tests und lokale Entwicklung
+ * @internal für Tests und lokale Entwicklung
  */
 final class MollieClientMock implements MollieClientInterface
 {

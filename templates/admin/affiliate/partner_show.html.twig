@@ -5,10 +5,10 @@
 {% block body %}
 <h1>{{ partner.name }}</h1>
 <p class="muted">
-    Netzwerk: {{ partner.network }} &middot; Status: <strong>{{ partner.status.value }}</strong>
-    {% if not partner.active %} &middot; pausiert{% endif %}
-    {% if partner.statusReason %} &middot; Grund: {{ partner.statusReason }}{% endif %}
-    {% if partner.lastError %} &middot; <span class="muted">letzter Fehler: {{ partner.lastError }}</span>{% endif %}
+    Netzwerk: {{ partner.network }} · Status: <strong>{{ partner.status.value }}</strong>
+    {% if not partner.active %} · pausiert{% endif %}
+    {% if partner.statusReason %} · Grund: {{ partner.statusReason }}{% endif %}
+    {% if partner.lastError %} · <span class="muted">letzter Fehler: {{ partner.lastError }}</span>{% endif %}
 </p>
 
 <h2>1. Registrierung beim Partner (manuell durch den Betreiber)</h2>
@@ -17,7 +17,7 @@
         {% if entry.registrationUrl %}
             <p>Offizielle Registrierungsseite: <a href="{{ entry.registrationUrl }}" rel="noopener noreferrer" target="_blank">{{ entry.registrationUrl }}</a></p>
         {% else %}
-            <p class="muted">Registrierungsseite manuell kl&auml;ren (siehe docs/AFFILIATE_PARTNERS.md).</p>
+            <p class="muted">Registrierungsseite manuell klären (siehe docs/AFFILIATE_PARTNERS.md).</p>
         {% endif %}
         <h3>Checkliste</h3>
         <ul>
@@ -62,10 +62,10 @@
                 <p class="muted">{{ field.help }}</p>
             {% endfor %}
             <button type="submit" class="btn btn-accent">Konfiguration speichern</button>
-            <p class="muted">Geheimnisse werden verschl&uuml;sselt gespeichert und nie im Klartext zur&uuml;ckgegeben.</p>
+            <p class="muted">Geheimnisse werden verschlüsselt gespeichert und nie im Klartext zurückgegeben.</p>
         </form>
     {% else %}
-        <p class="muted">F&uuml;r diesen Partner sind keine automatisierten Zugangsdaten erforderlich. Affiliate-Links werden manuell hinterlegt.</p>
+        <p class="muted">Für diesen Partner sind keine automatisierten Zugangsdaten erforderlich. Affiliate-Links werden manuell hinterlegt.</p>
     {% endif %}
 
     <h3>Verbindung testen</h3>
@@ -73,10 +73,10 @@
         <input type="hidden" name="_token" value="{{ csrf_token('affiliate_test_connection') }}">
         <button type="submit" class="btn">Verbindung testen</button>
     </form>
-    <p class="muted">Letzte Pr&uuml;fung: {{ partner.lastCheckedAt ? partner.lastCheckedAt|date('d.m.Y H:i') : '–' }}</p>
+    <p class="muted">Letzte Prüfung: {{ partner.lastCheckedAt ? partner.lastCheckedAt|date('d.m.Y H:i') : '–' }}</p>
 </div>
 
-<h2>3. Testlink erzeugen und pr&uuml;fen</h2>
+<h2>3. Testlink erzeugen und prüfen</h2>
 <div class="card">
     {% if partner.linkMode == 'manual' %}
         <form method="post" action="{{ path('app_admin_affiliate_partner_test_link', { id: partner.id }) }}">
@@ -99,15 +99,15 @@
         </p>
         <form method="post" action="{{ path('app_admin_affiliate_partner_confirm_test', { id: partner.id }) }}" class="inline-form">
             <input type="hidden" name="_token" value="{{ csrf_token('affiliate_confirm_test') }}">
-            <button type="submit" class="btn">Testlink ge&ouml;ffnet und gepr&uuml;ft – best&auml;tigen</button>
+            <button type="submit" class="btn">Testlink geöffnet und geprüft – bestätigen</button>
         </form>
-        <p class="muted">Best&auml;tigt am: {{ partner.testConfirmedAt ? partner.testConfirmedAt|date('d.m.Y H:i') : 'noch nicht' }}</p>
+        <p class="muted">Bestätigt am: {{ partner.testConfirmedAt ? partner.testConfirmedAt|date('d.m.Y H:i') : 'noch nicht' }}</p>
     {% endif %}
 </div>
 
 <h2>4. Aktivierung</h2>
 <div class="card">
-    <p class="muted">Aktivierung erfordert: Status "testing", vollst&auml;ndige Konfiguration, erzeugten und best&auml;tigten Testlink.</p>
+    <p class="muted">Aktivierung erfordert: Status "testing", vollständige Konfiguration, erzeugten und bestätigten Testlink.</p>
     <form method="post" action="{{ path('app_admin_affiliate_partner_status', { id: partner.id }) }}" class="inline-form">
         <input type="hidden" name="_token" value="{{ csrf_token('affiliate_status') }}">
         <input type="hidden" name="status" value="active">
@@ -153,7 +153,7 @@
         {% endfor %}
         </tbody>
     </table>
-    <p class="muted">Klicks (30 Tage): {{ clicks30d }} &middot; Klicks gesamt: {{ clicksTotal }}. Es werden keine IPs, Referrer oder personenbezogenen Daten gespeichert.</p>
+    <p class="muted">Klicks (30 Tage): {{ clicks30d }} · Klicks gesamt: {{ clicksTotal }}. Es werden keine IPs, Referrer oder personenbezogenen Daten gespeichert.</p>
 </div>
 
 <h2>Audit-Log</h2>
@@ -169,11 +169,11 @@
                 <td>{{ log.actorEmail ?? '–' }}</td>
             </tr>
         {% else %}
-            <tr><td colspan="4">Keine Eintr&auml;ge.</td></tr>
+            <tr><td colspan="4">Keine Einträge.</td></tr>
         {% endfor %}
         </tbody>
     </table>
 </div>
 
-<p><a href="{{ path('app_admin_affiliate_index') }}">zur &Uuml;bersicht</a></p>
+<p><a href="{{ path('app_admin_affiliate_index') }}">zur Übersicht</a></p>
 {% endblock %}

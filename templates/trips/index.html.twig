@@ -16,7 +16,7 @@
                 <td>{{ trip.title }}</td>
                 <td>
                     {% if trip.startDate %}{{ trip.startDate|date('d.m.Y') }}{% endif %}
-                    {% if trip.endDate %} &ndash; {{ trip.endDate|date('d.m.Y') }}{% endif %}
+                    {% if trip.endDate %} – {{ trip.endDate|date('d.m.Y') }}{% endif %}
                 </td>
                 <td>{{ trip.status }}</td>
                 <td><a href="{{ path('app_trip_show', { id: trip.id }) }}">Öffnen</a></td>

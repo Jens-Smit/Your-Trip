@@ -6,18 +6,18 @@
 <h1>{{ trip.title }}</h1>
 <p class="muted">
     {{ trip.adults }} Erwachsene{% if trip.children > 0 %}, {{ trip.children }} Kinder{% endif %}
-    {% if trip.startDate %} &middot; {{ trip.startDate|date('d.m.Y') }}{% if trip.endDate %} &ndash; {{ trip.endDate|date('d.m.Y') }}{% endif %}{% endif %}
+    {% if trip.startDate %} · {{ trip.startDate|date('d.m.Y') }}{% if trip.endDate %} – {{ trip.endDate|date('d.m.Y') }}{% endif %}{% endif %}
 </p>
 
 {% if trip.budgetTotalMinor %}
     <div class="card" style="margin-bottom: 1rem;">
         <h3>Budget</h3>
         <p>
-            Geplant: {{ (trip.plannedCostMinor / 100)|number_format(2) }} {{ trip.currency }} (Sch&auml;tzungen)
-            &middot; Budget: {{ (trip.budgetTotalMinor / 100)|number_format(2) }} {{ trip.currency }}
+            Geplant: {{ (trip.plannedCostMinor / 100)|number_format(2) }} {{ trip.currency }} (Schätzungen)
+            · Budget: {{ (trip.budgetTotalMinor / 100)|number_format(2) }} {{ trip.currency }}
         </p>
         {% if trip.plannedCostMinor > trip.budgetTotalMinor %}
-            <div class="flash flash-error">Das geplante Budget &uuml;berschreitet dein Gesamtbudget.</div>
+            <div class="flash flash-error">Das geplante Budget überschreitet dein Gesamtbudget.</div>
         {% endif %}
         {% if isPremium and dayCostsMinor is not empty %}
             <h4>Tagessummen (Premium)</h4>
@@ -39,7 +39,7 @@
 {% endif %}
 
 <p>
-    <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung &ouml;ffnen</a>
+    <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung öffnen</a>
     {% if isPremium %}
         <a class="btn" href="{{ path('app_trip_export', { id: trip.id }) }}">Als PDF exportieren</a>
     {% else %}
@@ -49,7 +49,7 @@
 
 <div class="card" style="margin-top: 1.5rem;">
     <h3>Travel Companion</h3>
-    <p class="muted">Stelle Fragen zu deiner Reise, z. B. &bdquo;Was k&ouml;nnen wir heute bei Regen machen?&ldquo;</p>
+    <p class="muted">Stelle Fragen zu deiner Reise, z. B. „Was können wir heute bei Regen machen?“</p>
     <form action="{{ path('app_trip_companion', { id: trip.id }) }}" method="post">
         <input type="hidden" name="_token" value="{{ csrf_token('trip_companion') }}">
         <div class="field">
@@ -58,6 +58,6 @@
         </div>
         <button class="btn" type="submit">Fragen</button>
     </form>
-    <p class="muted">Antworten des Assistenten &auml;ndern deinen gespeicherten Plan nicht.</p>
+    <p class="muted">Antworten des Assistenten ändern deinen gespeicherten Plan nicht.</p>
 </div>
 {% endblock %}

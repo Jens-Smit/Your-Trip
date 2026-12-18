@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Geo\DestinationResolver;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationRepository;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,6 +17,7 @@ final class ActivityController extends AbstractController
     public function __construct(
         private readonly ActivityRepository $activityRepository,
         private readonly DestinationRepository $destinationRepository,
+        private readonly DestinationResolver $destinationResolver,
     ) {
     }
 
@@ -31,6 +33,8 @@ final class ActivityController extends AbstractController
             if ($destination === null) {
                 throw new NotFoundHttpException('Destination nicht gefunden.');
             }
+
+            $this->destinationResolver->ensureEnrichment($destination);
         }
 
         return $this->render('activity/index.html.twig', [

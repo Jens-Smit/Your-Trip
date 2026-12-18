@@ -95,7 +95,7 @@ final class DestinationImageService
         try {
             $this->entityManager->flush();
         } catch (\Throwable $exception) {
-            // z. B. fehlende Migration: die Startseite laeuft ohne Bild weiter.
+            // z. B. fehlende Migration: die Startseite läuft ohne Bild weiter.
             $this->logger->info('Persisting destination image failed.', ['exception' => $exception->getMessage()]);
         }
     }

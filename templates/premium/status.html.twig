@@ -18,14 +18,14 @@
 
         <p>Tarif: {{ subscription.plan.name }}</p>
         {% if subscription.status == 'canceled' and subscription.nextBillingDate %}
-            <p>Gek&uuml;ndigt zum Laufzeitende. Premium bleibt bis {{ subscription.nextBillingDate|date('d.m.Y') }} aktiv.</p>
+            <p>Gekündigt zum Laufzeitende. Premium bleibt bis {{ subscription.nextBillingDate|date('d.m.Y') }} aktiv.</p>
         {% elseif subscription.nextBillingDate %}
-            <p>N&auml;chste Abbuchung: {{ subscription.nextBillingDate|date('d.m.Y') }}</p>
+            <p>Nächste Abbuchung: {{ subscription.nextBillingDate|date('d.m.Y') }}</p>
         {% endif %}
 
         {% if isPremium %}
             <p>
-                <a class="btn" href="{{ path('app_premium_cancel') }}">Premium k&uuml;ndigen</a>
+                <a class="btn" href="{{ path('app_premium_cancel') }}">Premium kündigen</a>
             </p>
         {% endif %}
     </div>

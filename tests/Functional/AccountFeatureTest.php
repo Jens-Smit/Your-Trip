@@ -125,7 +125,7 @@ final class AccountFeatureTest extends FunctionalTestCase
         $this->client->submit($form);
 
         $crawler = $this->client->getCrawler();
-        self::assertStringContainsString('ungueltig oder abgelaufen', $crawler->filter('.flash-error')->text());
+        self::assertStringContainsString('ungültig oder abgelaufen', $crawler->filter('.flash-error')->text());
     }
 
     public function testExportReturnsUserDataAsJsonDownload(): void

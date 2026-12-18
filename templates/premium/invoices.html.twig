@@ -24,7 +24,7 @@
                 <tr>
                     <td>{{ invoice.number }}</td>
                     <td>{{ invoice.issuedAt|date('d.m.Y') }}</td>
-                    <td>{{ invoice.periodStart|date('d.m.Y') }} &ndash; {{ invoice.periodEnd|date('d.m.Y') }}</td>
+                    <td>{{ invoice.periodStart|date('d.m.Y') }} – {{ invoice.periodEnd|date('d.m.Y') }}</td>
                     <td>{{ (invoice.amountCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro</td>
                     <td><a href="{{ path('app_premium_invoice_download', { id: invoice.id }) }}">PDF</a></td>
                 </tr>

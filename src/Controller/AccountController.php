@@ -37,7 +37,7 @@ final class AccountController extends AbstractController
     public function verify(string $token): Response
     {
         if (!$this->accountService->verifyEmail($token)) {
-            $this->addFlash('error', 'Der Bestaetigungslink ist ungueltig oder abgelaufen.');
+            $this->addFlash('error', 'Der Bestaetigungslink ist ungültig oder abgelaufen.');
 
             return $this->redirectToRoute('app_login');
         }

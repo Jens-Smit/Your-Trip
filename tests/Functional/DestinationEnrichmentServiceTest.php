@@ -53,9 +53,9 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $second = $this->enrichmentService->enrich($destination, $run2, force: true);
 
-        self::assertSame(0, $second['places'], 'POIs duerfen nicht dupliziert werden.');
-        self::assertSame(0, $second['accommodations'], 'Unterkuenfte duerfen nicht dupliziert werden.');
-        self::assertSame(0, $second['activities'], 'Aktivitaeten duerfen nicht dupliziert werden.');
+        self::assertSame(0, $second['places'], 'POIs dürfen nicht dupliziert werden.');
+        self::assertSame(0, $second['accommodations'], 'Unterkuenfte dürfen nicht dupliziert werden.');
+        self::assertSame(0, $second['activities'], 'Aktivitaeten dürfen nicht dupliziert werden.');
 
         $this->entityManager()->clear();
         $reloaded = $this->destinationRepository()->findOneBySlugIncludingUnpublished($destination->getSlug());
@@ -82,7 +82,7 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $second = $this->enrichmentService->enrich($destination, $run2);
 
-        self::assertTrue($second['skipped'], 'Frische Daten duerfen keine API-Aufrufe ausloesen.');
+        self::assertTrue($second['skipped'], 'Frische Daten dürfen keine API-Aufrufe ausloesen.');
         self::assertSame(2, $this->placeRepository()->countForDestination($destination));
     }
 

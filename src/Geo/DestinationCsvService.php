@@ -60,7 +60,7 @@ final class DestinationCsvService
         $counts = ['created' => 0, 'updated' => 0, 'skipped' => 0];
 
         if ($lines === [] || trim((string) $lines[0]) !== self::HEADER) {
-            throw new \InvalidArgumentException(sprintf('CSV-Kopfzeile fehlt oder ungueltig. Erwartet: %s', self::HEADER));
+            throw new \InvalidArgumentException(sprintf('CSV-Kopfzeile fehlt oder ungültig. Erwartet: %s', self::HEADER));
         }
 
         array_shift($lines);
@@ -105,7 +105,7 @@ final class DestinationCsvService
                 $name !== '' ? $name : $slug,
                 $country !== '' ? $country : 'Unbekannt',
                 'Aus CSV importiert',
-                'Manuell ueber CSV-Import gepflegtes Reiseziel.',
+                'Manuell über CSV-Import gepflegtes Reiseziel.',
                 '',
                 3,
             );
