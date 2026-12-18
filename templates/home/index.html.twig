@@ -5,8 +5,8 @@
     <p class="claim">Your journey. Your way.</p>
     <h1>Entdecke, plane und erlebe deine individuelle Reise.</h1>
     <p>
-        YourTrip verbindet Reiseinspiration, KI-gest&uuml;tzte Reiseplanung und alle
-        Reiseunterlagen an einem Ort &ndash; realistisch, nachvollziehbar und mobil nutzbar.
+        YourTrip verbindet Reiseinspiration, KI-gestützte Reiseplanung und alle
+        Reiseunterlagen an einem Ort – realistisch, nachvollziehbar und mobil nutzbar.
     </p>
     <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Meine Reise planen</a>
 </section>
@@ -21,11 +21,11 @@
                     <small class="destination-image-attribution">{{ destination.imageAttribution }}</small>
                 {% endif %}
                 <h3>{{ destination.name }}</h3>
-                <p class="muted">{{ destination.country }} &middot; {{ destination.tagline }}</p>
+                <p class="muted">{{ destination.country }} · {{ destination.tagline }}</p>
                 <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Destination ansehen</a>
             </div>
         {% else %}
-            <p>Aktuell sind keine Reiseziele verf&uuml;gbar.</p>
+            <p>Aktuell sind keine Reiseziele verfügbar.</p>
         {% endfor %}
     </div>
 </section>
@@ -33,9 +33,9 @@
 <section class="mt-8">
     <h2>So funktioniert YourTrip</h2>
     <div class="card-grid">
-        <div class="card"><h3>1. W&uuml;nsche angeben</h3><p>Reiseziel, Zeitraum, Reisende, Interessen und Budget.</p></div>
-        <div class="card"><h3>2. Vorschlag erhalten</h3><p>Die KI erstellt einen strukturierten, plausibilit&auml;tgepr&uuml;ften Reiseentwurf.</p></div>
-        <div class="card"><h3>3. Anpassen und speichern</h3><p>Aktivit&auml;ten bearbeiten, Reise speichern und unterwegs nutzen.</p></div>
+        <div class="card"><h3>1. Wünsche angeben</h3><p>Reiseziel, Zeitraum, Reisende, Interessen und Budget.</p></div>
+        <div class="card"><h3>2. Vorschlag erhalten</h3><p>Die KI erstellt einen strukturierten, plausibilitätgeprüften Reiseentwurf.</p></div>
+        <div class="card"><h3>3. Anpassen und speichern</h3><p>Aktivitäten bearbeiten, Reise speichern und unterwegs nutzen.</p></div>
     </div>
 </section>
 {% endblock %}

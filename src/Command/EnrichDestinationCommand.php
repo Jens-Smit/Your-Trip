@@ -57,7 +57,7 @@ final class EnrichDestinationCommand extends Command
 
         $force = (bool) $input->getOption('force');
         $this->messageBus->dispatch(new EnrichDestinationMessage((int) $destination->getId(), $force));
-        $io->success(sprintf('Anreicherung fuer "%s" wurde an den Messenger uebergeben.', $destination->getName()));
+        $io->success(sprintf('Anreicherung für "%s" wurde an den Messenger uebergeben.', $destination->getName()));
 
         return Command::SUCCESS;
     }

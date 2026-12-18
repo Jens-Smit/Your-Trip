@@ -72,7 +72,7 @@ final class PremiumController extends AbstractController
         try {
             $checkoutUrl = $this->mollieService->createCheckout($user, $plan);
         } catch (\LogicException) {
-            $this->addFlash('error', 'Es existiert bereits ein Abo fuer dieses Konto.');
+            $this->addFlash('error', 'Es existiert bereits ein Abo für dieses Konto.');
 
             return $this->redirectToRoute('app_premium_status');
         }

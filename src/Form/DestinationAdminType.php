@@ -38,7 +38,7 @@ final class DestinationAdminType extends AbstractType
             ->add('description', TextareaType::class, ['label' => 'Beschreibung'])
             ->add('bestSeason', TextType::class, ['label' => 'Beste Reisezeit'])
             ->add('recommendedStayDays', IntegerType::class, ['label' => 'Empfohlene Aufenthaltstage'])
-            ->add('published', CheckboxType::class, ['label' => 'Ver&ouml;ffentlicht', 'required' => false]);
+            ->add('published', CheckboxType::class, ['label' => 'Veröffentlicht', 'required' => false]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

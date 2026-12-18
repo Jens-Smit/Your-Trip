@@ -4,16 +4,16 @@
 
 {% block body %}
 <h1>{{ place.name }}</h1>
-<p class="muted">{{ place.category }} &middot; {{ place.destination.name }}, {{ place.destination.country }}</p>
+<p class="muted">{{ place.category }} · {{ place.destination.name }}, {{ place.destination.country }}</p>
 
 <div class="card">
     <p>{{ place.description }}</p>
     <p class="muted">
         Geokoordinaten: {{ place.latitude|round(4) }}, {{ place.longitude|round(4) }}
-        {% if place.visitDurationMinutes %} &middot; Empfohlene Dauer: ca. {{ place.visitDurationMinutes }} Minuten{% endif %}
-        {% if place.priceLevel %} &middot; Preisniveau: {{ place.priceLevel }}{% endif %}
+        {% if place.visitDurationMinutes %} · Empfohlene Dauer: ca. {{ place.visitDurationMinutes }} Minuten{% endif %}
+        {% if place.priceLevel %} · Preisniveau: {{ place.priceLevel }}{% endif %}
     </p>
-    <p class="muted">Hinweis: Angaben ohne separate Pr&uuml;fung sind Sch&auml;tzungen und keine gesicherten Fakten.</p>
+    <p class="muted">Hinweis: Angaben ohne separate Prüfung sind Schätzungen und keine gesicherten Fakten.</p>
 </div>
 
 <p>

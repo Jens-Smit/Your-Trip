@@ -96,14 +96,14 @@ final class LinkHealthCheckCommand extends Command
             }
         }
 
-        $io->writeln(sprintf('%d Link(s) geprueft, %d Fehler.', $checked, count($failures)));
+        $io->writeln(sprintf('%d Link(s) geprüft, %d Fehler.', $checked, count($failures)));
 
         foreach ($failures as $failure) {
             $io->writeln('[FEHLER] ' . $failure);
         }
 
         if ($failures !== []) {
-            $io->warning('Fehlerhafte Links wurden nicht deaktiviert. Der Betreiber entscheidet ueber die Behandlung.');
+            $io->warning('Fehlerhafte Links wurden nicht deaktiviert. Der Betreiber entscheidet über die Behandlung.');
 
             return self::FAILURE;
         }

@@ -47,16 +47,16 @@ final class MigrationFromPreviousReleaseTest extends FunctionalTestCase
         $this->runConsoleCommand('doctrine:migrations:migrate', []);
 
         $destinationName = $connection->fetchOne('SELECT name FROM destination WHERE slug = ?', ['lissabon']);
-        self::assertSame('Lissabon', $destinationName, 'Bestandsdaten muessen die Migration ueberstehen.');
+        self::assertSame('Lissabon', $destinationName, 'Bestandsdaten müssen die Migration ueberstehen.');
 
         $userEmail = $connection->fetchOne('SELECT email FROM "user" WHERE email = ?', ['bestand@example.com']);
         self::assertSame('bestand@example.com', $userEmail);
 
         $bestandUserVerified = $connection->fetchOne('SELECT is_verified FROM "user" WHERE email = ?', ['bestand@example.com']);
-        self::assertFalse((bool) $bestandUserVerified, 'Neue Spalten muessen sichere Defaults fuer Bestandsdaten haben.');
+        self::assertFalse((bool) $bestandUserVerified, 'Neue Spalten müssen sichere Defaults für Bestandsdaten haben.');
 
         $columns = $connection->createSchemaManager()->listTableColumns('trip_planning_session');
-        self::assertArrayHasKey('used_ai', $columns, 'Neue Spalten des aktuellen Releases muessen vorhanden sein.');
+        self::assertArrayHasKey('used_ai', $columns, 'Neue Spalten des aktuellen Releases müssen vorhanden sein.');
         self::assertTrue($columns['used_ai']->getNotnull(), 'used_ai muss NOT NULL mit Default sein.');
 
         // PB-2: Premium-Billing-Schema muss nach der Bestandsmigration vorhanden sein.

@@ -10,7 +10,7 @@ use App\Repository\PlanRepository;
 /**
  * PB-2: idempotente Plan-Fixtures (Werkwerte; die zur Abrechnung
  * wirksamen Preise stammen zur Laufzeit aus Env). app:fixtures:load
- * bleibt damit fuer Neuinstallationen und E2E reproduzierbar.
+ * bleibt damit für Neuinstallationen und E2E reproduzierbar.
  */
 final class PremiumPlanFixtures
 {

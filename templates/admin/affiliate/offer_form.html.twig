@@ -3,7 +3,7 @@
 {% block title %}Affiliate-Angebot – YourTrip{% endblock %}
 
 {% block body %}
-<h1>{% if offer %}Angebot bearbeiten{% else %}Angebot f&uuml;r {{ partner.name }} anlegen{% endif %}</h1>
+<h1>{% if offer %}Angebot bearbeiten{% else %}Angebot für {{ partner.name }} anlegen{% endif %}</h1>
 
 {% if errors %}
     <div class="flash flash-warning"><ul>
@@ -63,12 +63,12 @@
     <p class="muted">
         Gespeicherter Affiliate-Link:
         {% if offer.affiliateUrl %}
-            {{ offer.affiliateUrl }} (Typ {{ offer.linkType }}{{ offer.builderVersion ? ', Version ' ~ offer.builderVersion }}, gepr&uuml;ft {{ offer.linkVerifiedAt|date('d.m.Y H:i') }})
+            {{ offer.affiliateUrl }} (Typ {{ offer.linkType }}{{ offer.builderVersion ? ', Version ' ~ offer.builderVersion }}, geprüft {{ offer.linkVerifiedAt|date('d.m.Y H:i') }})
         {% else %}
-            nicht verf&uuml;gbar
+            nicht verfügbar
         {% endif %}
     </p>
 {% endif %}
 
-<p><a href="{{ path('app_admin_affiliate_partner_show', { id: partner.id }) }}">zur&uuml;ck zum Partner</a></p>
+<p><a href="{{ path('app_admin_affiliate_partner_show', { id: partner.id }) }}">zurück zum Partner</a></p>
 {% endblock %}

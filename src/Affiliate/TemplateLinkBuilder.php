@@ -39,12 +39,12 @@ final class TemplateLinkBuilder implements AffiliateLinkBuilderInterface
         }
 
         if ($params === []) {
-            throw new AffiliateApiException('Keine Template-Parameter fuer den Partner konfiguriert.');
+            throw new AffiliateApiException('Keine Template-Parameter für den Partner konfiguriert.');
         }
 
         $parts = parse_url($targetUrl);
         if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
-            throw new AffiliateApiException('Ziel-URL ist ungueltig.');
+            throw new AffiliateApiException('Ziel-URL ist ungültig.');
         }
 
         $query = [];

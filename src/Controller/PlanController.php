@@ -60,7 +60,7 @@ final class PlanController extends AbstractController
         if ($request->isMethod('POST')) {
             $bucket = 'plan_new.' . ($request->getClientIp() ?? 'unknown');
             if (!$this->rateLimiter->allow($bucket, self::RATE_LIMIT, self::RATE_WINDOW_SECONDS)) {
-                $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es spaeter erneut.');
+                $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es später erneut.');
 
                 return $this->redirectToRoute('app_plan_new');
             }

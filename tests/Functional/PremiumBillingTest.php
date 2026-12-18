@@ -17,7 +17,7 @@ use App\Tests\Support\SpyMailer;
 /**
  * PB-4/PB-5/PB-7: kompletter Premium-Flow gegen den MollieClientMock
  * (Test-Environment-Bindung): Checkout mit Pflicht-Checkboxen, Aktivierung
- * ausschliesslich ueber den Webhook (API-Verifizierung), Idempotenz bei
+ * ausschliesslich über den Webhook (API-Verifizierung), Idempotenz bei
  * doppelter Zustellung, fehlgeschlagene Zahlung, Kuendigung mit
  * Restlaufzeit und fortlaufende Belege.
  */

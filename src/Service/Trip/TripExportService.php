@@ -10,7 +10,7 @@ use Twig\Environment;
 
 /**
  * PB-6: PDF-Export der Reise (dompdf), nur mit aktivem Premium (Gate im
- * TripController ueber PremiumService). Reine Darstellung: keine
+ * TripController über PremiumService). Reine Darstellung: keine
  * Geschaeftslogik im Template.
  */
 final class TripExportService

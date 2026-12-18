@@ -25,7 +25,7 @@ final class BillingSyncCommandTest extends FunctionalTestCase
 
         $output = $this->runSync();
 
-        self::assertStringContainsString('1 Abos geprueft', $output);
+        self::assertStringContainsString('1 Abos geprüft', $output);
         self::assertStringContainsString('0 Kuendigungen', $output);
         self::assertSame(Subscription::STATUS_ACTIVE, $this->repository()->find($subscription->getId())?->getStatus());
     }

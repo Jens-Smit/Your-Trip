@@ -62,7 +62,7 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 
         $session = $this->findSession($token);
         self::assertFalse($session->aiAllowed(), 'Nach dem Limit darf der Anbieter nicht mehr aufgerufen werden.');
-        self::assertSame('failed', $session->getStatus(), 'Ohne KI ist keine Reiseplanung moeglich (Anforderung 1).');
+        self::assertSame('failed', $session->getStatus(), 'Ohne KI ist keine Reiseplanung möglich (Anforderung 1).');
 
         $this->client->request('GET', '/plan/'.$token);
         self::assertResponseIsSuccessful();

@@ -73,8 +73,8 @@ final class TripController extends AbstractController
     }
 
     /**
-     * PB-6: PDF-Export der Reise, nur fuer Besitzer mit aktivem Premium
-     * (Free-Tier erhaelt einen Hinweis auf den Premium-Tarif).
+     * PB-6: PDF-Export der Reise, nur für Besitzer mit aktivem Premium
+     * (Free-Tier erhält einen Hinweis auf den Premium-Tarif).
      */
     #[Route('/trips/{id}/export', name: 'app_trip_export', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function export(int $id, #[CurrentUser] User $user): Response
@@ -187,7 +187,7 @@ final class TripController extends AbstractController
         $day->addActivity($activity);
         $this->activityRepository->save($activity);
 
-        $this->addFlash('success', 'Aktivitaet hinzugefuegt.');
+        $this->addFlash('success', 'Aktivitaet hinzugefügt.');
 
         return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
     }

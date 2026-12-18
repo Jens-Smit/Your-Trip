@@ -114,7 +114,7 @@ final class DestinationAdminController extends AbstractController
         $continent = strtoupper(trim((string) $request->request->get('continent', 'EU')));
 
         $this->messageBus->dispatch(new ImportGeoHierarchyMessage($continent !== '' ? $continent : 'EU'));
-        $this->addFlash('success', sprintf('Import fuer Kontinent %s wurde asynchron gestartet.', $continent !== '' ? $continent : 'EU'));
+        $this->addFlash('success', sprintf('Import für Kontinent %s wurde asynchron gestartet.', $continent !== '' ? $continent : 'EU'));
 
         return $this->redirectToRoute('app_admin_destinations_index');
     }
@@ -132,7 +132,7 @@ final class DestinationAdminController extends AbstractController
         }
 
         $this->messageBus->dispatch(new ImportCountryMessage($iso));
-        $this->addFlash('success', sprintf('Import fuer %s wurde asynchron gestartet.', $iso));
+        $this->addFlash('success', sprintf('Import für %s wurde asynchron gestartet.', $iso));
 
         return $this->redirectToRoute('app_admin_destinations_index');
     }
@@ -144,7 +144,7 @@ final class DestinationAdminController extends AbstractController
         $this->assertCsrfTokenValid('admin_destination_enrich', (string) $request->request->get('_token', ''));
 
         $this->messageBus->dispatch(new EnrichDestinationMessage((int) $destination->getId(), true));
-        $this->addFlash('success', sprintf('Anreicherung fuer %s wurde asynchron gestartet.', $destination->getName()));
+        $this->addFlash('success', sprintf('Anreicherung für %s wurde asynchron gestartet.', $destination->getName()));
 
         return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $destination->getId()]);
     }
@@ -329,7 +329,7 @@ final class DestinationAdminController extends AbstractController
         /** @var Destination|null $target */
         $target = $this->destinationRepository->find($targetId);
         if ($target === null || $target->getId() === $source->getId()) {
-            $this->addFlash('error', 'Bitte ein gueltiges Ziel fuer die Zusammenfuehrung waehlen.');
+            $this->addFlash('error', 'Bitte ein gueltiges Ziel für die Zusammenfuehrung waehlen.');
 
             return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $source->getId()]);
         }

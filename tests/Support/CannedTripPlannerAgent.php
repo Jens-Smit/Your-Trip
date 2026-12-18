@@ -16,7 +16,7 @@ final class CannedTripPlannerAgent implements TripPlannerAgentInterface
     {
         return <<<'JSON'
 {
-    "summary": "KI-Entwurf fuer deine Reise",
+    "summary": "KI-Entwurf für deine Reise",
     "days": [
         {
             "dayIndex": 1,

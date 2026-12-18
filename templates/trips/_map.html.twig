@@ -21,16 +21,16 @@
         "centerLon": {{ map.centerLon is not null ? map.centerLon : 'null' }}
     }</script>
     <p class="trip-map-legend muted">
-        <span class="legend-dot trip-map-marker-activity"></span> Aktivit&auml;ten
-        <span class="legend-dot trip-map-marker-accommodation"></span> Unterk&uuml;nfte
+        <span class="legend-dot trip-map-marker-activity"></span> Aktivitäten
+        <span class="legend-dot trip-map-marker-accommodation"></span> Unterkünfte
         <span class="legend-dot trip-map-marker-gastronomy"></span> Gastronomie
         {% if route_mode is defined and route_mode %}
-            &middot; Verbindung gem&auml;&szlig; Fortbewegung: {{ route_mode }}
+            · Verbindung gemäß Fortbewegung: {{ route_mode }}
         {% endif %}
     </p>
     <p class="muted">
-        Kartendaten: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
-        Verbindungen sind Luftlinien zwischen den Orten &ndash; keine berechneten Stra&szlig;en-, &Ouml;PNV- oder Fu&szlig;wege.
+        Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+        Verbindungen sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.
     </p>
 </div>
 {% endif %}

@@ -243,7 +243,7 @@ final class TripDraftValidator
                 // all; this must be surfaced as a warning, never silently.
                 $unlocatedActivityTitle = $activity->title;
                 $warnings[] = sprintf(
-                    'Aktivitaet "%s" an Tag %d ist keinem bekannten Ort zugeordnet; Reisezeiten konnten dafuer nicht geprueft werden.',
+                    'Aktivitaet "%s" an Tag %d ist keinem bekannten Ort zugeordnet; Reisezeiten konnten dafür nicht geprüft werden.',
                     $activity->title,
                     $dayIndex,
                 );

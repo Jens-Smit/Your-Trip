@@ -21,7 +21,7 @@
     </p>
 
     <p>
-        <strong>Empf&auml;nger:</strong><br>
+        <strong>Empfänger:</strong><br>
         {{ invoice.subscription.user.email }}
     </p>
 
@@ -37,7 +37,7 @@
         <tbody>
         <tr>
             <td>YourTrip Premium ({{ invoice.subscription.plan.name }})</td>
-            <td>{{ invoice.periodStart|date('d.m.Y') }} &ndash; {{ invoice.periodEnd|date('d.m.Y') }}</td>
+            <td>{{ invoice.periodStart|date('d.m.Y') }} – {{ invoice.periodEnd|date('d.m.Y') }}</td>
             <td>{{ invoice.issuedAt|date('d.m.Y') }}</td>
             <td>{{ (invoice.amountCents / 100)|number_format(2, ',', '.') }} EUR</td>
         </tr>
@@ -50,8 +50,8 @@
         {% else %}
             <strong>PLATZHALTER: Steuernummer des Betreibers noch nicht gesetzt (BILLING_TAX_NUMBER). Produktive Belege erst nach PB-H-4.</strong>
         {% endif %}<br>
-        Steuerbefreit nach &sect; 19 UStG (Kleinunternehmerregelung). Umsatzsteuer wird nicht ausgewiesen.<br>
-        Belegnummer: {{ invoice.number }} &middot; Belegdatum: {{ invoice.issuedAt|date('d.m.Y') }} &middot; Zahlungsreferenz: {{ invoice.paymentId }}
+        Steuerbefreit nach § 19 UStG (Kleinunternehmerregelung). Umsatzsteuer wird nicht ausgewiesen.<br>
+        Belegnummer: {{ invoice.number }} · Belegdatum: {{ invoice.issuedAt|date('d.m.Y') }} · Zahlungsreferenz: {{ invoice.paymentId }}
     </p>
 </body>
 </html>

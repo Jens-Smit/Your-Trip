@@ -20,7 +20,7 @@ interface MollieClientInterface
      * Erste Zahlung (sequenceType first), Redirect auf Mollie Hosted Checkout.
      * Zahlungsmethoden sind auf mandatfaehige Verfahren beschraenkt
      * (Kreditkarte, SEPA-Lastschrift, iDEAL); PayPal unterstuetzt keine
-     * Mollie-Abonnements und bleibt fuer den Abo-Launch deaktiviert.
+     * Mollie-Abonnements und bleibt für den Abo-Launch deaktiviert.
      */
     public function createFirstPayment(
         string $customerId,

@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * PB-5: oeffentlicher Mollie-Webhook ohne Sitzung und ohne CSRF. Die
  * Zahlung wird niemals aus dem Payload uebernommen, sondern ausschliesslich
- * ueber die Mollie-API geladen und geprueft (MollieService). Synchrone
+ * über die Mollie-API geladen und geprüft (MollieService). Synchrone
  * schlanke Verarbeitung; bei Ausfaellen korrigiert app:billing:sync
  * taeglich als Sicherheitsnetz. Die Antwort ist immer 200, damit Mollie
  * keine endlosen Wiederholungen zustellt.

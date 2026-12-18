@@ -88,9 +88,9 @@ final class AccountService
 
         $this->send(
             $user,
-            'YourTrip: Passwort zuruecksetzen',
+            'YourTrip: Passwort zurücksetzen',
             sprintf(
-                "Hallo,\n\nmit dem folgenden Link kannst du dein Passwort innerhalb von 60 Minuten zuruecksetzen:\n%s\n\nWenn du diese Anfrage nicht gestellt hast, ignoriere diese E-Mail.\n",
+                "Hallo,\n\nmit dem folgenden Link kannst du dein Passwort innerhalb von 60 Minuten zurücksetzen:\n%s\n\nWenn du diese Anfrage nicht gestellt hast, ignoriere diese E-Mail.\n",
                 $this->urlGenerator->generate('app_password_reset', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
             ),
         );

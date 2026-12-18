@@ -49,7 +49,7 @@ final class CompanionController extends AbstractController
         $bucket = 'companion.' . ($user?->getId() ?? $request->getClientIp() ?? 'unknown');
         $limit = $this->premiumService->companionDailyLimit($user);
         if ($limit !== null && !$this->rateLimiter->allow($bucket, $limit, self::RATE_WINDOW_SECONDS)) {
-            $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es spaeter erneut.');
+            $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es später erneut.');
 
             return $this->redirectToRoute('app_trip_show', ['id' => $id]);
         }

@@ -20,7 +20,7 @@ use Symfony\Component\Mime\Email;
 /**
  * PB-3/PB-5: MollieService-Port aus GastroOS ohne Mandantenkontext.
  * - createCheckout: erste Zahlung (sequenceType first) plus Redirect.
- * - handleWebhook: Zahlung ausschliesslich ueber die Mollie-API verifizieren,
+ * - handleWebhook: Zahlung ausschliesslich über die Mollie-API verifizieren,
  *   kein Vertrauen auf Webhook-Payload; Betragspruefung gegen den Planpreis.
  * - Idempotenz: Aktivierung und Willkommens-Mail nur bei der ersten Zahlung,
  *   paymentId ist am Beleg eindeutig - doppelte Zustellung aendert nichts.
@@ -44,13 +44,13 @@ final class MollieService
 
     /**
      * Startet den Checkout: legt den Mollie-Kunden bei Bedarf an, erzeugt
-     * die erste Zahlung und gibt die Redirect-URL zurueck.
+     * die erste Zahlung und gibt die Redirect-URL zurück.
      */
     public function createCheckout(User $user, Plan $plan): string
     {
         $subscription = $this->subscriptionRepository->findByUser($user);
         if ($subscription instanceof Subscription && $subscription->getStatus() !== Subscription::STATUS_PENDING) {
-            throw new \LogicException('Es existiert bereits ein Abo fuer dieses Konto.');
+            throw new \LogicException('Es existiert bereits ein Abo für dieses Konto.');
         }
 
         if (!$subscription instanceof Subscription) {
@@ -84,7 +84,7 @@ final class MollieService
     }
 
     /**
-     * Verarbeitet eine Webhook-Zustellung: laedt die Zahlung per API und
+     * Verarbeitet eine Webhook-Zustellung: lädt die Zahlung per API und
      * dispatcht an bezahlt/fehlgeschlagen. Wirft nie (Antwort bleibt 200),
      * Fehler korrigiert app:billing:sync taeglich.
      */
@@ -140,7 +140,7 @@ final class MollieService
         } elseif ($subscription->getStatus() === Subscription::STATUS_ACTIVE) {
             $this->renew($subscription, $payment, $now);
         } else {
-            $this->logger->info('Mollie webhook: Zahlung fuer nicht aktivierbares Abo ignoriert.', [
+            $this->logger->info('Mollie webhook: Zahlung für nicht aktivierbares Abo ignoriert.', [
                 'paymentId' => $payment->id,
                 'status' => $subscription->getStatus(),
             ]);
@@ -173,7 +173,7 @@ final class MollieService
 
     /**
      * Kuendigung zum Laufzeitende (Kuendigungsbutton-Pflicht nach dem
-     * Gesetz fuer faire Verbrauchervertraege). Premium bleibt bis
+     * Gesetz für faire Verbrauchervertraege). Premium bleibt bis
      * nextBillingDate aktiv.
      */
     public function cancel(User $user): Subscription

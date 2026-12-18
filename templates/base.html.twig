@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}YourTrip – Your journey. Your way.{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}YourTrip: KI-gestuetzte Reiseplanung fuer Europa. Reiseplaene erstellen, anpassen und speichern.{% endblock %}">
+    <meta name="description" content="{% block meta_description %}YourTrip: KI-gestuetzte Reiseplanung für Europa. Reiseplaene erstellen, anpassen und speichern.{% endblock %}">
     <link rel="canonical" href="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
     <meta property="og:title" content="{% block og_title %}YourTrip – Your journey. Your way.{% endblock %}">
     <meta property="og:type" content="website">
@@ -19,7 +19,7 @@
     <a class="brand" href="{{ path('app_home') }}">YourTrip</a>
     <nav aria-label="Hauptnavigation">
         <a href="{{ path('app_destination_index') }}">Reiseziele</a>
-        <a href="{{ path('app_activity_index') }}">Aktivit&auml;ten</a>
+        <a href="{{ path('app_activity_index') }}">Aktivitäten</a>
         <a href="{{ path('app_plan_new') }}">Reise planen</a>
         <a href="{{ path('app_pricing') }}">Premium</a>
         {% if app.user %}
@@ -49,7 +49,7 @@
 </main>
 
 <footer class="site-footer">
-    <span>&copy; {{ 'now'|date('Y') }} YourTrip</span>
+    <span>© {{ 'now'|date('Y') }} YourTrip</span>
     <span>
         <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>
     </span>

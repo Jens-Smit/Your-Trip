@@ -79,7 +79,7 @@ final class DestinationEnrichmentService
         $counts = ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0];
 
         if ($destination->getLatitude() === null || $destination->getLongitude() === null) {
-            throw new GeoImportException(sprintf('Destination "%s" hat keine Koordinaten, Anreicherung nicht moeglich.', $destination->getSlug()));
+            throw new GeoImportException(sprintf('Destination "%s" hat keine Koordinaten, Anreicherung nicht möglich.', $destination->getSlug()));
         }
 
         foreach ($this->gateway->findPointsOfInterest($destination, $this->maxItemsPerType) as $record) {
@@ -146,7 +146,7 @@ final class DestinationEnrichmentService
             $this->placeSlug($destination, $record->name),
             $record->name,
             $record->category,
-            sprintf('Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort pruefen.'),
+            sprintf('Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort prüfen.'),
             $record->latitude,
             $record->longitude,
         );

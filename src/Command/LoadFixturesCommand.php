@@ -16,7 +16,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * AP-10: documented, idempotent import path for reproducible destination
  * and place fixtures (development, E2E, fresh environments):
  * `php bin/console app:fixtures:load [datei.json]`
- * PB-2: laedt zusaetzlich idempotent die Premium-Plaene.
+ * PB-2: lädt zusaetzlich idempotent die Premium-Plaene.
  */
 #[AsCommand(
     name: 'app:fixtures:load',

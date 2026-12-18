@@ -236,7 +236,7 @@ final class AffiliateAdminController extends AbstractController
 
         $this->transition($partner, $target, trim((string) $request->request->get('reason', '')) ?: null);
 
-        $this->addFlash('success', sprintf('Status auf "%s" geaendert.', $target->value));
+        $this->addFlash('success', sprintf('Status auf "%s" geändert.', $target->value));
 
         return $this->redirectToRoute('app_admin_affiliate_partner_show', ['id' => $id]);
     }
@@ -479,7 +479,7 @@ final class AffiliateAdminController extends AbstractController
         }
 
         if (!in_array($category, self::OFFER_CATEGORIES, true)) {
-            $errors[] = 'Kategorie ist ungueltig.';
+            $errors[] = 'Kategorie ist ungültig.';
         }
 
         if ($subId !== '' && preg_match('/^[a-z0-9_-]{1,64}$/', $subId) !== 1) {
@@ -563,7 +563,7 @@ final class AffiliateAdminController extends AbstractController
 
         $host = (string) parse_url($targetUrl, PHP_URL_HOST);
         if (!$partner->allowsHost($host)) {
-            throw new UnsafeAffiliateRedirectException(sprintf('Ziel-Host "%s" ist fuer diesen Partner nicht freigegeben.', $host));
+            throw new UnsafeAffiliateRedirectException(sprintf('Ziel-Host "%s" ist für diesen Partner nicht freigegeben.', $host));
         }
 
         return $targetUrl;
@@ -579,7 +579,7 @@ final class AffiliateAdminController extends AbstractController
 
         if (!$partner->allowsHost($host) && !$partner->allowsVerifiedHost($host)) {
             throw new UnsafeAffiliateRedirectException(
-                sprintf('Affiliate-Host "%s" ist nicht freigegeben. Netzwerk-Hosts muessen als erlaubte Hosts gepflegt werden.', $host),
+                sprintf('Affiliate-Host "%s" ist nicht freigegeben. Netzwerk-Hosts müssen als erlaubte Hosts gepflegt werden.', $host),
             );
         }
 
