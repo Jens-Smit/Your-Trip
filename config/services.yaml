@@ -1,4 +1,9 @@
 parameters:
+    # Requirement 4: Default-Endpoint fuer frei lizenzierte Bilder; kann per
+    # Env ueberschrieben werden. Der Default stellt sicher, dass Deployment-
+    # Umgebungen ohne zusaetzliche Env-Variable funktionieren (kein 500 auf
+    # der Startseite).
+    env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
     app.geonames.min_request_interval_ms: 1200
     app.overpass.min_request_interval_ms: 2000
     app.geo.default_min_city_population: 15000
@@ -50,6 +55,10 @@ services:
     App\Service\Planning\TripPlanningService:
         arguments:
             $plannerModel: '%env(AI_PLANNER_MODEL)%'
+
+    App\Media\WikimediaCommonsGateway:
+        arguments:
+            $endpoint: '%env(WIKIMEDIA_API_ENDPOINT)%'
 
     App\Security\RateLimiter:
         arguments: ['@cache.app']

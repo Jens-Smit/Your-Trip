@@ -33,6 +33,16 @@ Die technische Arbeitsliste des Coding-Agenten liegt in [AI_AGENT_TASKPLAN.md](A
 
 ## H-4 Produktionsentscheidungen und Geheimnisse
 
+- [ ] DNS bei IONOS vervollstaendigen: Die Apex-Domain `your-trip.eu` hat einen A-Record
+      auf den VPS. Fuer `www.your-trip.eu` fehlt der Eintrag - dort einen CNAME
+      `www` -> `your-trip.eu` (oder einen A-Record auf dieselbe VPS-IP) anlegen.
+      Der Traefik-Router akzeptiert beide Hosts (Letsencrypt-Zertifikat fuer beide
+      SANs) und leitet `www` dauerhaft (301) auf die Apex-Domain um; solange der
+      DNS-Eintrag fehlt, ist `www.your-trip.eu` im Browser nicht aufloesbar
+      (DNS-Fehler, keine Anwendungskonfiguration).
+- [ ] `DEFAULT_URI` als `https://your-trip.eu` (Apex, kanonischer Host) als
+      Deployment-Umgebung hinterlegen; App-URLs, Canonical-Links und Belege nutzen
+      diesen Wert.
 - [ ] Hosting-Umgebung und Domain festlegen; `APP_ENV=prod` und `APP_DEBUG=0` setzen.
 - [ ] Secrets erzeugen und ausschließlich als Deployment-Umgebung injizieren: `APP_SECRET`, `DATABASE_URL`, `MESSENGER_TRANSPORT_DSN`, `OPENAI_API_KEY`, `DEFAULT_URI`, `AFFILIATE_ENCRYPTION_KEY` (Base64 aus 32 Zufallsbytes).
 - [ ] Mailer-Dienst fuer die Konto-Funktionen waehlen und als einzelne GitHub

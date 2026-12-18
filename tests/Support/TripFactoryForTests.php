@@ -32,4 +32,16 @@ final class TripFactoryForTests
 
         return $trip;
     }
+
+    public static function tripWithoutPlaces(Destination $destination): Trip
+    {
+        $trip = new Trip('Testreise ohne Orte', 2, 0);
+        $trip->setDestination($destination);
+
+        $day1 = new TripDay($trip, 1);
+        $day1->addActivity(new TripActivity($day1, 'Freie Zeit', 540, 120));
+        $trip->addDay($day1);
+
+        return $trip;
+    }
 }

@@ -50,9 +50,14 @@ final class PlanResultMapTest extends FunctionalTestCase
         $content = (string) $this->client->getResponse()->getContent();
 
         self::assertSelectorTextContains('.trip-map', 'Reise-Karte');
-        self::assertStringContainsString('trip-map-route', $content, 'Die Karte enthaelt Verbindungen zwischen den Orten.');
-        self::assertStringContainsString('trip-map-marker-accommodation', $content);
-        self::assertStringContainsString('trip-map-marker-gastronomy', $content);
+        self::assertStringContainsString('id="trip-map"', $content, 'Die Leaflet-Karte wird immer gerendert.');
+        self::assertStringContainsString('assets/vendor/leaflet/leaflet.js', $content);
+        self::assertStringContainsString('assets/vendor/leaflet/leaflet.css', $content);
+        self::assertStringContainsString('OpenStreetMap', $content, 'Kartendaten sind OpenStreetMap (ODbL).');
+        self::assertStringContainsString('"kind": "accommodation"', $content);
+        self::assertStringContainsString('"kind": "gastronomy"', $content);
+        self::assertStringContainsString('"routes":', $content, 'Die Karte enthaelt Verbindungen zwischen den Orten.');
+        self::assertStringContainsString('"dayIndex": 1', $content);
         self::assertStringContainsString('Luftlinien', $content, 'Verbindungen sind klar als Schaetzungen gekennzeichnet.');
 
         self::assertStringContainsString('Empfehlungen am Reiseziel', $content);

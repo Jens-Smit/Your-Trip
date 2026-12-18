@@ -14,18 +14,15 @@ use App\Entity\TripDay;
 use App\Tourism\GastronomyCategories;
 
 /**
- * Builds the render-ready view model of the tour map (requirement 2/8):
- * markers for planned activities, accommodations and gastronomy plus
- * per-day connections between the visited places. Connections are
- * straight lines (air distance), clearly labelled as estimates - no
- * routing service is called and no route data is invented.
+ * Builds the view model for the tour map (requirement 2/8): markers for
+ * planned activities, accommodations and gastronomy plus per-day
+ * connections between the visited places. Connections are straight
+ * lines (air distance), clearly labelled as estimates - no routing
+ * service is called and no route data is invented. The map itself is
+ * rendered client-side with Leaflet on OpenStreetMap tiles.
  */
 final class TripMapService
 {
-    private const int WIDTH = 800;
-    private const int HEIGHT = 500;
-    private const int PADDING = 40;
-
     /**
      * @param list<Accommodation> $accommodations
      * @param list<Place> $gastronomy
@@ -33,7 +30,6 @@ final class TripMapService
     public function buildMap(Trip $trip, array $accommodations, array $gastronomy): TripMapView
     {
         $markers = [];
-        $routePoints = [];
         $routes = [];
 
         foreach ($trip->getDays() as $day) {
@@ -46,29 +42,33 @@ final class TripMapService
                 }
 
                 $dayPlaces[] = $place;
-                $routePoints[] = [$place->getLatitude(), $place->getLongitude()];
-                $markers[] = [
-                    'lat' => $place->getLatitude(),
-                    'lon' => $place->getLongitude(),
-                    'label' => $activity->getTitle(),
-                    'kind' => 'activity',
-                ];
+                $markers[] = new MapMarker(
+                    $place->getLatitude(),
+                    $place->getLongitude(),
+                    $activity->getTitle(),
+                    'activity',
+                );
             }
 
             if (count($dayPlaces) >= 2) {
-                $routes[] = [$day->getDayIndex(), $dayPlaces];
+                $points = [];
+                $labels = [];
+                foreach ($dayPlaces as $place) {
+                    $points[] = ['lat' => $place->getLatitude(), 'lon' => $place->getLongitude()];
+                    $labels[] = $place->getName();
+                }
+                $routes[] = new MapRoute($points, $labels, $day->getDayIndex());
             }
         }
 
         foreach ($accommodations as $accommodation) {
             \assert($accommodation instanceof Accommodation);
-            $routePoints[] = [$accommodation->getLatitude(), $accommodation->getLongitude()];
-            $markers[] = [
-                'lat' => $accommodation->getLatitude(),
-                'lon' => $accommodation->getLongitude(),
-                'label' => $accommodation->getName(),
-                'kind' => 'accommodation',
-            ];
+            $markers[] = new MapMarker(
+                $accommodation->getLatitude(),
+                $accommodation->getLongitude(),
+                $accommodation->getName(),
+                'accommodation',
+            );
         }
 
         foreach ($gastronomy as $place) {
@@ -77,70 +77,22 @@ final class TripMapService
                 continue;
             }
 
-            $routePoints[] = [$place->getLatitude(), $place->getLongitude()];
-            $markers[] = [
-                'lat' => $place->getLatitude(),
-                'lon' => $place->getLongitude(),
-                'label' => $place->getName(),
-                'kind' => 'gastronomy',
-            ];
+            $markers[] = new MapMarker(
+                $place->getLatitude(),
+                $place->getLongitude(),
+                $place->getName(),
+                'gastronomy',
+            );
         }
 
-        $projection = $this->projection($routePoints);
+        $destination = $trip->getDestination();
 
-        $projectedRoutes = [];
-        foreach ($routes as [$dayIndex, $dayPlaces]) {
-            $points = [];
-            $labels = [];
-            foreach ($dayPlaces as $place) {
-                $points[] = $projection($place->getLatitude(), $place->getLongitude());
-                $labels[] = $place->getName();
-            }
-            $projectedRoutes[] = new MapRoute($points, $labels, $dayIndex);
-        }
-
-        $projectedMarkers = [];
-        foreach ($markers as $marker) {
-            $point = $projection($marker['lat'], $marker['lon']);
-            $projectedMarkers[] = new MapMarker($point['x'], $point['y'], $marker['label'], $marker['kind']);
-        }
-
-        return new TripMapView($projectedMarkers !== [], $projectedMarkers, $projectedRoutes, self::WIDTH, self::HEIGHT);
-    }
-
-    /**
-     * @param list<array{float, float}> $points lat/lon pairs
-     *
-     * @return callable(float, float): array{x: float, y: float}
-     */
-    private function projection(array $points): callable
-    {
-        if ($points === []) {
-            return static fn (float $lat, float $lon): array => ['x' => 0.0, 'y' => 0.0];
-        }
-
-        $latitudes = [];
-        $longitudes = [];
-        foreach ($points as [$lat, $lon]) {
-            $latitudes[] = $lat;
-            $longitudes[] = $lon;
-        }
-
-        $minLat = min($latitudes);
-        $maxLat = max($latitudes);
-        $minLon = min($longitudes);
-        $maxLon = max($longitudes);
-
-        $spanLat = max($maxLat - $minLat, 0.0001);
-        $spanLon = max($maxLon - $minLon, 0.0001);
-
-        $scale = min((self::WIDTH - 2 * self::PADDING) / $spanLon, (self::HEIGHT - 2 * self::PADDING) / $spanLat);
-
-        return static function (float $lat, float $lon) use ($minLat, $minLon, $scale): array {
-            return [
-                'x' => self::PADDING + ($lon - $minLon) * $scale,
-                'y' => self::HEIGHT - self::PADDING - ($lat - $minLat) * $scale,
-            ];
-        };
+        return new TripMapView(
+            $markers,
+            $routes,
+            $destination?->getLatitude(),
+            $destination?->getLongitude(),
+            $destination?->getName() ?? '',
+        );
     }
 }

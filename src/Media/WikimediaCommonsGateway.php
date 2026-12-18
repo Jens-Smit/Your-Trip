@@ -7,8 +7,6 @@ namespace App\Media;
 use App\Media\Contract\DestinationImageGatewayInterface;
 use App\Media\Dto\LicensedImage;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -22,7 +20,6 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly LoggerInterface $logger,
-        #[Autowire(env: 'WIKIMEDIA_API_ENDPOINT')]
         private readonly string $endpoint = 'https://commons.wikimedia.org/w/api.php',
     ) {
     }
@@ -46,13 +43,11 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
                 'query' => $params,
                 'headers' => ['User-Agent' => 'YourTrip/1.0 (contact: info@yourtrip.eu)'],
             ]);
-        } catch (TransportExceptionInterface) {
-            return null;
-        }
-
-        try {
             $raw = $response->getContent(throw: false);
-        } catch (TransportExceptionInterface) {
+        } catch (\Throwable $exception) {
+            // Jede Transport-/Konfigurationsursache: Startseite laeuft ohne Bild weiter.
+            $this->logger->info('Wikimedia Commons request failed.', ['exception' => $exception->getMessage()]);
+
             return null;
         }
 
