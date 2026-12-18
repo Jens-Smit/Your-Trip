@@ -51,6 +51,13 @@ services:
         arguments:
             $plannerModel: '%env(AI_PLANNER_MODEL)%'
 
+    # Requirement 4: frei lizenzierte Bilder; Endpoint ist konfigurierbar,
+    # hat aber einen Default, damit Deployment-Umgebungen ohne zusaetzliche
+    # Env-Variable sofort funktionieren (kein 500 auf der Startseite).
+    App\Media\WikimediaCommonsGateway:
+        arguments:
+            $endpoint: '%env(default:https://commons.wikimedia.org/w/api.php:WIKIMEDIA_API_ENDPOINT)%'
+
     App\Security\RateLimiter:
         arguments: ['@cache.app']
 

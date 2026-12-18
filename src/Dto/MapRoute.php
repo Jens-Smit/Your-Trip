@@ -8,7 +8,7 @@ namespace App\Dto;
 final class MapRoute
 {
     /**
-     * @param list<array{x: float, y: float}> $points
+     * @param list<array{lat: float, lon: float}> $points
      * @param list<string> $labels place names along the route
      */
     public function __construct(

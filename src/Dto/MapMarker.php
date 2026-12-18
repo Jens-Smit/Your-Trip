@@ -7,8 +7,8 @@ namespace App\Dto;
 final class MapMarker
 {
     public function __construct(
-        public readonly float $x,
-        public readonly float $y,
+        public readonly float $lat,
+        public readonly float $lon,
         public readonly string $label,
         /** one of: activity, accommodation, gastronomy */
         public readonly string $kind,

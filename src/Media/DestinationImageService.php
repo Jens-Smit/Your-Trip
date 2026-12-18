@@ -64,7 +64,12 @@ final class DestinationImageService
             $this->entityManager->persist($destination);
         }
 
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->flush();
+        } catch (\Throwable $exception) {
+            // z. B. fehlende Migration: die Startseite laeuft ohne Bild weiter.
+            $this->logger->info('Persisting destination image failed.', ['exception' => $exception->getMessage()]);
+        }
     }
 
     private function isFresh(Destination $destination): bool

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 final class TripMapServiceTest extends TestCase
 {
-    public function testMapContainsMarkersAndRoutes(): void
+    public function testMapContainsMarkersRoutesAndDestinationCenter(): void
     {
         $destination = TestDestinationFactory::destination();
         $places = TestDestinationFactory::places($destination);
@@ -24,7 +24,7 @@ final class TripMapServiceTest extends TestCase
 
         $map = (new TripMapService())->buildMap($trip, [$accommodation], [$gastronomy]);
 
-        self::assertTrue($map->hasMarkers);
+        self::assertTrue($map->hasMarkers());
         self::assertCount(4, $map->markers, 'Je Aktivitaet ein Marker plus Unterkunft und Gastronomie.');
 
         $kinds = array_map(static fn ($marker) => $marker->kind, $map->markers);
@@ -35,12 +35,23 @@ final class TripMapServiceTest extends TestCase
         self::assertCount(1, $map->routes, 'Ein Tag mit zwei Orten erzeugt eine Verbindung.');
         self::assertCount(2, $map->routes[0]->points);
 
-        foreach ($map->markers as $marker) {
-            self::assertGreaterThanOrEqual(0.0, $marker->x);
-            self::assertLessThanOrEqual(800.0, $marker->x);
-            self::assertGreaterThanOrEqual(0.0, $marker->y);
-            self::assertLessThanOrEqual(500.0, $marker->y);
+        foreach ($map->routes[0]->points as $point) {
+            self::assertArrayHasKey('lat', $point);
+            self::assertArrayHasKey('lon', $point);
         }
+
+        self::assertTrue($map->hasCenter(), 'Kartenmitte ist das Reiseziel.');
+    }
+
+    public function testMapWithoutMarkersStillHasCenter(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $trip = \App\Tests\Support\TripFactoryForTests::tripWithoutPlaces($destination);
+
+        $map = (new TripMapService())->buildMap($trip, [], []);
+
+        self::assertFalse($map->hasMarkers());
+        self::assertTrue($map->hasCenter(), 'Die Karte erscheint auch ohne Marker, zentriert auf das Reiseziel.');
     }
 
     public function testGastronomyPlacesWithWrongCategoryAreIgnored(): void
