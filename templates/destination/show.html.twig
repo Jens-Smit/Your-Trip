@@ -9,17 +9,17 @@
 {% if destination.imageUrl %}
 <figure class="mt-4 mb-6">
     <img class="w-full h-auto rounded-2xl shadow-card" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}">
-    <figcaption class="destination-image-attribution">Bild: {{ destination.imageAttribution }} &middot; {{ destination.imageLicense }}</figcaption>
+    <figcaption class="destination-image-attribution">Bild: {{ destination.imageAttribution }} · {{ destination.imageLicense }}</figcaption>
 </figure>
 {% endif %}
 
 <div class="card mb-8">
-    <h3>&Uuml;berblick</h3>
+    <h3>Überblick</h3>
     <p>{{ destination.description }}</p>
-    <p class="muted">Beste Reisezeit: {{ destination.bestSeason }} &middot; Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage</p>
+    <p class="muted">Beste Reisezeit: {{ destination.bestSeason }} · Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage</p>
 </div>
 
-<h2 class="text-2xl font-bold text-primary">Orte und Sehensw&uuml;rdigkeiten</h2>
+<h2 class="text-2xl font-bold text-primary">Orte und Sehenswürdigkeiten</h2>
 <div class="card-grid mt-4">
     {% for place in places %}
         <div class="card">
@@ -28,31 +28,31 @@
             <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details ansehen</a>
         </div>
     {% else %}
-        <p>F&uuml;r diese Destination liegen noch keine Orte vor.</p>
+        <p>Für diese Destination liegen noch keine Orte vor.</p>
     {% endfor %}
 </div>
 
-<h2 class="text-2xl font-bold text-primary mt-10">Aktivit&auml;ten</h2>
+<h2 class="text-2xl font-bold text-primary mt-10">Aktivitäten</h2>
 <div class="card-grid mt-4">
     {% for activity in activities %}
         <div class="card">
             <h3>{{ activity.name }}</h3>
-            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivit&auml;t'}[activity.category] ?? activity.category }}</p>
+            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivität'}[activity.category] ?? activity.category }}</p>
         </div>
     {% else %}
-        <p>F&uuml;r diese Destination liegen noch keine Aktivit&auml;ten vor.</p>
+        <p>Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
     {% endfor %}
 </div>
-<p class="mt-4"><a href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle Aktivit&auml;ten in {{ destination.name }} durchsuchen &rarr;</a></p>
+<p class="mt-4"><a href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle Aktivitäten in {{ destination.name }} durchsuchen →</a></p>
 
 {% if affiliateOffers %}
 <h2 class="text-2xl font-bold text-primary mt-10">Partnerangebote</h2>
-<p class="affiliate-note">Werbung / Partnerangebote: YourTrip erh&auml;lt bei Buchung ggf. eine Provision. Der Link f&uuml;hrt zum externen Partner.</p>
+<p class="affiliate-note">Werbung / Partnerangebote: YourTrip erhält bei Buchung ggf. eine Provision. Der Link führt zum externen Partner.</p>
 <div class="card-grid mt-2">
     {% for offer in affiliateOffers %}
         <div class="card affiliate-offer">
             <h3>{{ offer.title }}</h3>
-            <p class="muted">{{ {'accommodation': 'Unterkunft', 'flight': 'Flug', 'rail': 'Bahn', 'car_rental': 'Mietwagen', 'transfer': 'Transfer', 'tour': 'Tour / Aktivit&auml;t', 'insurance': 'Versicherung', 'other': 'Angebot'}[offer.category] }}</p>
+            <p class="muted">{{ {'accommodation': 'Unterkunft', 'flight': 'Flug', 'rail': 'Bahn', 'car_rental': 'Mietwagen', 'transfer': 'Transfer', 'tour': 'Tour / Aktivität', 'insurance': 'Versicherung', 'other': 'Angebot'}[offer.category] }}</p>
             <a href="{{ path('app_affiliate_out', { id: offer.id }) }}" rel="nofollow sponsored noopener" target="_blank">Zum Partnerangebot ({{ offer.partner.name }})</a>
         </div>
     {% endfor %}

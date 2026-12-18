@@ -70,6 +70,16 @@ final class DestinationResolver
         return $destination;
     }
 
+    /**
+     * Dispatches an asynchronous enrichment for the destination when its
+     * tourist data is stale or missing, so browsing a destination keeps its
+     * activities up to date without manual maintenance.
+     */
+    public function ensureEnrichment(Destination $destination): void
+    {
+        $this->dispatchEnrichmentIfStale($destination);
+    }
+
     private function dispatchEnrichmentIfStale(Destination $destination): void
     {
         if ($destination->getId() === null

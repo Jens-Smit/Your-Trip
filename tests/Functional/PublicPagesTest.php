@@ -6,7 +6,10 @@ namespace App\Tests\Functional;
 
 use App\Repository\DestinationRepository;
 use App\Tests\Support\FakeGeoDataGateway;
+use App\Tests\Support\FakeTourismDataGateway;
+use App\Tests\Support\TestDestinationFactory;
 use App\Geo\Dto\CityRecord;
+use App\Tourism\Dto\ActivityRecord;
 
 final class PublicPagesTest extends FunctionalTestCase
 {
@@ -67,6 +70,44 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertNotNull($repository->findOneBySlug('kopenhagen'), 'Destination wird on demand gespeichert.');
     }
 
+    public function testDestinationDetailEnrichesActivitiesOnDemand(): void
+    {
+        FakeTourismDataGateway::reset();
+        FakeTourismDataGateway::$activities = [
+            new ActivityRecord('node/40', 'Surfen bei Costa da Caparica', 'water_sports', 38.64, -9.24),
+        ];
+
+        $entityManager = $this->entityManager();
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $entityManager->persist($destination);
+        $entityManager->flush();
+
+        $this->client->request('GET', '/destinations/lissabon');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Surfen bei Costa da Caparica', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testActivityIndexForDestinationEnrichesActivitiesOnDemand(): void
+    {
+        FakeTourismDataGateway::reset();
+        FakeTourismDataGateway::$activities = [
+            new ActivityRecord('node/41', 'Alfama-Stadtfuehrung', 'tour', 38.71, -9.13),
+        ];
+
+        $entityManager = $this->entityManager();
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $entityManager->persist($destination);
+        $entityManager->flush();
+
+        $this->client->request('GET', '/activities?destination=lissabon');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Alfama-Stadtfuehrung', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testActivityIndexListsAndSearchesActivities(): void
     {
         $this->seedDestination();
@@ -82,7 +123,7 @@ final class PublicPagesTest extends FunctionalTestCase
 
         $this->client->request('GET', '/activities?q=nirgendwo');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Keine Aktivit&auml;ten gefunden', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Keine Aktivitäten gefunden', (string) $this->client->getResponse()->getContent());
     }
 
     public function testDestinationDetailShowsActivities(): void

@@ -71,6 +71,7 @@ final class DestinationController extends AbstractController
             throw new NotFoundHttpException('Destination nicht gefunden.');
         }
 
+        $this->destinationResolver->ensureEnrichment($destination);
         $this->imageService->decorate([$destination]);
 
         return $this->render('destination/show.html.twig', [
