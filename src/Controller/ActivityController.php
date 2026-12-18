@@ -28,6 +28,7 @@ final class ActivityController extends AbstractController
         $destinationSlug = trim((string) $request->query->get('destination', ''));
 
         $destination = null;
+        $enrichmentTriggered = false;
         if ($destinationSlug !== '') {
             $destination = $this->destinationRepository->findOneBySlug($destinationSlug);
             if ($destination === null) {
@@ -35,12 +36,20 @@ final class ActivityController extends AbstractController
             }
 
             $this->destinationResolver->ensureEnrichment($destination);
+            $enrichmentTriggered = true;
+        } elseif ($query !== '') {
+            $queryDestination = $this->destinationRepository->findOneByName($query);
+            if ($queryDestination !== null) {
+                $this->destinationResolver->ensureEnrichment($queryDestination);
+                $enrichmentTriggered = true;
+            }
         }
 
         return $this->render('activity/index.html.twig', [
             'activities' => $this->activityRepository->search($query, $destination),
             'query' => $query,
             'destinationSlug' => $destinationSlug,
+            'enrichmentTriggered' => $enrichmentTriggered,
             'destinations' => $this->destinationRepository->findPublished(),
         ]);
     }

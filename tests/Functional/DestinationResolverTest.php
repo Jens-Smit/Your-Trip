@@ -68,6 +68,27 @@ final class DestinationResolverTest extends FunctionalTestCase
         self::assertSame(1, $repository->countAll(), 'Bestehende Destination darf nicht dupliziert werden.');
     }
 
+    public function testOpenStreetMapCityWithoutGeonamesIdCanBeResolved(): void
+    {
+        FakeGeoDataGateway::addCity(new CityRecord(
+            null,
+            'Kiel',
+            'DE',
+            54.3227085,
+            10.135555,
+            null,
+            null,
+            CityRecord::SOURCE_OPENSTREETMAP,
+        ));
+
+        $destination = $this->resolver->resolve('Kiel');
+
+        self::assertNotNull($destination);
+        self::assertNull($destination->getGeonamesId());
+        self::assertSame('openstreetmap', $destination->getDataSource()?->getKey());
+        self::assertSame(54.3227085, $destination->getLatitude());
+    }
+
     public function testUnresolvableQueryReturnsNull(): void
     {
         self::assertNull($this->resolver->resolve('Nirgendwo'));

@@ -101,6 +101,25 @@ final class DestinationRepository extends ServiceEntityRepository
         return $this->findOneBy(['geonamesId' => $geonamesId]);
     }
 
+    public function findOneByName(string $name): ?Destination
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return null;
+        }
+
+        $qb = $this->createQueryBuilder('d')
+            ->where('d.published = true')
+            ->andWhere('UPPER(d.name) = UPPER(:name)')
+            ->setParameter('name', $name)
+            ->setMaxResults(1);
+
+        /** @var list<Destination> $result */
+        $result = $qb->getQuery()->getResult();
+
+        return $result[0] ?? null;
+    }
+
     /**
      * Name-based lookup used by the free-text destination search: exact
      * name match first, then case-insensitive prefix matches.

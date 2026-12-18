@@ -11,6 +11,7 @@ parameters:
     env(AFFILIATE_ENCRYPTION_KEY): ''
     env(GEONAMES_USERNAME): ''
     env(OVERPASS_ENDPOINT): 'https://overpass-api.de/api/interpreter'
+    env(PHOTON_BASE_URL): 'https://photon.komoot.io'
     env(MAILER_DSN): 'null://null'
     env(MAILER_FROM): 'no-reply@yourtrip.example'
     # AP-5: comma-separated list of trusted reverse proxies (e.g. the IP of

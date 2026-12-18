@@ -12,7 +12,8 @@ name: Deployment (Produktion)
 #   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 #   MAILER_HOST, MAILER_PORT, MAILER_USER, MAILER_PASSWORD, MAILER_FROM
 #   MISTRAL_API_KEY, AFFILIATE_ENCRYPTION_KEY, SENTRY_DSN, TRUSTED_PROXIES
-#   GEONAMES_USERNAME (On-Demand-Reisezielsuche und Geo-Import)
+#   Optional: GEONAMES_USERNAME (Geo-Import und primäre On-Demand-Suche)
+#   Optional: PHOTON_BASE_URL (Fallback für On-Demand-Suchen)
 #   Optional: MOLLIE_API_KEY (PB-H-1; ohne Key laeuft Deploy und Website
 #   normal, nur Checkout/Webhook schlagen kontrolliert fehl),
 #   PREMIUM_PRICE_ANNUAL_CENTS, BILLING_TAX_NUMBER, BILLING_OPERATOR_*
@@ -67,6 +68,7 @@ jobs:
           MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
           GEONAMES_USERNAME: ${{ secrets.GEONAMES_USERNAME }}
           OVERPASS_ENDPOINT: ${{ secrets.OVERPASS_ENDPOINT }}
+          PHOTON_BASE_URL: ${{ secrets.PHOTON_BASE_URL }}
           WIKIMEDIA_API_ENDPOINT: ${{ secrets.WIKIMEDIA_API_ENDPOINT }}
         run: |
           set -euo pipefail
@@ -96,10 +98,11 @@ jobs:
             # PB-1: Premium-Billing (Mollie). Testmodus bleibt bis zur
             # Livegang-Freigabe (PB-H-2) aktiv.
             printf 'MOLLIE_API_KEY=%s\n' "$(clean "$MOLLIE_API_KEY")"
-            # Geo-/Tourismus-Datenquellen: GeoNames (Pflicht für die
-            # On-Demand-Reisezielsuche), Overpass/Wikimedia optional (Defaults).
+            # Geo-/Tourismus-Datenquellen: GeoNames für Bulk-Import und
+            # primaere On-Demand-Suche, Photon/Overpass/Wikimedia optional.
             printf 'GEONAMES_USERNAME=%s\n' "$(clean "${GEONAMES_USERNAME:-}")"
             printf 'OVERPASS_ENDPOINT=%s\n' "$(clean "${OVERPASS_ENDPOINT:-https://overpass-api.de/api/interpreter}")"
+            printf 'PHOTON_BASE_URL=%s\n' "$(clean "${PHOTON_BASE_URL:-https://photon.komoot.io}")"
             printf 'WIKIMEDIA_API_ENDPOINT=%s\n' "$(clean "${WIKIMEDIA_API_ENDPOINT:-https://commons.wikimedia.org/w/api.php}")"
             echo 'MOLLIE_TESTMODE=true'
             echo 'PREMIUM_PRICE_MONTHLY_CENTS=399'
@@ -127,26 +130,32 @@ jobs:
           # Debug: Zeilen ohne '=' (defekte .env-Zeilen, nur Schluessel anzeigen)
           awk -F= 'NF < 2 {print "MALFORMED line " NR ": key=" $1}' deploy.env || true
 
-      - name: GeoNames-Smoke-Test (Username gegen die echte API pruefen)
+      - name: GeoNames- und Photon-Smoke-Tests (nicht blockierend)
         env:
           GEONAMES_USERNAME: ${{ secrets.GEONAMES_USERNAME }}
+          PHOTON_BASE_URL: ${{ secrets.PHOTON_BASE_URL }}
         run: |
           set -euo pipefail
-          if [ -z "$GEONAMES_USERNAME" ]; then
-            echo 'FEHLER: GEONAMES_USERNAME ist leer – die Live-Suche (On-Demand-Reisezielsuche) waere deaktiviert.' >&2
-            exit 1
-          fi
-          # Secret-Wert wird von GitHub im Log automatisch maskiert (***).
-          if ! body=$(curl -fsS --max-time 20 "https://api.geonames.org/searchJSON?q=Kiel&featureClass=P&isNameRequired=true&maxRows=1&username=$GEONAMES_USERNAME"); then
-            echo 'WARNUNG: GeoNames-API derzeit nicht erreichbar (Transportfehler) – Deploy laeuft weiter, Live-Suche ggf. eingeschraenkt.' >&2
-            exit 0
-          fi
-          if echo "$body" | jq -e '.geonames | type == "array"' >/dev/null; then
-            echo 'GeoNames-Smoke-Test erfolgreich: Username gueltig, API antwortet mit Treffern.'
+          if [ -z "${GEONAMES_USERNAME:-}" ]; then
+            echo 'WARNUNG: GEONAMES_USERNAME ist leer – Bulk-Import und primaere Live-Suche sind deaktiviert; Photon-Fallback bleibt verfuegbar.' >&2
+          elif body=$(curl -fsS --max-time 20 "https://api.geonames.org/searchJSON?q=Kiel&featureClass=P&isNameRequired=true&maxRows=1&username=$GEONAMES_USERNAME"); then
+            if echo "$body" | jq -e '.geonames | type == "array"' >/dev/null; then
+              echo 'GeoNames-Smoke-Test erfolgreich: Username gueltig, API antwortet mit Treffern.'
+            else
+              echo 'WARNUNG: GeoNames hat die Anfrage abgelehnt – Deploy laeuft mit Photon-Fallback weiter.' >&2
+            fi
           else
-            echo 'FEHLER: GeoNames hat den Username abgelehnt oder Kontingent ueberschritten:' >&2
-            echo "$body" | jq -c '.status // .' >&2 || true
-            exit 1
+            echo 'WARNUNG: GeoNames-API derzeit nicht erreichbar – Deploy laeuft mit Photon-Fallback weiter.' >&2
+          fi
+          photon_url="${PHOTON_BASE_URL:-https://photon.komoot.io}"
+          if body=$(curl -fsS --max-time 20 "${photon_url%/}/api/?q=Kiel&limit=1"); then
+            if echo "$body" | jq -e '.features | type == "array"' >/dev/null; then
+              echo 'Photon-Smoke-Test erfolgreich: API antwortet mit einer Feature-Liste.'
+            else
+              echo 'WARNUNG: Photon antwortet ohne Feature-Liste – Live-Suche ggf. eingeschraenkt.' >&2
+            fi
+          else
+            echo 'WARNUNG: Photon-API derzeit nicht erreichbar – Deploy laeuft weiter, Live-Suche ggf. eingeschraenkt.' >&2
           fi
 
       - name: SSH-Zugang einrichten

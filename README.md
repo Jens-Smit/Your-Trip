@@ -38,11 +38,13 @@ Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
 - Europa-Import (Länder, Regionen, Städte) automatisch über GeoNames (CC BY 4.0):
   `php bin/console app:geo:import` – asynchron via Messenger, Batch je Land.
 - Touristische Inhalte (POIs, Unterkünfte, Aktivitäten) werden bedarfsgesteuert
-  über OpenStreetMap (ODbL) nachgeladen: `php bin/console app:destination:enrich <slug>`.
-- Freitext-Ziele im Wizard werden on demand gefunden/angelegt; eine manuelle
-  CSV-Pflege ist nicht erforderlich (Admin-CSV bleibt optionales Werkzeug).
-- Konfiguration: `GEONAMES_USERNAME`, `OVERPASS_ENDPOINT`; Details, Lizenzen und
-  Datenmodell: `docs/DESTINATIONS.md`.
+  über OpenStreetMap/Overpass (ODbL) nachgeladen; bei einem Overpass-Fehler
+  übernimmt Photon als Fallback: `php bin/console app:destination:enrich <slug>`.
+- Freitext-Ziele im Wizard und in der Destination-Suche werden on demand über
+  GeoNames gefunden/angelegt; bei einem GeoNames-Fehler übernimmt Photon.
+  Eine manuelle CSV-Pflege ist nicht erforderlich (Admin-CSV bleibt optional).
+- Konfiguration: `GEONAMES_USERNAME`, `OVERPASS_ENDPOINT`, `PHOTON_BASE_URL`;
+  Details, Lizenzen und Datenmodell: `docs/DESTINATIONS.md`.
 
 ## Affiliate-System (Admin)
 
@@ -153,6 +155,8 @@ Produktionshost (manueller Start, `workflow_dispatch`, GitHub Environment
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DATABASE_URL` (vom Workflow mit `rawurlencode` zusammengesetzt – Sonderzeichen im Passwort sind unkritisch) |
 | `MAILER_HOST`, `MAILER_PORT`, `MAILER_USER`, `MAILER_PASSWORD`, `MAILER_FROM` | `MAILER_DSN` (ebenso URL-encoded zusammengesetzt) |
 | `MISTRAL_API_KEY` | KI-Plattform Mistral |
+| `GEONAMES_USERNAME` (optional) | GeoNames-Bulk-Import und primäre On-Demand-Suche |
+| `PHOTON_BASE_URL` (optional) | Photon-Fallback für Ziel- und Tourismus-Suchen; Standard `https://photon.komoot.io` |
 | `AFFILIATE_ENCRYPTION_KEY` | Credential-Verschlüsselung |
 | `SENTRY_DSN` | GlitchTip-Fehlertracking (Pflicht in Produktion) |
 | `MOLLIE_API_KEY` (optional) | Premium-Billing; ohne Key läuft Deploy und Website normal, nur Checkout/Webhook schlagen kontrolliert fehl |

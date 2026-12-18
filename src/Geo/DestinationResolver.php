@@ -57,7 +57,9 @@ final class DestinationResolver
             return null;
         }
 
-        $known = $city->geonamesId !== 0 ? $this->destinationRepository->findOneByGeonamesId($city->geonamesId) : null;
+        $known = $city->geonamesId !== null && $city->geonamesId > 0
+            ? $this->destinationRepository->findOneByGeonamesId($city->geonamesId)
+            : null;
         if ($known !== null) {
             $this->dispatchEnrichmentIfStale($known);
 

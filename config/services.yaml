@@ -6,6 +6,7 @@ parameters:
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
     app.geonames.min_request_interval_ms: 1200
     app.overpass.min_request_interval_ms: 2000
+    app.photon.min_request_interval_ms: 1200
     app.geo.default_min_city_population: 15000
     app.geo.import_admin2: false
     app.enrich.ttl_days: 30
@@ -61,6 +62,20 @@ services:
     App\Media\WikimediaCommonsGateway:
         arguments:
             $endpoint: '%env(WIKIMEDIA_API_ENDPOINT)%'
+
+    App\Geo\FallbackGeoDataGateway:
+        arguments:
+            $primary: '@App\Geo\GeoNamesGateway'
+            $fallback: '@App\Geo\PhotonGateway'
+
+    App\Geo\Contract\GeoDataGatewayInterface: '@App\Geo\FallbackGeoDataGateway'
+
+    App\Tourism\FallbackTourismDataGateway:
+        arguments:
+            $primary: '@App\Tourism\OverpassGateway'
+            $fallback: '@App\Tourism\PhotonTourismGateway'
+
+    App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tourism\FallbackTourismDataGateway'
 
     App\Security\RateLimiter:
         arguments: ['@cache.app']

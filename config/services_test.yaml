@@ -1,8 +1,15 @@
 parameters:
     app.log_dir: '%kernel.project_dir%/var/test-logs'
+    app.geonames.min_request_interval_ms: 0
+    app.overpass.min_request_interval_ms: 0
+    app.photon.min_request_interval_ms: 0
+    env(PHOTON_BASE_URL): 'https://photon.test'
 
 services:
     # PB-3: Test-Bindung des Mollie-Ports auf den deterministischen Mock.
     # Muss nach config/services.yaml geladen werden, um den Produktions-Alias
     # auf MollieSdkGateway zu ueberschreiben.
     App\Billing\Contract\MollieClientInterface: '@App\Billing\MollieClientMock'
+
+    App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
+    App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'
