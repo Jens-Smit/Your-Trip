@@ -137,7 +137,7 @@ jobs:
             exit 1
           fi
           # Secret-Wert wird von GitHub im Log automatisch maskiert (***).
-          if ! body=$(curl -fsS --max-time 20 "https://secure.geonames.org/searchJSON?q=Kiel&featureClass=P&isNameRequired=true&maxRows=1&username=$GEONAMES_USERNAME"); then
+          if ! body=$(curl -fsS --max-time 20 "https://api.geonames.org/searchJSON?q=Kiel&featureClass=P&isNameRequired=true&maxRows=1&username=$GEONAMES_USERNAME"); then
             echo 'WARNUNG: GeoNames-API derzeit nicht erreichbar (Transportfehler) – Deploy laeuft weiter, Live-Suche ggf. eingeschraenkt.' >&2
             exit 0
           fi

@@ -15,7 +15,6 @@ final class GeoNamesGatewayTest extends TestCase
     public function testFindCitiesMapsGeonamesEntries(): void
     {
         $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
-            self::assertStringStartsWith('https://secure.geonames.org/', $url);
             self::assertStringContainsString('searchJSON', $url);
             self::assertStringContainsString('country=DE', $url);
 

@@ -23,7 +23,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class GeoNamesGateway implements GeoDataGatewayInterface
 {
-    private const string BASE_URL = 'https://secure.geonames.org';
+    private const string BASE_URL = 'https://api.geonames.org';
     private const int PAGINATION_HARD_CAP = 20;
 
     public function __construct(
