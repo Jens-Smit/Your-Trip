@@ -69,7 +69,10 @@ Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
   Zeilen der aktuellen Logdatei. Übliche Secret-Felder werden maskiert, HTML
   escaped und die Antwort mit `no-store` ausgeliefert. Logs können trotzdem
   operative oder personenbezogene Daten enthalten.
-- Die erste Admin-Freigabe erfolgt manuell durch den Betreiber:
+- Die Admin-Freigabe für den bestehenden Betreiber-Account
+  `j.smit@hotmail.de` setzt der Deployment-Workflow
+  (`.github/workflows/deploy.yml`) nach den Migrationen automatisch und
+  idempotent. Der manuelle Weg bleibt als Fallback, etwa für weitere Konten:
   1. Unter `/register` ein Konto mit eigener E-Mail-Adresse und selbst
      gewähltem Passwort registrieren und die E-Mail-Adresse bestätigen.
   2. Auf dem VPS im Deployment-Verzeichnis ausführen:

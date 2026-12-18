@@ -216,6 +216,8 @@ jobs:
             docker compose exec -T database pg_dump -U \$POSTGRES_USER \$POSTGRES_DB > var/backups/pre-deploy-\$(date +%Y%m%d-%H%M%S).dump"
 
       - name: Deployment-Check und Smoke-Test
+        # Admin-Freigabe: der Betreiber-Account j.smit@hotmail.de existiert bereits
+        # produktiv; ROLE_ADMIN wird je Deploy idempotent gesetzt.
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
@@ -228,6 +230,7 @@ jobs:
             for f in fixtures/destinations/*.json; do \
               docker compose exec -T php php bin/console app:fixtures:load \"destinations/\${f##*/}\"; \
             done && \
+            docker compose exec -T php php bin/console app:user:promote 'j.smit@hotmail.de' || echo 'WARNUNG: Admin-Freigabe j.smit@hotmail.de fehlgeschlagen - Deploy laeuft weiter.' && \
             docker compose exec -T php php bin/console app:deployment:check && \
             curl -fsS 'http://127.0.0.1:18080/health' && curl -fsS 'http://127.0.0.1:18080/health/ready' && \
             curl -fsSk '$DEFAULT_URI/health' && curl -fsSk '$DEFAULT_URI/health/ready'"
