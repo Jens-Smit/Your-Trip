@@ -176,4 +176,4 @@ jobs:
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
             docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
             docker compose exec -T php php bin/console app:deployment:check && \
-            curl -fsS '$DEFAULT_URI/health' && curl -fsS '$DEFAULT_URI/health/ready'"
+            curl -fsSk '$DEFAULT_URI/health' && curl -fsSk '$DEFAULT_URI/health/ready'"
