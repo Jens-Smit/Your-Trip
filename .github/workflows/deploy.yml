@@ -127,6 +127,28 @@ jobs:
           # Debug: Zeilen ohne '=' (defekte .env-Zeilen, nur Schluessel anzeigen)
           awk -F= 'NF < 2 {print "MALFORMED line " NR ": key=" $1}' deploy.env || true
 
+      - name: GeoNames-Smoke-Test (Username gegen die echte API pruefen)
+        env:
+          GEONAMES_USERNAME: ${{ secrets.GEONAMES_USERNAME }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GEONAMES_USERNAME" ]; then
+            echo 'FEHLER: GEONAMES_USERNAME ist leer – die Live-Suche (On-Demand-Reisezielsuche) waere deaktiviert.' >&2
+            exit 1
+          fi
+          # Secret-Wert wird von GitHub im Log automatisch maskiert (***).
+          if ! body=$(curl -fsS --max-time 20 "https://api.geonames.org/searchJSON?q=Kiel&featureClass=P&isNameRequired=true&maxRows=1&username=$GEONAMES_USERNAME"); then
+            echo 'WARNUNG: GeoNames-API derzeit nicht erreichbar (Transportfehler) – Deploy laeuft weiter, Live-Suche ggf. eingeschraenkt.' >&2
+            exit 0
+          fi
+          if echo "$body" | jq -e '.geonames | type == "array"' >/dev/null; then
+            echo 'GeoNames-Smoke-Test erfolgreich: Username gueltig, API antwortet mit Treffern.'
+          else
+            echo 'FEHLER: GeoNames hat den Username abgelehnt oder Kontingent ueberschritten:' >&2
+            echo "$body" | jq -c '.status // .' >&2 || true
+            exit 1
+          fi
+
       - name: SSH-Zugang einrichten
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
