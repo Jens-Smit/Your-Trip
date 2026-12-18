@@ -1,0 +1,44 @@
+{
+    "destination": {
+        "slug": "hamburg",
+        "name": "Hamburg",
+        "country": "Deutschland",
+        "tagline": "Hafenstadt an der Elbe",
+        "description": "Hamburg ist Deutschlands zweitgroesste Stadt und bedeutendster Hafen. Speicherstadt, Elbphilharmonie und die Reeperbahn praegen das Stadtbild.",
+        "bestSeason": "Mai bis September",
+        "recommendedStayDays": 3,
+        "published": true
+    },
+    "places": [
+        {
+            "slug": "elbphilharmonie",
+            "name": "Elbphilharmonie",
+            "category": "sight",
+            "description": "Konzerthaus mit oeffentlicher Plaza und Blick ueber Hafen und Stadt.",
+            "latitude": 53.54132,
+            "longitude": 9.98395,
+            "visitDurationMinutes": 90,
+            "priceLevel": "medium"
+        },
+        {
+            "slug": "speicherstadt",
+            "name": "Speicherstadt",
+            "category": "district",
+            "description": "Groesster historischer Lagerhauskomplex der Welt, UNESCO-Welterbe.",
+            "latitude": 53.54444,
+            "longitude": 9.99389,
+            "visitDurationMinutes": 90,
+            "priceLevel": "free"
+        },
+        {
+            "slug": "hafen",
+            "name": "Hamburger Hafen",
+            "category": "sight",
+            "description": "Drittgroesster Hafen Europas, am besten per Hafenrundfahrt zu erleben.",
+            "latitude": 53.54444,
+            "longitude": 9.96583,
+            "visitDurationMinutes": 120,
+            "priceLevel": "medium"
+        }
+    ]
+}

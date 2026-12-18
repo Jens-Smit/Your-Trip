@@ -1,0 +1,44 @@
+{
+    "destination": {
+        "slug": "berlin",
+        "name": "Berlin",
+        "country": "Deutschland",
+        "tagline": "Hauptstadt mit Geschichte und Kultur",
+        "description": "Berlin ist die Hauptstadt Deutschlands und vereint Geschichte, Kultur und Nachtleben. Brandenburger Tor, Museumsinsel und East Side Gallery sind weltbekannt.",
+        "bestSeason": "Mai bis September",
+        "recommendedStayDays": 4,
+        "published": true
+    },
+    "places": [
+        {
+            "slug": "brandenburger-tor",
+            "name": "Brandenburger Tor",
+            "category": "sight",
+            "description": "Wahrzeichen Berlins und Symbol der deutschen Einheit am Pariser Platz.",
+            "latitude": 52.51627,
+            "longitude": 13.37770,
+            "visitDurationMinutes": 30,
+            "priceLevel": "free"
+        },
+        {
+            "slug": "museumsinsel",
+            "name": "Museumsinsel",
+            "category": "museum",
+            "description": "UNESCO-Welterbe mit fuenf renommierten Museen, darunter das Pergamonmuseum.",
+            "latitude": 52.51989,
+            "longitude": 13.40176,
+            "visitDurationMinutes": 180,
+            "priceLevel": "medium"
+        },
+        {
+            "slug": "east-side-gallery",
+            "name": "East Side Gallery",
+            "category": "sight",
+            "description": "Laengster erhaltener Abschnitt der Berliner Mauer, bemalt von internationalen Kuenstlern.",
+            "latitude": 52.50507,
+            "longitude": 13.43993,
+            "visitDurationMinutes": 60,
+            "priceLevel": "free"
+        }
+    ]
+}

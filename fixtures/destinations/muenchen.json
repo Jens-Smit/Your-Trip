@@ -1,0 +1,44 @@
+{
+    "destination": {
+        "slug": "muenchen",
+        "name": "Muenchen",
+        "country": "Deutschland",
+        "tagline": "Bayerns Landeshauptstadt am Alpenrand",
+        "description": "Muenchen verbindet bayerische Tradition mit Grossstadtleben: Marienplatz, Viktualienmarkt und der Englische Garten liegen nah beieinander.",
+        "bestSeason": "Mai bis September sowie zur Wiesn-Zeit",
+        "recommendedStayDays": 3,
+        "published": true
+    },
+    "places": [
+        {
+            "slug": "marienplatz",
+            "name": "Marienplatz",
+            "category": "sight",
+            "description": "Zentraler Platz der Stadt mit dem Neuen Rathaus und seinem Glockenspiel.",
+            "latitude": 48.13743,
+            "longitude": 11.57549,
+            "visitDurationMinutes": 45,
+            "priceLevel": "free"
+        },
+        {
+            "slug": "englischer-garten",
+            "name": "Englischer Garten",
+            "category": "park",
+            "description": "Einer der groessten innerstaedtischen Parks der Welt mit Surfwelle am Eisbach.",
+            "latitude": 48.15081,
+            "longitude": 11.58806,
+            "visitDurationMinutes": 120,
+            "priceLevel": "free"
+        },
+        {
+            "slug": "deutsches-museum",
+            "name": "Deutsches Museum",
+            "category": "museum",
+            "description": "Weltberuehmtes Technikmuseum auf der Museumsinsel in der Isar.",
+            "latitude": 48.13028,
+            "longitude": 11.58369,
+            "visitDurationMinutes": 180,
+            "priceLevel": "medium"
+        }
+    ]
+}

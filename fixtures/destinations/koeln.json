@@ -1,0 +1,44 @@
+{
+    "destination": {
+        "slug": "koeln",
+        "name": "Koeln",
+        "country": "Deutschland",
+        "tagline": "Rheinmetropole mit dem beruehmten Dom",
+        "description": "Koeln praegt der UNESCO-Welterbe-Dom und die Rheinpromenade. Karneval, Museen und die lebendige Altstadt machen die Stadt aus.",
+        "bestSeason": "Mai bis September sowie zur Karnevalszeit",
+        "recommendedStayDays": 2,
+        "published": true
+    },
+    "places": [
+        {
+            "slug": "koelner-dom",
+            "name": "Koelner Dom",
+            "category": "sight",
+            "description": "Gotische Kathedrale und UNESCO-Welterbe, direkt am Hauptbahnhof.",
+            "latitude": 50.94131,
+            "longitude": 6.95802,
+            "visitDurationMinutes": 60,
+            "priceLevel": "free"
+        },
+        {
+            "slug": "museum-ludwig",
+            "name": "Museum Ludwig",
+            "category": "museum",
+            "description": "Renommiertes Museum fuer moderne Kunst mit Pop-Art-Sammlung direkt am Dom.",
+            "latitude": 50.94036,
+            "longitude": 6.96015,
+            "visitDurationMinutes": 120,
+            "priceLevel": "medium"
+        },
+        {
+            "slug": "rheinauhafen",
+            "name": "Rheinauhafen",
+            "category": "district",
+            "description": "Umgebautes Hafenbecken mit Kranhaeusern, Promenade und Blick auf die Altstadt.",
+            "latitude": 50.93167,
+            "longitude": 6.96917,
+            "visitDurationMinutes": 60,
+            "priceLevel": "free"
+        }
+    ]
+}

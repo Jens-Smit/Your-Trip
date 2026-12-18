@@ -83,7 +83,7 @@ footer.site-footer a { color: var(--color-accent); text-decoration: none; }
 
 .form-section { margin-bottom: 1.5rem; }
 label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
-input, select, textarea {
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   width: 100%;
   padding: 0.5rem 0.65rem;
   border: 1px solid #c8d0d4;
@@ -91,6 +91,14 @@ input, select, textarea {
   font-size: 1rem;
   background: #fff;
 }
+.checkbox label, .radio label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+  margin-bottom: 0.4rem;
+}
+.checkbox input, .radio input { width: auto; }
 .form-errors li { color: #a33; }
 form .field { margin-bottom: 0.9rem; }
 

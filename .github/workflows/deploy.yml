@@ -157,7 +157,8 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "docker network inspect webproxy >/dev/null && echo 'webproxy-Netzwerk vorhanden' || { echo 'webproxy-Netzwerk fehlt: docker network create webproxy'; exit 1; }"
+            "docker network inspect webproxy >/dev/null && echo 'webproxy-Netzwerk vorhanden' || { echo 'webproxy-Netzwerk fehlt: docker network create webproxy'; exit 1; }; \
+             docker inspect traefik --format '{{.Config.Cmd}}' 2>/dev/null | tr ' ' '\n' | grep -i 'certificatesresolvers' || echo 'kein certificatesresolvers-Name in traefik-Cmd'"
 
       - name: Umgebungsdatei uebertragen (einzelne Secrets, zusammengesetzte DSNs)
         env:
@@ -193,6 +194,9 @@ jobs:
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
             docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
+            for f in fixtures/destinations/*.json; do \
+              docker compose exec -T php php bin/console app:fixtures:load "destinations/$(basename "$f")"; \
+            done && \
             docker compose exec -T php php bin/console app:deployment:check && \
             curl -fsS 'http://127.0.0.1:18080/health' && curl -fsS 'http://127.0.0.1:18080/health/ready' && \
             curl -fsSk '$DEFAULT_URI/health' && curl -fsSk '$DEFAULT_URI/health/ready'"
