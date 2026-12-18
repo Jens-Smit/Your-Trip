@@ -34,6 +34,7 @@ final class SitemapController extends AbstractController
         $urls = [
             ['loc' => $this->generateUrl('app_home')],
             ['loc' => $this->generateUrl('app_destination_index')],
+            ['loc' => $this->generateUrl('app_activity_index')],
             ['loc' => $this->generateUrl('app_plan_new')],
             ['loc' => $this->generateUrl('app_legal')],
         ];

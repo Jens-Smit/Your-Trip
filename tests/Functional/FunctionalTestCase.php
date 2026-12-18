@@ -56,6 +56,10 @@ abstract class FunctionalTestCase extends WebTestCase
             $entityManager->persist($place);
         }
 
+        foreach (TestDestinationFactory::activities($destination) as $activity) {
+            $entityManager->persist($activity);
+        }
+
         $entityManager->flush();
     }
 

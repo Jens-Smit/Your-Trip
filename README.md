@@ -21,6 +21,8 @@ php bin/console doctrine:migrations:migrate
 # AI konfigurieren (Pflicht – ohne Key schlägt die Reiseplanung fehl, kein Fallback):
 # MISTRAL_API_KEY=sk-... in .env.local
 php bin/console server:run   # oder symfony serve
+# CSS (Tailwind v4) neu bauen, nachdem Templates/Quell-CSS geändert wurden:
+./scripts/build-css.sh   # benoetigt die Tailwind-Standalone-CLI (TAILWIND_CLI)
 ```
 
 `doctrine:schema:update --force` darf nicht mehr für produktive Schemata

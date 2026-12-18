@@ -52,4 +52,38 @@ final class ActivityRepository extends ServiceEntityRepository
     {
         return $this->count(['destination' => $destination]);
     }
+
+    /**
+     * KI-freie Suche über alle gespeicherten Aktivitäten: Teilstring in
+     * Aktivitätsname oder Zielname, optional auf eine Destination begrenzt.
+     *
+     * @return list<Activity>
+     */
+    public function search(?string $query, ?Destination $destination, int $limit = 60): array
+    {
+        $query = trim((string) $query);
+
+        $qb = $this->createQueryBuilder('a')
+            ->join('a.destination', 'd')
+            ->where('d.published = true')
+            ->orderBy('a.name', 'ASC')
+            ->setMaxResults($limit);
+
+        if ($destination !== null) {
+            $qb->andWhere('a.destination = :destination')->setParameter('destination', $destination);
+        }
+
+        if ($query !== '') {
+            $pattern = '%' . addcslashes(mb_strtolower($query), '%_') . '%';
+            $qb->andWhere($qb->expr()->orX(
+                'LOWER(a.name) LIKE :query',
+                'LOWER(d.name) LIKE :query',
+            ))->setParameter('query', $pattern);
+        }
+
+        /** @var list<Activity> $result */
+        $result = $qb->getQuery()->getResult();
+
+        return $result;
+    }
 }

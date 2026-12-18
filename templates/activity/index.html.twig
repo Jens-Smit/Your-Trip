@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Aktivit&auml;ten – YourTrip{% endblock %}
+
+{% block body %}
+<div class="hero">
+    <p class="claim">Alle Aktivit&auml;ten &ndash; ohne KI durchsuchbar</p>
+    <h1>Aktivit&auml;ten durchsuchen</h1>
+    <p class="max-w-2xl">
+        Alle &uuml;ber die verbundenen Datenquellen (OpenStreetMap/Overpass) erfassten
+        Aktivit&auml;ten und Ausflugsziele &ndash; frei durchsuchbar, ohne KI.
+    </p>
+</div>
+
+<form method="get" action="{{ path('app_activity_index') }}" class="filter-form" role="search">
+    <div class="grow">
+        <label for="activity-query">Suche</label>
+        <input type="search" id="activity-query" name="q" value="{{ query }}" placeholder="z. B. Wandern, Freizeitpark, Lissabon">
+    </div>
+    <div>
+        <label for="activity-destination">Reiseziel</label>
+        <select id="activity-destination" name="destination">
+            <option value="">Alle Reiseziele</option>
+            {% for destinationOption in destinations %}
+                <option value="{{ destinationOption.slug }}" {% if destinationOption.slug == destinationSlug %}selected{% endif %}>{{ destinationOption.name }} ({{ destinationOption.country }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-accent">Suchen</button>
+</form>
+
+<div class="card-grid">
+    {% for activity in activities %}
+        <div class="card">
+            <h3>{{ activity.name }}</h3>
+            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivit&auml;t'}[activity.category] ?? activity.category }}</p>
+            <p><a href="{{ path('app_destination_show', { slug: activity.destination.slug }) }}">{{ activity.destination.name }}, {{ activity.destination.country }}</a></p>
+        </div>
+    {% else %}
+        <p>Keine Aktivit&auml;ten gefunden. Passe die Suche an oder <a href="{{ path('app_activity_index') }}">zeige alle Aktivit&auml;ten</a>.</p>
+    {% endfor %}
+</div>
+{% endblock %}

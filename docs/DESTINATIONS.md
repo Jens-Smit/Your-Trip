@@ -129,3 +129,24 @@ aufgelöst; unbekannte Destinationen werden angelegt und asynchron
 angereichert. Stehen (noch) keine touristischen Daten bereit, funktioniert
 die Planung weiterhin – der deterministische Fallback erzeugt einen
 Entwurf ohne POIs, und die KI erhält nur tatsächlich vorhandene Daten.
+
+## Öffentliche Suche ohne KI (API-Datenbestand)
+
+Reiseziele und Aktivitäten sind vollständig ohne KI durchsuchbar – die
+Seiten greifen nur auf den über GeoNames/OpenStreetMap aufgebauten
+Datenbestand zu:
+
+- `/destinations?q=&country=` – Volltextsuche (Name, Slug, Tagline, Land)
+  mit Land-Filter (`DestinationRepository::searchPublished`).
+- `/activities?q=&destination=` – Aktivitätensuche über alle Destinationen
+  (`ActivityRepository::search`), optional auf ein Reiseziel begrenzt.
+- Lizenzfreie Bilder: `DestinationImageService` holt fehlende Bilder
+  on demand über `WikimediaCommonsGateway` (Lizenz + Attribution werden
+  gemeinsam gespeichert und angezeigt); `/destinations` und die
+  Detailseite nutzen denselben Mechanismus wie die Startseite.
+
+## Frontend (Tailwind CSS)
+
+`public/css/app.css` wird aus `assets/tailwind/source.css` gebaut:
+`scripts/build-css.sh` (Tailwind-CSS-v4-Standalone-CLI, kein Node-Build).
+Alle bestehenden Template-Klassen sind als `@layer components` abgebildet.
