@@ -187,7 +187,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git clone --depth 1 --branch main "https://x-access-token:$GH_TOKEN@github.com/Jens-Smit/Your-Trip.git" /tmp/yourtrip-deploy
-          tar --exclude='./.env' -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+          # compose.override.yaml ist ein Entwicklungs-Override (veroeffentlicht z. B. Postgres
+          # und Mailpit auf Host-Ports) und darf den VPS nicht erreichen (offener Punkt
+          # A1 im Soll-Ist-Abgleich vom 19.12.2026).
+          tar --exclude='./.env' --exclude='./compose.override.yaml' -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
             "mkdir -p '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && find . -mindepth 1 -maxdepth 1 ! -name '.env' ! -name '.env.*' ! -name 'var' -exec rm -rf -- {} + && tar -xzf -"
 
       - name: Traefik-webproxy-Netzwerk pruefen (Reverse Proxy auf dem VPS, kein sudo noetig)
@@ -224,6 +227,48 @@ jobs:
             set -a && . ./.env && set +a && \
             docker compose exec -T database pg_dump -U \$POSTGRES_USER \$POSTGRES_DB > var/backups/pre-deploy-\$(date +%Y%m%d-%H%M%S).dump"
 
+      - name: Worker- und Queue-Check (Messenger-Pipeline)
+        # Deckt die Fehlerklasse ab, dass Aktivitaeten nie angereichert werden:
+        # der Worker-Container muss laufen, die Queue-Tabelle muss existieren
+        # (auto_setup=0), das Worker-Log darf keine Enrichment-Fehler zeigen,
+        # und es darf kein Backlog aelter als eine Stunde liegen.
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          set -a
+          . ./.env
+          set +a
+          worker_state="$(docker compose ps -q worker | xargs -r docker inspect --format '{{.State.Status}}')"
+          echo "Messenger-Worker-Status: ${worker_state:-nicht gefunden}"
+          if [ "$worker_state" != "running" ]; then
+            docker compose ps -a
+            echo 'FEHLER: Der Messenger-Worker-Container laeuft nach dem Deploy nicht.' >&2
+            exit 1
+          fi
+          docker compose exec -T php php bin/console messenger:setup-transports
+          echo '--- Messenger-Queue nach dem Deploy ---'
+          docker compose exec -T php php bin/console app:messenger:stats
+          worker_log="$(docker compose logs --since 10m worker 2>&1 || true)"
+          if printf '%s\n' "$worker_log" | grep -qiE 'enrichment failed|emergency|critical'; then
+            printf '%s\n' "$worker_log" | tail -40
+            echo 'FEHLER: Der Worker hat in den letzten zehn Minuten Fehler geloggt.' >&2
+            exit 1
+          fi
+          echo 'Keine Fehler im Worker-Log (letzte zehn Minuten).'
+          stale="$(docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t -A -c "SELECT COUNT(*) FROM messenger_messages WHERE available_at < now() - interval '1 hour'")"
+          echo "Wartende Nachrichten aelter als eine Stunde: ${stale:-unbekannt}"
+          if [ "${stale:-1}" != "0" ]; then
+            echo 'FEHLER: Messenger-Backlog; die Queue wird nicht abgearbeitet.' >&2
+            exit 1
+          fi
+          echo 'Messenger-Pipeline nach dem Deploy in Ordnung.'
+          REMOTE
       - name: Deployment-Check und Smoke-Test
         # Admin-Freigabe: der Betreiber-Account j.smit@hotmail.de existiert bereits
         # produktiv; ROLE_ADMIN wird je Deploy idempotent gesetzt.
