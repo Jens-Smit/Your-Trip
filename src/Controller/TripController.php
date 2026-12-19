@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Dto\TripActivityInput;
+use App\Entity\Accommodation;
+use App\Entity\Place;
 use App\Entity\Trip;
 use App\Entity\TripActivity;
 use App\Entity\TripDay;
+use App\Entity\TripLodging;
 use App\Entity\User;
 use App\Repository\AccommodationRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
+use App\Repository\TripLodgingRepository;
 use App\Repository\TripRepository;
 use App\Security\TripVoter;
 use App\Service\Billing\PremiumService;
+use App\Service\Trip\PlannedPlaceValidator;
 use App\Service\Trip\TripExportService;
 use App\Service\Trip\TripMapService;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -37,6 +43,8 @@ final class TripController extends AbstractController
         private readonly PlaceRepository $placeRepository,
         private readonly AccommodationRepository $accommodationRepository,
         private readonly TripMapService $tripMapService,
+        private readonly TripLodgingRepository $lodgingRepository,
+        private readonly PlannedPlaceValidator $plannedPlaceValidator,
     ) {
     }
 
@@ -55,13 +63,13 @@ final class TripController extends AbstractController
         $isPremium = $this->premiumService->isPremiumActive($user);
 
         $map = null;
+        $accommodations = [];
+        $gastronomy = [];
         $destination = $trip->getDestination();
         if ($destination !== null) {
-            $map = $this->tripMapService->buildMap(
-                $trip,
-                $this->accommodationRepository->findByDestinationOrderedByName($destination),
-                $this->placeRepository->findGastronomyByDestination($destination),
-            );
+            $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
+            $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy);
         }
 
         return $this->render('trips/show.html.twig', [
@@ -69,6 +77,8 @@ final class TripController extends AbstractController
             'isPremium' => $isPremium,
             'dayCostsMinor' => $isPremium ? $this->exportService->dayCostsMinor($trip) : [],
             'map' => $map,
+            'accommodations' => array_slice($accommodations, 0, 5),
+            'gastronomy' => array_slice($gastronomy, 0, 5),
         ]);
     }
 
@@ -127,6 +137,18 @@ final class TripController extends AbstractController
     {
         $trip = $this->findOwnedTrip($id);
         $this->assertCsrfTokenValid('trip_activity_add', (string) $request->request->get('_token', ''));
+
+        $kind = (string) $request->request->get('kind', TripActivity::KIND_ACTIVITY);
+
+        if ($kind === TripActivity::KIND_MEAL) {
+            return $this->addMealFromRecommendation($trip, $request);
+        }
+
+        if (!in_array($kind, TripActivity::KINDS, true)) {
+            $this->addFlash('error', 'Unbekannte Art des Planelements.');
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
 
         $input = new TripActivityInput(
             trim((string) $request->request->get('title', '')),
@@ -202,5 +224,180 @@ final class TripController extends AbstractController
         $this->denyAccessUnlessGranted(TripVoter::VIEW, $trip);
 
         return $trip;
+    }
+
+    private const int MEAL_DEFAULT_START_MINUTES = 780;
+    private const int MEAL_DEFAULT_DURATION_MINUTES = 90;
+    private const int POSITION_BUFFER_MINUTES = 30;
+
+    /**
+     * RI-2: takes a gastronomy recommendation over into the day plan as a
+     * meal. Title, duration and place come from the stored Place record;
+     * start-time collisions are resolved with a buffer.
+     */
+    private function addMealFromRecommendation(Trip $trip, Request $request): RedirectResponse
+    {
+        $placeSlug = trim((string) $request->request->get('placeSlug', ''));
+        $dayIndex = (int) $request->request->get('dayIndex', 0);
+        $startMinutes = (int) $request->request->get('startMinutes', self::MEAL_DEFAULT_START_MINUTES);
+        $redirect = $this->redirectToRoute('app_trip_show', ['id' => (string) $trip->getId()]);
+
+        $place = $placeSlug === '' ? null : $this->placeRepository->findOneBySlug($placeSlug);
+        if (!$place instanceof Place) {
+            $this->addFlash('error', 'Diese Empfehlung wurde nicht gefunden.');
+
+            return $redirect;
+        }
+
+        try {
+            $this->plannedPlaceValidator->assertValidMealPlace($trip, $place);
+        } catch (\InvalidArgumentException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+
+            return $redirect;
+        }
+
+        $day = null;
+        foreach ($trip->getDays() as $candidate) {
+            if ($candidate->getDayIndex() === $dayIndex) {
+                $day = $candidate;
+                break;
+            }
+        }
+
+        if (!$day instanceof TripDay) {
+            $this->addFlash('error', 'Dieser Tag gehoert nicht zu deiner Reise.');
+
+            return $redirect;
+        }
+
+        $startMinutes = $this->resolveStartPosition($day, $startMinutes);
+        if ($startMinutes === null) {
+            $this->addFlash('error', 'An diesem Tag ist kein Zeitfenster fuer die Mahlzeit frei.');
+
+            return $redirect;
+        }
+
+        $durationMinutes = $place->getVisitDurationMinutes() ?? self::MEAL_DEFAULT_DURATION_MINUTES;
+        $durationMinutes = min($durationMinutes, 1440 - $startMinutes);
+
+        $meal = new TripActivity($day, $place->getName(), $startMinutes, max($durationMinutes, 15));
+        $meal->setKind(TripActivity::KIND_MEAL);
+        $meal->setPlace($place);
+        $day->addActivity($meal);
+        $this->activityRepository->save($meal);
+
+        $this->addFlash('success', sprintf('„%s" wurde als Mahlzeit in den Plan aufgenommen.', $place->getName()));
+
+        return $redirect;
+    }
+
+    /**
+     * Max one element per start time: shifts the start by a buffer until
+     * the slot is free. Returns null when no slot fits into the day.
+     */
+    private function resolveStartPosition(TripDay $day, int $startMinutes): ?int
+    {
+        $startMinutes = max(0, min($startMinutes, 1439));
+
+        while ($startMinutes + 15 <= 1440) {
+            foreach ($day->getActivities() as $activity) {
+                if ($activity->getStartMinutes() === $startMinutes) {
+                    $startMinutes += self::POSITION_BUFFER_MINUTES;
+                    continue 2;
+                }
+            }
+
+            return $startMinutes;
+        }
+
+        return null;
+    }
+
+    /**
+     * RI-2: takes an accommodation recommendation over into the trip plan
+     * as lodging (one active lodging per trip in stage 1).
+     */
+    #[Route('/trips/{id}/lodging', name: 'app_trip_lodging_add', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function addLodging(int $id, Request $request): RedirectResponse
+    {
+        $trip = $this->findOwnedTrip($id);
+        $this->assertCsrfTokenValid('trip_lodging_add', (string) $request->request->get('_token', ''));
+        $redirect = $this->redirectToRoute('app_trip_show', ['id' => $id]);
+
+        $accommodationId = (int) $request->request->get('accommodationId', 0);
+        $accommodation = $this->accommodationRepository->find($accommodationId);
+        if (!$accommodation instanceof Accommodation) {
+            $this->addFlash('error', 'Diese Unterkunft wurde nicht gefunden.');
+
+            return $redirect;
+        }
+
+        try {
+            $this->plannedPlaceValidator->assertValidLodgingAccommodation($trip, $accommodation);
+        } catch (\InvalidArgumentException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+
+            return $redirect;
+        }
+
+        if ($this->lodgingRepository->findOneByTrip($trip) !== null) {
+            $this->addFlash('error', 'Für diese Reise ist bereits eine Unterkunft im Plan. Entferne sie zuerst, um sie zu ändern.');
+
+            return $redirect;
+        }
+
+        $checkInDayIndex = (int) $request->request->get('checkInDayIndex', 0);
+        $checkOutDayIndex = (int) $request->request->get('checkOutDayIndex', 0);
+        $maxDayIndex = 0;
+        foreach ($trip->getDays() as $day) {
+            $maxDayIndex = max($maxDayIndex, $day->getDayIndex());
+        }
+
+        if ($checkInDayIndex < 1 || $checkOutDayIndex <= $checkInDayIndex || $checkInDayIndex > $maxDayIndex || $checkOutDayIndex > $maxDayIndex + 1) {
+            $this->addFlash('error', 'Der Aufenthaltszeitraum passt nicht zu den Tagen deiner Reise.');
+
+            return $redirect;
+        }
+
+        $costEur = trim((string) $request->request->get('costEur', ''));
+        $estimatedCostMinor = null;
+
+        if ($costEur !== '') {
+            $normalized = str_replace(',', '.', $costEur);
+
+            if (!is_numeric($normalized) || (float) $normalized < 0) {
+                $this->addFlash('error', 'Bitte eine gueltige Kosteneingabe in Euro angeben.');
+
+                return $redirect;
+            }
+
+            $estimatedCostMinor = (int) round((float) $normalized * 100);
+        }
+
+        $lodging = new TripLodging($trip, $accommodation, $checkInDayIndex, $checkOutDayIndex);
+        $lodging->setEstimatedCostMinor($estimatedCostMinor);
+        $this->lodgingRepository->save($lodging);
+
+        $this->addFlash('success', sprintf('„%s" wurde als Unterkunft in den Plan aufgenommen.', $accommodation->getName()));
+
+        return $redirect;
+    }
+
+    #[Route('/trips/{id}/lodging/delete', name: 'app_trip_lodging_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function deleteLodging(int $id, Request $request): RedirectResponse
+    {
+        $trip = $this->findOwnedTrip($id);
+        $this->assertCsrfTokenValid('trip_lodging_delete', (string) $request->request->get('_token', ''));
+
+        $lodging = $this->lodgingRepository->findOneByTrip($trip);
+        if ($lodging !== null) {
+            $this->lodgingRepository->remove($lodging);
+            $this->addFlash('success', 'Unterkunft aus dem Plan entfernt.');
+        } else {
+            $this->addFlash('error', 'Für diese Reise ist keine Unterkunft im Plan.');
+        }
+
+        return $this->redirectToRoute('app_trip_show', ['id' => $id]);
     }
 }

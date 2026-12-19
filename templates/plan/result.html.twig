@@ -102,26 +102,14 @@
         <aside class="trip-side-column">
             {% if map %}{{ include('trips/_map.html.twig', { map: map, route_mode: route_mode }) }}{% endif %}
             {% if accommodations is not empty or gastronomy is not empty %}
-                <div class="card">
-                    <h2 class="font-display font-bold text-base text-primary mb-4">Empfehlungen am Reiseziel</h2>
-                    {% if accommodations is not empty %}
-                        <h3 class="text-sm mb-2">Unterkünfte</h3>
-                        <ul class="space-y-2 text-sm mb-5">
-                            {% for accommodation in accommodations %}
-                                <li><strong>{{ accommodation.name }}</strong> <span class="muted">({{ accommodation.type }})</span>{% if accommodation.address %}<br><span class="text-xs text-muted">{{ accommodation.address }}</span>{% endif %}</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                    {% if gastronomy is not empty %}
-                        <h3 class="text-sm mb-2">Gastronomie</h3>
-                        <ul class="space-y-2 text-sm">
-                            {% for place in gastronomy %}
-                                <li><strong>{{ place.name }}</strong> <span class="muted">({{ place.category }})</span> · <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a></li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                    <p class="text-xs text-muted mt-4">Empfehlungen basieren auf OpenStreetMap-Daten (ODbL). Preise, Öffnungszeiten und Verfügbarkeiten werden nicht erfunden – bitte vor Ort prüfen.</p>
-                </div>
+                {% if session.trip %}
+                    {{ include('trips/_recommendations.html.twig', {
+                        trip: session.trip,
+                        accommodations: accommodations,
+                        gastronomy: gastronomy,
+                        canEdit: session.trip.user is not null and app.user is not null and session.trip.user.id == app.user.id,
+                    }) }}
+                {% endif %}
             {% endif %}
         </aside>
     </div>
