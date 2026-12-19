@@ -55,6 +55,10 @@ class Trip
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
+    /** RI-7: gewaehlte Fortbewegung (TripPlanningRequest::MOBILITY_*); bestimmt das Routing-Profil der Streckensegmente. */
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $mobility = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -170,6 +174,16 @@ class Trip
     public function setCurrency(string $currency): void
     {
         $this->currency = $currency;
+    }
+
+    public function getMobility(): ?string
+    {
+        return $this->mobility;
+    }
+
+    public function setMobility(?string $mobility): void
+    {
+        $this->mobility = $mobility;
     }
 
     public function getNotes(): ?string

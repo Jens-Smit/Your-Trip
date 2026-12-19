@@ -26,6 +26,16 @@
                                 <p class="text-xs text-muted">
                                     {% if activity.place %}{{ activity.place.name }}{% else %}Vor Ort{% endif %}
                                     {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (Schätzung){% endif %}
+                                    {% for segment in day.routeSegments %}
+                                        {% if segment.fromActivity and segment.fromActivity.id == activity.id and segment.transitStop %}
+                                    · Nächste Haltestelle: {{ segment.transitStop.name }}, Fußweg ca. {{ (segment.durationSeconds / 60)|round }} Min.{% if segment.source == 'fallback_air' %} (Luftlinien-Schätzung){% endif %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for segment in day.routeSegments %}
+                                        {% if segment.fromActivity and segment.fromActivity.id == activity.id and segment.toActivity %}
+                                    · Strecke zum nächsten Element: {{ (segment.distanceMeters / 1000)|number_format(1, ',', '.') }} km, {{ (segment.durationSeconds / 60)|round }} Min. ({{ segment.source == 'ors' ? 'berechnet' : 'Luftlinie' }})
+                                        {% endif %}
+                                    {% endfor %}
                                 </p>
                             </div>
                             <form action="{{ path('app_trip_activity_delete', { id: trip.id, activityId: activity.id }) }}" method="post" class="shrink-0">

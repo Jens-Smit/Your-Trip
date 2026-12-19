@@ -19,7 +19,7 @@
             ],
             "routes": [
                 {%- for route in map.routes -%}
-                {"dayIndex": {{ route.dayIndex }}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
+                {"dayIndex": {{ route.dayIndex }}{% if route.source %}, "source": "{{ route.source }}", "distanceMeters": {{ route.distanceMeters }}, "durationSeconds": {{ route.durationSeconds }}{% endif %}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
                 {%- endfor -%}
             ],
             "transitStops": [
@@ -40,7 +40,7 @@
         </div>
         <p class="text-xs text-muted mt-2">
             Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
-            Verbindungen sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.
+            {% if map.hasRoutedRoutes %}Verbindungen sind berechnete Strecken (OpenRouteService); ohne Routing-Daten gelten sie als Luftlinien.{% else %}Verbindungen sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.{% endif %}
             {% if route_mode is defined and route_mode %}<br>Verbindung gemäß Fortbewegung: {{ route_mode }}.{% endif %}
         </p>
     </div>

@@ -18,6 +18,9 @@ services:
     App\Tests\Support\FakeTourismDataGateway:
         public: true
 
+    App\Tests\Support\FakeRoutingGateway:
+        public: true
+
     App\Tests\Support\FakeDestinationImageGateway:
         public: true
 
@@ -29,6 +32,8 @@ services:
     App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
 
     App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'
+
+    App\Routing\Contract\RoutingGatewayInterface: '@App\Tests\Support\FakeRoutingGateway'
 
     App\AI\TripPlannerAgentInterface:
         class: App\Tests\Support\CannedTripPlannerAgent
