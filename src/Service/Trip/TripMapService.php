@@ -46,7 +46,7 @@ final class TripMapService
                     $place->getLatitude(),
                     $place->getLongitude(),
                     $activity->getTitle(),
-                    'activity',
+                    $activity->getKind() === \App\Entity\TripActivity::KIND_MEAL ? 'meal' : 'activity',
                 );
             }
 
@@ -59,6 +59,18 @@ final class TripMapService
                 }
                 $routes[] = new MapRoute($points, $labels, $day->getDayIndex());
             }
+        }
+
+        foreach ($trip->getLodgings() as $lodging) {
+            \assert($lodging instanceof \App\Entity\TripLodging);
+            $lodgingAccommodation = $lodging->getAccommodation();
+            $markers[] = new MapMarker(
+                $lodgingAccommodation->getLatitude(),
+                $lodgingAccommodation->getLongitude(),
+                $lodgingAccommodation->getName(),
+                'lodging',
+                sprintf('Tag %d bis Tag %d', $lodging->getCheckInDayIndex(), $lodging->getCheckOutDayIndex()),
+            );
         }
 
         foreach ($accommodations as $accommodation) {

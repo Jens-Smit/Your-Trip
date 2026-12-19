@@ -59,6 +59,34 @@ final class TripExportService
             $sums[$day->getDayIndex()] = $sum;
         }
 
+        // RI-3: manuelle Unterkunftskosten werden gleichmaessig auf die
+        // Uebernachtungen verteilt (deterministisch, ohne erfundene Aufteilung).
+        foreach ($trip->getLodgings() as $lodging) {
+            $cost = $lodging->getEstimatedCostMinor();
+            if ($cost === null || $cost === 0) {
+                continue;
+            }
+
+            $nights = max(1, $lodging->getCheckOutDayIndex() - $lodging->getCheckInDayIndex());
+            $perNight = intdiv($cost, $nights);
+            $remainder = $cost - $perNight * $nights;
+            $distributed = 0;
+
+            for ($night = 0; $night < $nights; ++$night) {
+                $dayIndex = $lodging->getCheckInDayIndex() + $night;
+                if (!\array_key_exists($dayIndex, $sums)) {
+                    continue;
+                }
+
+                $share = $perNight;
+                if ($distributed < $remainder) {
+                    $share += 1;
+                    ++$distributed;
+                }
+                $sums[$dayIndex] += $share;
+            }
+        }
+
         return $sums;
     }
 }
