@@ -61,7 +61,7 @@
                     {% for activity in day.activities %}
                         <article class="activity mb-0">
                             <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
-                            <h3 class="activity-title">{{ activity.title }}</h3>
+                            <h3 class="activity-title">{{ activity.title }} {% if activity.kind == 'meal' %}<span class="badge badge-secondary">Mahlzeit</span>{% endif %}</h3>
                             <p class="text-xs text-muted">
                                 {% if activity.place %}{{ activity.place.name }}{% else %}Vor Ort{% endif %}
                                 {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (Schätzung){% else %} · Kostenlos{% endif %}
@@ -79,6 +79,7 @@
 
     <aside class="trip-side-column">
         {% if map %}{{ include('trips/_map.html.twig', { map: map }) }}{% endif %}
+        {{ include('trips/_recommendations.html.twig', { trip: trip, accommodations: accommodations, gastronomy: gastronomy, canEdit: true }) }}
         <div class="card">
             <div class="flex items-center justify-between gap-3 mb-2">
                 <h2 class="font-display font-bold text-base text-primary">Travel Companion</h2>

@@ -22,7 +22,7 @@
                         <article class="activity mb-0 flex items-start justify-between gap-3">
                             <div>
                                 <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
-                                <h3 class="activity-title">{{ activity.title }}</h3>
+                                <h3 class="activity-title">{{ activity.title }} {% if activity.kind == 'meal' %}<span class="badge badge-secondary">Mahlzeit</span>{% endif %}</h3>
                                 <p class="text-xs text-muted">
                                     {% if activity.place %}{{ activity.place.name }}{% else %}Vor Ort{% endif %}
                                     {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (Schätzung){% endif %}
