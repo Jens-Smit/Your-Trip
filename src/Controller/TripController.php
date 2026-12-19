@@ -21,6 +21,7 @@ use App\Repository\TripRepository;
 use App\Repository\TripRouteSegmentRepository;
 use App\Security\TripVoter;
 use App\Service\Billing\PremiumService;
+use App\Service\Affiliate\AccommodationOfferMatcher;
 use App\Service\Trip\PlannedPlaceValidator;
 use App\Service\Trip\TripExportService;
 use App\Service\Trip\TripMapService;
@@ -52,6 +53,7 @@ final class TripController extends AbstractController
         private readonly TransitStopRepository $transitStopRepository,
         private readonly MessageBusInterface $messageBus,
         private readonly TripRouteSegmentRepository $routeSegmentRepository,
+        private readonly AccommodationOfferMatcher $accommodationOfferMatcher,
     ) {
     }
 
@@ -81,6 +83,9 @@ final class TripController extends AbstractController
             $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments);
         }
 
+        $lodging = $this->lodgingRepository->findOneByTrip($trip);
+        $lodgingOffer = $lodging !== null ? $this->accommodationOfferMatcher->matchForLodging($lodging) : null;
+
         return $this->render('trips/show.html.twig', [
             'trip' => $trip,
             'isPremium' => $isPremium,
@@ -88,6 +93,7 @@ final class TripController extends AbstractController
             'map' => $map,
             'accommodations' => array_slice($accommodations, 0, 5),
             'gastronomy' => array_slice($gastronomy, 0, 5),
+            'lodgingOffer' => $lodgingOffer,
         ]);
     }
 

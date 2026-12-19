@@ -14,6 +14,7 @@ use App\Repository\PlaceRepository;
 use App\Repository\TripPlanningSessionRepository;
 use App\Repository\TripRepository;
 use App\Security\RateLimiter;
+use App\Service\Affiliate\AccommodationOfferMatcher;
 use App\Service\Billing\PremiumService;
 use App\Service\Trip\TripMapService;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -53,6 +54,7 @@ final class PlanController extends AbstractController
         private readonly TripMapService $tripMapService,
         private readonly \App\Repository\TransitStopRepository $transitStopRepository,
         private readonly \App\Repository\TripRouteSegmentRepository $routeSegmentRepository,
+        private readonly AccommodationOfferMatcher $accommodationOfferMatcher,
     ) {
     }
 
@@ -141,11 +143,19 @@ final class PlanController extends AbstractController
             $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments);
         }
 
+        $lodgingOffer = null;
+        $resultTrip = $session->getTrip();
+        $resultLodging = $resultTrip !== null ? $resultTrip->getLodgings()->first() : false;
+        if ($resultLodging instanceof \App\Entity\TripLodging) {
+            $lodgingOffer = $this->accommodationOfferMatcher->matchForLodging($resultLodging);
+        }
+
         $response = $this->render('plan/result.html.twig', [
             'session' => $session,
             'map' => $map,
             'accommodations' => array_slice($accommodations, 0, 5),
             'gastronomy' => array_slice($gastronomy, 0, 5),
+            'lodgingOffer' => $lodgingOffer,
             'route_mode' => $this->routeModeLabel($session),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
