@@ -24,6 +24,12 @@ class TripActivity
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Place $place = null;
 
+    /** M2: enrichment activity the AI draft referenced (externalId), when
+     *  the planned entry is an activity instead of a place. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Activity $activity = null;
+
     #[ORM\Column(length: 150)]
     private string $title;
 
@@ -65,6 +71,16 @@ class TripActivity
     public function setPlace(?Place $place): void
     {
         $this->place = $place;
+    }
+
+    public function getActivity(): ?Activity
+    {
+        return $this->activity;
+    }
+
+    public function setActivity(?Activity $activity): void
+    {
+        $this->activity = $activity;
     }
 
     public function getTitle(): string

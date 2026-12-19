@@ -13,6 +13,8 @@ final class TripDraftActivity
         public readonly int $startMinutes,
         public readonly int $durationMinutes,
         public readonly ?int $estimatedCostMinor,
+        /** M2: externalId of an enrichment activity the AI referenced. */
+        public readonly ?string $activityId = null,
     ) {
     }
 }

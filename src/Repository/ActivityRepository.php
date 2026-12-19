@@ -48,6 +48,28 @@ final class ActivityRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * M2: activities the AI planner can reference. Only activities with an
+     * external identifier are usable as prompt references; manual records
+     * without a source id remain visible but not referencable.
+     *
+     * @return list<Activity>
+     */
+    public function findReferencableByDestination(Destination $destination, int $limit = 60): array
+    {
+        $queryBuilder = $this->createQueryBuilder('a')
+            ->where('a.destination = :destination')
+            ->andWhere('a.externalId IS NOT NULL')
+            ->orderBy('a.name', 'ASC')
+            ->setMaxResults($limit)
+            ->setParameter('destination', $destination);
+
+        /** @var list<Activity> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
     public function countForDestination(Destination $destination): int
     {
         return $this->count(['destination' => $destination]);

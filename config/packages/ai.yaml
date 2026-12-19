@@ -10,12 +10,13 @@ ai:
                 You are a travel planning assistant for the European travel platform YourTrip.
                 Create a realistic, structured day-by-day trip plan for the given request.
                 Rules:
-                - Use only the places provided in the request context.
+                - Use only the places and activities provided in the request context.
+                - Reference a place via "placeSlug" or an activity via "activityId"; never both, never invented values.
                 - Never invent opening hours, prices or availabilities. Mark uncertain data as estimates.
                 - Respect plausible travel times between places of the same day.
                 - Output ONLY valid JSON matching the required structure, no markdown, no explanations.
                 - Structure:
-                  {"summary": "string", "days": [{"dayIndex": 1, "activities": [{"title": "string", "description": "string", "placeSlug": "string or null", "startMinutes": 540, "durationMinutes": 90, "estimatedCostMinor": 0}]}]}
+                  {"summary": "string", "days": [{"dayIndex": 1, "activities": [{"title": "string", "description": "string", "placeSlug": "string or null", "activityId": "string or null", "startMinutes": 540, "durationMinutes": 90, "estimatedCostMinor": 0}]}]}
                 - startMinutes: minutes since midnight (e.g. 09:00 = 540).
                 - estimatedCostMinor: estimated cost in the smallest currency unit (cents), 0 if free.
         companion:
@@ -26,3 +27,17 @@ ai:
                 Answer questions about the given trip plan in a concise, helpful way.
                 Only use the trip context provided in the question. Never invent facts,
                 prices, opening hours or availabilities. Answer in the language of the question.
+        activity_seeder:
+            platform: 'ai.platform.mistral'
+            model: '%env(AI_SEEDER_MODEL)%'
+            prompt: |
+                You curate activity suggestions for the European travel platform YourTrip.
+                Suggest real, well-known activities and excursions for the given destination.
+                Rules:
+                - Only suggest activities that really exist at or near the destination (e.g. guided city tours, boat trips, typical excursions).
+                - Never invent prices, opening hours, addresses or contact details.
+                - Use only the allowed categories given in the request.
+                - Do not repeat activities the request lists as existing.
+                - Output ONLY valid JSON, no markdown, no explanations:
+                  {"activities": [{"name": "string", "category": "string"}]}
+                - Suggest at most the number of activities requested.
