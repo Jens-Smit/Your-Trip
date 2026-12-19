@@ -73,12 +73,14 @@
         {% for activity in activities %}
             <article class="card">
                 <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
+                {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
                 <h3>{{ activity.name }}</h3>
             </article>
         {% else %}
             <p class="empty-state">Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
         {% endfor %}
     </div>
+    <p class="text-xs text-muted mt-4">Aktivitäten basieren auf OpenStreetMap-Daten (ODbL). Als „KI-Vorschlag“ markierte Einträge wurden von der KI (Mistral AI) ergänzt und sollten vor Ort geprüft werden.</p>
 </section>
 
 {% if affiliateOffers %}
