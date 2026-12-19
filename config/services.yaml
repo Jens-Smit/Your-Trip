@@ -4,6 +4,11 @@ parameters:
     # Umgebungen ohne zusaetzliche Env-Variable funktionieren (kein 500 auf
     # der Startseite).
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
+    # RI-5: Routing ueber OpenRouteService (HeiGIT/GIScience, Universitaet
+    # Heidelberg, Deutschland). Ohne Key bleibt der Luftlinien-Fallback
+    # erhalten; es gehen nur Koordinatenpaare an ORS.
+    env(ORS_API_KEY): ''
+    env(ORS_ENDPOINT): 'https://api.openrouteservice.org'
     # AP-5: Registrierungen pro Stunde und IP (Default 5; E2E erhoeht darueber).
     env(REGISTRATION_LIMIT_PER_HOUR): 5
     # M4: Modell des Aktivitaets-Seeders (KI-Vorschlaege fuer duenne Ziele).
@@ -69,6 +74,14 @@ services:
     App\Media\WikimediaCommonsGateway:
         arguments:
             $endpoint: '%env(WIKIMEDIA_API_ENDPOINT)%'
+
+    App\Routing\OpenRouteServiceGateway:
+        arguments:
+            $apiKey: '%env(ORS_API_KEY)%'
+            $endpoint: '%env(ORS_ENDPOINT)%'
+            $cache: '@cache.app'
+
+    App\Routing\Contract\RoutingGatewayInterface: '@App\Routing\OpenRouteServiceGateway'
 
     App\Geo\FallbackGeoDataGateway:
         arguments:
