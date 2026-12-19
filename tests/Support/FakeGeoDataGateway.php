@@ -88,12 +88,20 @@ final class FakeGeoDataGateway implements GeoDataGatewayInterface
     {
         $this->assertHealthy();
 
-        $record = self::$citiesByName[mb_strtolower(trim($name))] ?? null;
-        if ($record !== null && $countryIso !== null && $record->countryIso !== strtoupper($countryIso)) {
-            return null;
+        $normalizer = new \App\Geo\TextNormalizer();
+        $normalized = $normalizer->normalizeSearchKey($name);
+
+        foreach (self::$citiesByName as $record) {
+            if ($normalizer->normalizeSearchKey($record->name) === $normalized) {
+                if ($countryIso !== null && $record->countryIso !== strtoupper($countryIso)) {
+                    return null;
+                }
+
+                return $record;
+            }
         }
 
-        return $record;
+        return null;
     }
 
     public static function addCountry(CountryRecord $record): void

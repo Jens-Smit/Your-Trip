@@ -39,6 +39,7 @@ final class GeoImportService
         private readonly DataSourceRepository $dataSourceRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly SluggerInterface $slugger,
+        private readonly TextNormalizer $textNormalizer,
         private readonly LoggerInterface $logger,
         #[Autowire(param: 'app.geo.default_min_city_population')]
         private readonly int $defaultMinCityPopulation = 15000,
@@ -137,7 +138,8 @@ final class GeoImportService
 
         $country = $this->countryRepository->findOneByIsoCode($record->countryIso);
         if ($country === null) {
-            $country = new Country($record->countryIso, $record->countryIso, 0, $record->latitude, $record->longitude);
+            $countryName = $this->textNormalizer->countryDisplayName($record->countryIso);
+            $country = new Country($record->countryIso, $countryName, 0, $record->latitude, $record->longitude);
             $country->setDataSource($source);
             $country->setLastSyncedAt($now);
             $this->entityManager->persist($country);
@@ -159,11 +161,13 @@ final class GeoImportService
         $country = $this->countryRepository->findOneByIsoCode($record->isoCode)
             ?? $this->countryRepository->findOneByGeonamesId($record->geonamesId);
 
+        $displayName = $this->textNormalizer->countryDisplayName($record->isoCode);
+
         if ($country === null) {
-            $country = new Country($record->isoCode, $record->name, $record->geonamesId, $record->latitude, $record->longitude);
+            $country = new Country($record->isoCode, $displayName, $record->geonamesId, $record->latitude, $record->longitude);
             $this->entityManager->persist($country);
         } else {
-            $country->setName($record->name);
+            $country->setName($displayName);
             $country->setCoordinates($record->latitude, $record->longitude);
         }
 
@@ -214,6 +218,8 @@ final class GeoImportService
             ]);
         }
 
+        $countryDisplayName = $this->textNormalizer->countryDisplayName($country->getName());
+
         if ($existing !== null) {
             if ($existing->isManualOverride()) {
                 $this->logger->info('Skipping manual destination during geo import.', ['slug' => $existing->getSlug()]);
@@ -224,6 +230,7 @@ final class GeoImportService
             $existing->setName($record->name);
             $existing->setCoordinates($record->latitude, $record->longitude);
             $existing->setPopulation($record->population);
+            $existing->setCountry($countryDisplayName);
             $existing->setCountryEntity($country);
             $existing->setRegion($region);
             $existing->setLastSyncedAt($now);
@@ -235,7 +242,7 @@ final class GeoImportService
         $destination = new Destination(
             $slug,
             $record->name,
-            $country->getName(),
+            $countryDisplayName,
             'Automatisch angelegtes Reiseziel',
             sprintf(
                 '%s ist ein automatisch aus offenen Geodaten (%s, %s) angelegtes Reiseziel. Redaktionelle Beschreibungen folgen schrittweise.',

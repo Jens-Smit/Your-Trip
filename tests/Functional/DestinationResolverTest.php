@@ -93,4 +93,31 @@ final class DestinationResolverTest extends FunctionalTestCase
     {
         self::assertNull($this->resolver->resolve('Nirgendwo'));
     }
+
+    public function testUmlautVariantResolvesToSameDestination(): void
+    {
+        $destination = TestDestinationFactory::destination('muenchen');
+        $destination->setName('München');
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->flush();
+
+        $resolved = $this->resolver->resolve('Muenchen');
+
+        self::assertNotNull($resolved);
+        self::assertSame('muenchen', $resolved->getSlug());
+        self::assertSame('München', $resolved->getName());
+    }
+
+    public function testAsciiVariantResolvesToUmlautDestination(): void
+    {
+        $destination = TestDestinationFactory::destination('koeln');
+        $destination->setName('Koeln');
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->flush();
+
+        $resolved = $this->resolver->resolve('Köln');
+
+        self::assertNotNull($resolved);
+        self::assertSame('koeln', $resolved->getSlug());
+    }
 }
