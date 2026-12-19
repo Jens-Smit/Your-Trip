@@ -17,6 +17,24 @@ final class PlanFlowTest extends FunctionalTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testQuickPlanQueryPrefillsWizardWithoutCreatingSession(): void
+    {
+        $this->seedDestination();
+        $this->loginUser($this->createUser('quick-plan@example.com'));
+
+        $crawler = $this->client->request('GET', '/plan/new?destination=Lissabon&startDate=2026-06-01&adults=3');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Lissabon', $crawler->filter('#trip_planning_request_destinationQuery')->attr('value'));
+        self::assertSame('2026-06-01', $crawler->filter('#trip_planning_request_startDate')->attr('value'));
+        self::assertSame('2026-06-01', $crawler->filter('#trip_planning_request_endDate')->attr('value'));
+        self::assertSame('3', $crawler->filter('#trip_planning_request_adults')->attr('value'));
+
+        $sessionRepository = self::getContainer()->get(TripPlanningSessionRepository::class);
+        \assert($sessionRepository instanceof TripPlanningSessionRepository);
+        self::assertCount(0, $sessionRepository->findAll());
+    }
+
     public function testLoggedInUserCanPlanATrip(): void
     {
         $this->seedDestination();

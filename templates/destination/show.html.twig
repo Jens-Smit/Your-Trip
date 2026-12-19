@@ -1,80 +1,99 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ destination.name }} – YourTrip{% endblock %}
+{% block body_container_class %}page-container page-container-wide{% endblock %}
 
 {% block body %}
-<h1 class="text-3xl sm:text-4xl font-extrabold text-primary">{{ destination.name }}, {{ destination.country }}</h1>
-<p class="muted text-lg">{{ destination.tagline }}</p>
-
+<div class="destination-detail-hero">
+    {% if destination.imageUrl %}
+        <img src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}">
+        <div class="destination-detail-overlay"></div>
+    {% endif %}
+    <div class="destination-detail-content">
+        <p class="text-xs font-semibold uppercase tracking-widest text-accent">{{ destination.country }}</p>
+        <h1>{{ destination.name }}</h1>
+        <p>{{ destination.tagline }}</p>
+    </div>
+</div>
 {% if destination.imageUrl %}
-<figure class="mt-4 mb-6">
-    <img class="w-full h-auto rounded-2xl shadow-card" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}">
-    <figcaption class="destination-image-attribution">Bild: {{ destination.imageAttribution }} · {{ destination.imageLicense }}</figcaption>
-</figure>
+    <p class="destination-image-attribution px-0 mb-6">Bild: {{ destination.imageAttribution }}{% if destination.imageLicense %} · {{ destination.imageLicense }}{% endif %}</p>
+{% else %}
+    <div class="mb-6"></div>
 {% endif %}
 
-<div class="card mb-8">
-    <h3>Überblick</h3>
-    <p>{{ destination.description }}</p>
-    <p class="muted">Beste Reisezeit: {{ destination.bestSeason }} · Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage</p>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+    <div class="card lg:col-span-2">
+        <h2 class="text-xl mb-3">Überblick</h2>
+        <p class="text-sm text-content">{{ destination.description }}</p>
+        <p class="text-sm text-muted mt-4">Beste Reisezeit: {{ destination.bestSeason }}{% if destination.recommendedStayDays %} · Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage{% endif %}</p>
+    </div>
+    <div class="card bg-secondary-soft flex flex-col justify-center items-start">
+        <h2 class="text-xl mb-2">Deine Reise, dein Weg</h2>
+        <p class="text-sm text-muted mb-5">Erstelle einen individuellen Entwurf mit deinen Terminen, Interessen und deinem Budget.</p>
+        {% if app.user %}
+            <a class="btn btn-accent" href="{{ path('app_plan_new', { destination: destination.name }) }}">Reise nach {{ destination.name }} planen</a>
+        {% else %}
+            <a class="btn btn-accent" href="{{ path('app_login') }}">Anmelden &amp; Reise planen</a>
+            <p class="text-xs text-muted mt-2">Für die Planung ist ein Konto erforderlich.</p>
+        {% endif %}
+    </div>
 </div>
 
-<h2 class="text-2xl font-bold text-primary">Orte und Sehenswürdigkeiten</h2>
-<div class="card-grid mt-4">
-    {% for place in places %}
-        <div class="card">
-            <h3>{{ place.name }}</h3>
-            <p class="muted">{{ place.category }}</p>
-            <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details ansehen</a>
-        </div>
-    {% else %}
-        <p>Für diese Destination liegen noch keine Orte vor.</p>
-    {% endfor %}
-</div>
+<section class="mb-10">
+    <div class="section-header">
+        <div><p class="eyebrow">Entdecken</p><h2 class="section-heading">Orte und Sehenswürdigkeiten</h2></div>
+    </div>
+    <div class="card-grid card-grid-3">
+        {% for place in places %}
+            <article class="card">
+                <span class="badge badge-secondary mb-3">{{ place.category }}</span>
+                <h3>{{ place.name }}</h3>
+                <a class="text-link mt-3" href="{{ path('app_place_show', { slug: place.slug }) }}">Details ansehen →</a>
+            </article>
+        {% else %}
+            <p class="empty-state">Für diese Destination liegen noch keine Orte vor.</p>
+        {% endfor %}
+    </div>
+</section>
 
-<h2 class="text-2xl font-bold text-primary mt-10">Aktivitäten</h2>
-{% if usedCategories|length > 1 %}
-<nav class="flex flex-wrap gap-2 mt-2" aria-label="Aktivitäten nach Kategorie filtern">
-    <a class="btn btn-sm" href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle</a>
-    {% for cat in usedCategories %}
-        <a class="btn btn-sm" href="{{ path('app_activity_index', { destination: destination.slug, category: cat }) }}">{{ categoryLabels[cat] ?? cat }}</a>
-    {% endfor %}
-</nav>
-{% endif %}
-<div class="card-grid mt-4">
-    {% for activity in activities %}
-        <div class="card">
-            <h3>{{ activity.name }}</h3>
-            <p class="muted">
-                <a href="{{ path('app_activity_index', { destination: destination.slug, category: activity.category }) }}">{{ categoryLabels[activity.category] ?? activity.category }}</a>
-            </p>
-        </div>
-    {% else %}
-        <p>Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
-    {% endfor %}
-</div>
-<p class="mt-4"><a href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle Aktivitäten in {{ destination.name }} durchsuchen →</a></p>
+<section class="mb-10">
+    <div class="section-header">
+        <div><p class="eyebrow">Erleben</p><h2 class="section-heading">Aktivitäten</h2></div>
+        <a href="{{ path('app_activity_index', { destination: destination.slug }) }}" class="text-link">Alle Aktivitäten durchsuchen →</a>
+    </div>
+    {% if usedCategories is not empty %}
+        <nav class="category-chips mb-6" aria-label="Aktivitäten nach Kategorie filtern">
+            <a class="category-chip category-chip-active" href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle</a>
+            {% for cat in usedCategories %}
+                <a class="category-chip" href="{{ path('app_activity_index', { destination: destination.slug, category: cat }) }}">{{ categoryLabels[cat] ?? cat }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+    <div class="card-grid card-grid-3">
+        {% for activity in activities %}
+            <article class="card">
+                <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
+                <h3>{{ activity.name }}</h3>
+            </article>
+        {% else %}
+            <p class="empty-state">Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
+        {% endfor %}
+    </div>
+</section>
 
 {% if affiliateOffers %}
-<h2 class="text-2xl font-bold text-primary mt-10">Partnerangebote</h2>
-<p class="affiliate-note">Werbung / Partnerangebote: YourTrip erhält bei Buchung ggf. eine Provision. Der Link führt zum externen Partner.</p>
-<div class="card-grid mt-2">
-    {% for offer in affiliateOffers %}
-        <div class="card affiliate-offer">
-            <h3>{{ offer.title }}</h3>
-            <p class="muted">{{ {'accommodation': 'Unterkunft', 'flight': 'Flug', 'rail': 'Bahn', 'car_rental': 'Mietwagen', 'transfer': 'Transfer', 'tour': 'Tour / Aktivität', 'insurance': 'Versicherung', 'other': 'Angebot'}[offer.category] }}</p>
-            <a href="{{ path('app_affiliate_out', { id: offer.id }) }}" rel="nofollow sponsored noopener" target="_blank">Zum Partnerangebot ({{ offer.partner.name }})</a>
+    <section class="mb-10">
+        <h2 class="section-heading mb-2">Partnerangebote</h2>
+        <p class="affiliate-note mb-5">Werbung / Partnerangebote: YourTrip erhält bei Buchung ggf. eine Provision. Der Link führt zum externen Partner.</p>
+        <div class="card-grid card-grid-3">
+            {% for offer in affiliateOffers %}
+                <article class="card affiliate-offer">
+                    <h3>{{ offer.title }}</h3>
+                    <p class="muted">{{ {'accommodation': 'Unterkunft', 'flight': 'Flug', 'rail': 'Bahn', 'car_rental': 'Mietwagen', 'transfer': 'Transfer', 'tour': 'Tour / Aktivität', 'insurance': 'Versicherung', 'other': 'Angebot'}[offer.category] }}</p>
+                    <a class="btn btn-accent btn-sm mt-4" href="{{ path('app_affiliate_out', { id: offer.id }) }}" rel="nofollow sponsored noopener" target="_blank">Zum Partnerangebot ({{ offer.partner.name }})</a>
+                </article>
+            {% endfor %}
         </div>
-    {% endfor %}
-</div>
+    </section>
 {% endif %}
-
-<p class="mt-10">
-    {% if app.user %}
-        <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Individuelle Reise nach {{ destination.name }} planen</a>
-    {% else %}
-        <a class="btn btn-accent" href="{{ path('app_login') }}">Individuelle Reise nach {{ destination.name }} planen</a>
-        <span class="muted"> – dafür musst du angemeldet sein.</span>
-    {% endif %}
-</p>
 {% endblock %}

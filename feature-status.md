@@ -4,16 +4,16 @@
 |---|---|---|
 | Symfony-Gerüst (7.4, PHP 8.4, Twig, Messenger, Doctrine) | tested | CI grün erforderlich |
 | CI-Pipeline (Composer-Audit, PHPStan 9, PHPUnit) | implemented | GitHub Actions, PHP 8.4 |
-| Landingpage | tested | Modernes responsives Design auf Tailwind-CSS-v4-Basis (Standalone-CLI-Build, `scripts/build-css.sh`) |
+| Landingpage | tested | Responsives HTML-Mockup-Design auf Tailwind-CSS-v4-Basis: vollbreite Hero-Sektion mit Schnellerfassung, Trust-Leiste, Destination-Karten und dreistufiger Erklärung (Standalone-CLI-Build, `scripts/build-css.sh`) |
 | Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`) mit Live-Suche beim Tippen (debounced Auto-Submit, `public/js/live-search.js`), On-Demand-Anlage unbekannter Ziele über GeoNames mit Photon-Fallback bei API-Fehlern (Rate-Limit 20/h je IP), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
 | Place-Detail | tested | Unsichere Angaben als Schätzung gekennzeichnet |
-| Reiseplanungs-Wizard (5 Schritte, Validierung) | tested | Serverseitig validiert; Schritt-Navigation via JS folgt (Stimulus) |
+| Reiseplanungs-Wizard (3 Formulargruppen, Validierung) | tested | Alle bisherigen Felder serverseitig validiert; optisch gruppiert in Ziel/Zeitraum, Reisende/Budget und Interessen; Schnellerfassung auf der Startseite füllt Ziel, Startdatum und Erwachsene per GET vor, ohne eine Session zu erzeugen; Datums-Synchronisation via JS |
 | Anonyme Planungssession + Status-Endpunkt | tested | sync-Messenger im Dev/Test; Prod: Doctrine-Transport |
 | KI-Generierung (symfony/ai-bundle, OpenAI) | implemented | Agent `trip_planner`; ohne Key deterministischer Fallback |
 | Strukturelle Validierung der KI-Ausgabe | tested | `AiTripDraftGenerator` + Unit-Tests |
 | Plausibilitätsprüfung (Zeiten, Distanzen, Budget) | tested | `TripDraftValidator`, Haversine |
 | Registrierung/Login | tested | Passwort-Mindestlänge 12, CSRF |
-| Navigation mit User-Dropdown | tested | Nicht angemeldet: nur Reiseziele/Aktivitäten plus User-Icon-Dropdown (Anmelden/Registrieren, `<details>` ohne JS); angemeldet: zusätzlich Reise planen/Premium, Dropdown mit Meine Reisen/Konto/Admin/Abmelden; Startseite, Destination- und Place-Seiten verweisen bei anonymen Nutzern beim Planen-Button auf den Login |
+| Navigation mit User-Dropdown | tested | Responsive Desktop-/Mobile-Navigation mit aktiver Route; nicht angemeldet: Startseite/Reiseziele/Aktivitäten/Premium plus User-Icon-Dropdown (Anmelden/Registrieren, `<details>` ohne JS); angemeldet: zusätzlich Reise planen/Meine Reisen, Dropdown mit Premium-Status/Konto/Admin/Abmelden; Planen-Buttons verweisen bei anonymen Nutzern auf den Login |
 | Reise speichern nach Registrierung | tested | Erst nach Bestätigung (`/plan/{token}/save`) |
 | Trip-Zugriffsschutz | tested | `TripVoter`, 403 für fremde Reisen |
 | Tagesplanung bearbeiten | tested | Aktivitäten hinzufügen/entfernen, CSRF + serverseitige Validierung (DTO) |
@@ -24,7 +24,7 @@
 | Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; anonyme Planungssitzungen 10/Stunde je IP (AP-5); `TRUSTED_PROXIES` fuer `X-Forwarded-For` |
 | Planungssitzungen (Login-Pflicht) | tested | Reiseplanung nur mit Konto (`/plan` hinter `ROLE_USER`); Sitzungen sind dem Nutzer zugeordnet (Migration `Version20260801120000`), Fremdzugriff auf fremde Tokens liefert 404; 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`); Rate-Limits je Konto statt je IP |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
-| Frontend-Assets | implemented | CSS aus `public/css` (Tailwind v4, Build via `scripts/build-css.sh` aus `assets/tailwind/source.css`), nginx-Cache-Header; Stimulus bleibt zurückgestellt |
+| Frontend-Assets | implemented | CSS aus `public/css` (Tailwind v4, Build via `scripts/build-css.sh` aus `assets/tailwind/source.css`), nginx-Cache-Header; Inter und Manrope als variable Fonts selbst gehostet unter `public/assets/fonts` inklusive OFL-Lizenzen, keine Google-Fonts-Anfrage; Stimulus bleibt zurückgestellt |
 | Doctrine-Migrationen | tested | CI migriert leere PostgreSQL-DB; Bestandsmigration-Test (vorheriges Release-Schema, Daten bleiben erhalten) laeuft im CI-Job `postgres-integration`; Rollback-/Forward-Fix-Strategie in DATABASE.md (AP-2) |
 | nginx-Fallback-Routing im Docker-Image | implemented | `try_files ... /index.php`, nur `public/` erreichbar, `.dockerignore` |
 | Premium-Abrechnung (Mollie, PB-1 bis PB-9) | tested | Tarif-/Checkout-Seiten (`/pricing`), Webhook `/billing/webhook` mit API-Verifizierung und Idempotenz, Kündigung mit Restlaufzeit, fortlaufende Belege als PDF (Paragraph 14 UStG), `app:billing:sync`; SDK `mollie/mollie-api-php` ^3.9, Mock-Bindung im Test-Env; Details `docs/UMSETZUNGSPLAN_PREMIUM_BILLING.md` |

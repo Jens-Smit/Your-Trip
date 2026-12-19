@@ -1,0 +1,21 @@
+<article class="card destination-card">
+    {% if destination.imageUrl %}
+        <div class="destination-card-image">
+            <img class="destination-image" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}" loading="lazy">
+            <span class="destination-country-badge">{{ destination.country }}</span>
+        </div>
+        <small class="destination-image-attribution">{{ destination.imageAttribution }}{% if destination.imageLicense %} · {{ destination.imageLicense }}{% endif %}</small>
+    {% endif %}
+    <div class="destination-card-body">
+        {% if not destination.imageUrl %}<span class="badge badge-secondary mb-2 self-start">{{ destination.country }}</span>{% endif %}
+        <h3 class="text-lg">{{ destination.name }}</h3>
+        <p class="text-sm text-muted mt-1 flex-1">{{ destination.tagline }}</p>
+        <div class="destination-card-meta">
+            {% if destination.bestSeason %}<span>{{ destination.bestSeason }}</span>{% endif %}
+            {% if activityCounts is defined %}
+                <a class="font-semibold text-primary hover:underline" href="{{ path('app_activity_index', { destination: destination.slug }) }}">{{ activityCounts[destination.slug] ?? 0 }} Aktivitäten</a>
+            {% endif %}
+        </div>
+        <a class="btn btn-secondary btn-sm" href="{{ path('app_destination_show', { slug: destination.slug }) }}">Details ansehen</a>
+    </div>
+</article>

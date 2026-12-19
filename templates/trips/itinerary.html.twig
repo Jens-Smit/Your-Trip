@@ -1,54 +1,58 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Tagesplanung: {{ trip.title }} – YourTrip{% endblock %}
+{% block body_container_class %}page-container page-container-wide{% endblock %}
 
 {% block body %}
-<h1>Tagesplanung: {{ trip.title }}</h1>
+<div class="max-w-4xl mx-auto">
+    <div class="section-header">
+        <div><p class="eyebrow">{{ trip.title }}</p><h1 class="section-heading">Tagesplanung</h1><p class="text-sm text-muted mt-1">Aktivitäten hinzufügen oder aus deinem Reiseplan entfernen.</p></div>
+        <a class="btn btn-secondary" href="{{ path('app_trip_show', { id: trip.id }) }}">Zur Reiseübersicht</a>
+    </div>
 
-{% for day in trip.days %}
-    <div class="day">
-        <h3>Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h3>
-        {% for activity in day.activities %}
-            <div class="activity">
-                <strong>{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }}
-                    – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</strong>
-                {{ activity.title }}
-                {% if activity.place %}· {{ activity.place.name }}{% endif %}
-                {% if activity.estimatedCostMinor is not null %}
-                    · {{ (activity.estimatedCostMinor / 100)|number_format(2) }} {{ trip.currency }} <span class="muted">(Schätzung)</span>
-                {% endif %}
-                <form action="{{ path('app_trip_activity_delete', { id: trip.id, activityId: activity.id }) }}" method="post">
-                    <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_delete') }}">
-                    <button class="btn" type="submit">Entfernen</button>
-                </form>
-            </div>
-        {% else %}
-            <p class="muted">Keine Aktivitäten an diesem Tag.</p>
+    <div class="space-y-5 mb-6">
+        {% for day in trip.days %}
+            <section class="day mb-0">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h2 class="font-display font-bold text-lg text-primary">Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h2>
+                    <span class="text-xs text-muted">{{ day.activities|length }} Einträge</span>
+                </div>
+                <div class="space-y-2.5">
+                    {% for activity in day.activities %}
+                        <article class="activity mb-0 flex items-start justify-between gap-3">
+                            <div>
+                                <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
+                                <h3 class="activity-title">{{ activity.title }}</h3>
+                                <p class="text-xs text-muted">
+                                    {% if activity.place %}{{ activity.place.name }}{% else %}Vor Ort{% endif %}
+                                    {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (Schätzung){% endif %}
+                                </p>
+                            </div>
+                            <form action="{{ path('app_trip_activity_delete', { id: trip.id, activityId: activity.id }) }}" method="post" class="shrink-0">
+                                <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_delete') }}">
+                                <button class="activity-delete" type="submit">Entfernen</button>
+                            </form>
+                        </article>
+                    {% else %}
+                        <p class="text-sm text-muted">Keine Aktivitäten an diesem Tag.</p>
+                    {% endfor %}
+                </div>
+            </section>
         {% endfor %}
     </div>
-{% endfor %}
 
-<div class="card">
-    <h3>Aktivität hinzufügen</h3>
-    <form action="{{ path('app_trip_activity_add', { id: trip.id }) }}" method="post" class="inline-form">
-        <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_add') }}">
-        <div class="field">
-            <label for="title">Titel</label>
-            <input type="text" id="title" name="title" required>
-        </div>
-        <div class="field">
-            <label for="dayIndex">Tag</label>
-            <input type="number" id="dayIndex" name="dayIndex" value="1" min="1" required>
-        </div>
-        <div class="field">
-            <label for="startMinutes">Start (Minuten ab Mitternacht)</label>
-            <input type="number" id="startMinutes" name="startMinutes" value="540" min="0" max="1439" required>
-        </div>
-        <div class="field">
-            <label for="durationMinutes">Dauer (Minuten)</label>
-            <input type="number" id="durationMinutes" name="durationMinutes" value="90" min="15" required>
-        </div>
-        <button class="btn" type="submit">Hinzufügen</button>
-    </form>
+    <div class="card">
+        <h2 class="font-display font-bold text-base text-primary mb-4">+ Aktivität hinzufügen</h2>
+        <form action="{{ path('app_trip_activity_add', { id: trip.id }) }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_add') }}">
+            <div class="form-grid">
+                <div class="field sm:col-span-2"><label for="title">Titel</label><input type="text" id="title" name="title" required></div>
+                <div class="field"><label for="dayIndex">Tag</label><input type="number" id="dayIndex" name="dayIndex" value="1" min="1" required></div>
+                <div class="field"><label for="startMinutes">Start (Minuten ab Mitternacht)</label><input type="number" id="startMinutes" name="startMinutes" value="540" min="0" max="1439" required></div>
+                <div class="field"><label for="durationMinutes">Dauer (Minuten)</label><input type="number" id="durationMinutes" name="durationMinutes" value="90" min="15" required></div>
+            </div>
+            <div class="form-actions"><button class="btn" type="submit">Hinzufügen</button></div>
+        </form>
+    </div>
 </div>
 {% endblock %}

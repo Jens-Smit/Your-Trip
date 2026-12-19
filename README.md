@@ -25,6 +25,10 @@ php bin/console server:run   # oder symfony serve
 ./scripts/build-css.sh   # benoetigt die Tailwind-Standalone-CLI (TAILWIND_CLI)
 ```
 
+Inter und Manrope werden als variable Fonts mit OFL-Lizenz aus
+`public/assets/fonts` selbst gehostet; es sind keine Google-Fonts-Requests
+erforderlich.
+
 `doctrine:schema:update --force` darf nicht mehr für produktive Schemata
 verwendet werden; Schemaänderungen laufen ausschließlich über Doctrine-Migrationen.
 

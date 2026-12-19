@@ -1,36 +1,36 @@
 {% if map %}
-<link rel="stylesheet" href="{{ asset('assets/vendor/leaflet/leaflet.css') }}">
-<script src="{{ asset('assets/vendor/leaflet/leaflet.js') }}" defer></script>
-<script src="{{ asset('js/trip-map.js') }}" defer></script>
-<div class="trip-map card" aria-label="Karte der Tour">
-    <h3>Reise-Karte</h3>
-    <div id="trip-map" class="trip-map-leaflet" role="img"
-         aria-label="OpenStreetMap-Karte von {{ map.destinationName }} mit Orten der Reise"></div>
-    <script id="trip-map-data" type="application/json">{
-        "markers": [
-            {%- for marker in map.markers -%}
-            {"lat": {{ marker.lat }}, "lon": {{ marker.lon }}, "label": {{ marker.label|json_encode|raw }}, "kind": "{{ marker.kind }}"}{% if not loop.last %},{% endif %}
-            {%- endfor -%}
-        ],
-        "routes": [
-            {%- for route in map.routes -%}
-            {"dayIndex": {{ route.dayIndex }}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
-            {%- endfor -%}
-        ],
-        "centerLat": {{ map.centerLat is not null ? map.centerLat : 'null' }},
-        "centerLon": {{ map.centerLon is not null ? map.centerLon : 'null' }}
-    }</script>
-    <p class="trip-map-legend muted">
-        <span class="legend-dot trip-map-marker-activity"></span> Aktivitäten
-        <span class="legend-dot trip-map-marker-accommodation"></span> Unterkünfte
-        <span class="legend-dot trip-map-marker-gastronomy"></span> Gastronomie
-        {% if route_mode is defined and route_mode %}
-            · Verbindung gemäß Fortbewegung: {{ route_mode }}
-        {% endif %}
-    </p>
-    <p class="muted">
-        Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
-        Verbindungen sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.
-    </p>
-</div>
+    <link rel="stylesheet" href="{{ asset('assets/vendor/leaflet/leaflet.css') }}">
+    <script src="{{ asset('assets/vendor/leaflet/leaflet.js') }}" defer></script>
+    <script src="{{ asset('js/trip-map.js') }}" defer></script>
+    <div class="trip-map card" aria-label="Karte der Tour">
+        <div class="flex items-center justify-between gap-3 mb-3">
+            <h2 class="font-display font-bold text-base text-primary">Reise-Karte</h2>
+            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+        </div>
+        <div id="trip-map" class="trip-map-leaflet" role="img" aria-label="OpenStreetMap-Karte von {{ map.destinationName }} mit Orten der Reise"></div>
+        <script id="trip-map-data" type="application/json">{
+            "markers": [
+                {%- for marker in map.markers -%}
+                {"lat": {{ marker.lat }}, "lon": {{ marker.lon }}, "label": {{ marker.label|json_encode|raw }}, "kind": "{{ marker.kind }}"}{% if not loop.last %},{% endif %}
+                {%- endfor -%}
+            ],
+            "routes": [
+                {%- for route in map.routes -%}
+                {"dayIndex": {{ route.dayIndex }}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
+                {%- endfor -%}
+            ],
+            "centerLat": {{ map.centerLat is not null ? map.centerLat : 'null' }},
+            "centerLon": {{ map.centerLon is not null ? map.centerLon : 'null' }}
+        }</script>
+        <div class="trip-map-legend muted">
+            <span class="inline-flex items-center gap-1.5"><span class="legend-dot trip-map-marker-activity ml-0"></span> Aktivitäten</span>
+            <span class="inline-flex items-center gap-1.5"><span class="legend-dot trip-map-marker-accommodation ml-0"></span> Unterkünfte</span>
+            <span class="inline-flex items-center gap-1.5"><span class="legend-dot trip-map-marker-gastronomy ml-0"></span> Gastronomie</span>
+        </div>
+        <p class="text-xs text-muted mt-2">
+            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+            Verbindungen sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.
+            {% if route_mode is defined and route_mode %}<br>Verbindung gemäß Fortbewegung: {{ route_mode }}.{% endif %}
+        </p>
+    </div>
 {% endif %}

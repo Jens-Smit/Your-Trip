@@ -66,7 +66,7 @@ final class PlanController extends AbstractController
             }
         }
 
-        $form = $this->createForm(TripPlanningRequestType::class, new TripPlanningRequest());
+        $form = $this->createForm(TripPlanningRequestType::class, $this->initialPlanningRequest($request));
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -211,6 +211,35 @@ final class PlanController extends AbstractController
         }
 
         return $this->redirectToRoute('app_trip_show', ['id' => (string) $trip->getId()]);
+    }
+
+    private function initialPlanningRequest(Request $request): TripPlanningRequest
+    {
+        $data = new TripPlanningRequest();
+        if (!$request->isMethod('GET')) {
+            return $data;
+        }
+
+        $destination = $request->query->get('destination');
+        if (is_string($destination)) {
+            $data->destinationQuery = trim($destination) ?: null;
+        }
+
+        $adults = $request->query->get('adults');
+        if (is_string($adults) && ctype_digit($adults)) {
+            $data->adults = max(1, min(19, (int) $adults));
+        }
+
+        $startDate = $request->query->get('startDate');
+        if (is_string($startDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) === 1) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $startDate);
+            if ($date !== false && $date->format('Y-m-d') === $startDate) {
+                $data->startDate = $date;
+                $data->endDate = $date;
+            }
+        }
+
+        return $data;
     }
 
     private function resolveDestination(TripPlanningRequest $request): ?\App\Entity\Destination
