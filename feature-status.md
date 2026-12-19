@@ -13,7 +13,7 @@
 | Strukturelle Validierung der KI-Ausgabe | tested | `AiTripDraftGenerator` + Unit-Tests |
 | Plausibilitätsprüfung (Zeiten, Distanzen, Budget) | tested | `TripDraftValidator`, Haversine |
 | Registrierung/Login | tested | Passwort-Mindestlänge 12, CSRF |
-| Navigation mit User-Dropdown | tested | Responsive Desktop-/Mobile-Navigation mit aktiver Route; nicht angemeldet: Startseite/Reiseziele/Aktivitäten/Premium plus User-Icon-Dropdown (Anmelden/Registrieren, `<details>` ohne JS); angemeldet: zusätzlich Reise planen/Meine Reisen, Dropdown mit Premium-Status/Konto/Admin/Abmelden; Planen-Buttons verweisen bei anonymen Nutzern auf den Login |
+| Navigation mit User-Dropdown | tested | Responsive Desktop-/Mobile-Navigation mit aktiver Route und Mockup-Kurzlabels mobil (Start/Planen/Reisen); Premium in Akzentfarbe, mobiles Premium ohne Stern-Icon; Header- und Icon-Maße (64 px Header, 36 px Logo-Fläche, 20 px Logo-/User-Icons, 16 px Premium-Icon, 40 px User-Button) durch E2E-Tests abgesichert; nicht angemeldet: Startseite/Reiseziele/Aktivitäten/Premium plus User-Icon-Dropdown (Anmelden/Registrieren, `<details>` ohne JS); angemeldet: zusätzlich Reise planen/Meine Reisen, Dropdown mit Premium-Status/Konto/Admin/Abmelden; Planen-Buttons verweisen bei anonymen Nutzern auf den Login |
 | Reise speichern nach Registrierung | tested | Erst nach Bestätigung (`/plan/{token}/save`) |
 | Trip-Zugriffsschutz | tested | `TripVoter`, 403 für fremde Reisen |
 | Tagesplanung bearbeiten | tested | Aktivitäten hinzufügen/entfernen, CSRF + serverseitige Validierung (DTO) |

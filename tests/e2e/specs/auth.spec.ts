@@ -33,8 +33,12 @@ test('register, log in and log out', async ({ page }) => {
   // substring collisions with the hero button ("Meine Reise planen").
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   const dropdown = page.locator('.user-menu-dropdown');
+  const mobile = (page.viewportSize()?.width ?? 1024) < 768;
+  const planLabel = mobile ? 'Planen' : 'Reise planen';
+  const tripsLabel = mobile ? 'Reisen' : 'Meine Reisen';
 
-  await expect(nav.getByRole('link', { name: 'Reise planen', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: planLabel, exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: tripsLabel, exact: true })).toBeVisible();
   await page.getByLabel('Benutzermenü').click();
   await expect(dropdown.getByRole('link', { name: 'Konto', exact: true })).toBeVisible();
 
@@ -42,7 +46,7 @@ test('register, log in and log out', async ({ page }) => {
 
   // Logged out: planning link is gone, auth links live in the dropdown
   // (scoped, because the hero text also contains "Anmelden"/"registrieren").
-  await expect(nav.getByRole('link', { name: 'Reise planen', exact: true })).toBeHidden();
+  await expect(nav.getByRole('link', { name: planLabel, exact: true })).toBeHidden();
   await page.getByLabel('Benutzermenü').click();
   await expect(dropdown.getByRole('link', { name: 'Anmelden', exact: true })).toBeVisible();
   await expect(dropdown.getByRole('link', { name: 'Registrieren', exact: true })).toBeVisible();

@@ -1,17 +1,20 @@
+{% set mobileNav = navMobile|default(false) %}
 {% set homeActive = currentRoute == 'app_home' %}
 {% set destinationsActive = currentRoute in ['app_destination_index', 'app_destination_show', 'app_place_show'] %}
 {% set activitiesActive = currentRoute == 'app_activity_index' %}
 {% set planActive = currentRoute in ['app_plan_new', 'app_plan_result'] %}
 {% set tripsActive = currentRoute in ['app_trip_index', 'app_trip_show', 'app_trip_itinerary'] %}
 {% set pricingActive = currentRoute in ['app_pricing', 'app_premium_status', 'app_premium_invoices'] %}
-<a href="{{ path('app_home') }}" class="nav-link {{ homeActive ? 'nav-link-active' : '' }}" {% if homeActive %}aria-current="page"{% endif %}>Startseite</a>
+<a href="{{ path('app_home') }}" class="nav-link {{ homeActive ? 'nav-link-active' : '' }}" {% if homeActive %}aria-current="page"{% endif %}>{{ mobileNav ? 'Start' : 'Startseite' }}</a>
 <a href="{{ path('app_destination_index') }}" class="nav-link {{ destinationsActive ? 'nav-link-active' : '' }}" {% if destinationsActive %}aria-current="page"{% endif %}>Reiseziele</a>
 <a href="{{ path('app_activity_index') }}" class="nav-link {{ activitiesActive ? 'nav-link-active' : '' }}" {% if activitiesActive %}aria-current="page"{% endif %}>Aktivitäten</a>
 {% if app.user %}
-    <a href="{{ path('app_plan_new') }}" class="nav-link {{ planActive ? 'nav-link-active' : '' }}" {% if planActive %}aria-current="page"{% endif %}>Reise planen</a>
-    <a href="{{ path('app_trip_index') }}" class="nav-link {{ tripsActive ? 'nav-link-active' : '' }}" {% if tripsActive %}aria-current="page"{% endif %}>Meine Reisen</a>
+    <a href="{{ path('app_plan_new') }}" class="nav-link {{ planActive ? 'nav-link-active' : '' }}" {% if planActive %}aria-current="page"{% endif %}>{{ mobileNav ? 'Planen' : 'Reise planen' }}</a>
+    <a href="{{ path('app_trip_index') }}" class="nav-link {{ tripsActive ? 'nav-link-active' : '' }}" {% if tripsActive %}aria-current="page"{% endif %}>{{ mobileNav ? 'Reisen' : 'Meine Reisen' }}</a>
 {% endif %}
 <a href="{{ path('app_pricing') }}" class="nav-link nav-link-premium {{ pricingActive ? 'nav-link-active' : '' }}" {% if pricingActive %}aria-current="page"{% endif %}>
-    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>
+    {% if not mobileNav %}
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>
+    {% endif %}
     Premium
 </a>
