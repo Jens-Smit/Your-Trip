@@ -23,45 +23,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class OverpassGateway implements TourismDataGatewayInterface
 {
-    /** @var array<string, string> OSM tourism values mapped to internal POI categories */
-    private const array POI_TAGS = [
-        'attraction' => 'sight',
-        'museum' => 'museum',
-        'gallery' => 'museum',
-        'theme_park' => 'theme_park',
-        'zoo' => 'zoo',
-        'aquarium' => 'zoo',
-        'viewpoint' => 'viewpoint',
-        'beach_resort' => 'beach',
-    ];
-
-    /** @var array<string, array<string, string>> additional OSM keys/values mapped to internal POI categories */
-    private const array POI_EXTRA_TAGS = [
-        'natural' => ['beach' => 'beach'],
-        'historic' => ['castle' => 'castle', 'monument' => 'monument'],
-    ];
-
-    /** @var array<string, string> OSM tourism values mapped to accommodation types */
-    private const array ACCOMMODATION_TAGS = [
-        'hotel' => 'hotel',
-        'hostel' => 'hostel',
-        'guest_house' => 'guest_house',
-        'apartment' => 'apartment',
-        'motel' => 'motel',
-        'camp_site' => 'camping',
-    ];
-
-    /** @var array<string, string> OSM tags mapped to activity categories */
-    private const array ACTIVITY_TAGS = [
-        'theme_park' => 'theme_park',
-        'water_park' => 'theme_park',
-        'sports_centre' => 'sports',
-        'stadium' => 'sports',
-        'golf_course' => 'sports',
-        'marina' => 'water_sports',
-        'riding' => 'sports',
-    ];
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly LoggerInterface $logger,
@@ -77,8 +38,8 @@ final class OverpassGateway implements TourismDataGatewayInterface
     /** @return list<PoiRecord> */
     public function findPointsOfInterest(Destination $destination, int $limit): array
     {
-        $filters = [$this->tagFilter('tourism', array_keys(self::POI_TAGS))];
-        foreach (self::POI_EXTRA_TAGS as $key => $values) {
+        $filters = [$this->tagFilter('tourism', array_keys(OsmCategoryCatalog::POI_TAGS))];
+        foreach (OsmCategoryCatalog::POI_EXTRA_TAGS as $key => $values) {
             $filters[] = $this->tagFilter($key, array_keys($values));
         }
 
@@ -106,16 +67,16 @@ final class OverpassGateway implements TourismDataGatewayInterface
     /** @return list<AccommodationRecord> */
     public function findAccommodations(Destination $destination, int $limit): array
     {
-        $elements = $this->query($destination, [$this->tagFilter('tourism', array_keys(self::ACCOMMODATION_TAGS))]);
+        $elements = $this->query($destination, [$this->tagFilter('tourism', array_keys(OsmCategoryCatalog::ACCOMMODATION_TAGS))]);
 
         $records = [];
         foreach ($elements as $element) {
             $value = $this->tags($element)['tourism'] ?? null;
-            if (!is_string($value) || !isset(self::ACCOMMODATION_TAGS[$value])) {
+            if (!is_string($value) || !isset(OsmCategoryCatalog::ACCOMMODATION_TAGS[$value])) {
                 continue;
             }
 
-            $record = $this->accommodationRecord($element, self::ACCOMMODATION_TAGS[$value]);
+            $record = $this->accommodationRecord($element, OsmCategoryCatalog::ACCOMMODATION_TAGS[$value]);
             if ($record !== null) {
                 $records[] = $record;
                 if (count($records) >= $limit) {
@@ -135,7 +96,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
         $records = [];
         foreach ($elements as $element) {
             $value = $this->tags($element)['leisure'] ?? null;
-            if (!is_string($value) || !isset(self::ACTIVITY_TAGS[$value])) {
+            if (!is_string($value) || !isset(OsmCategoryCatalog::ACTIVITY_TAGS[$value])) {
                 continue;
             }
 
@@ -148,7 +109,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
             $records[] = new ActivityRecord(
                 $this->externalId($element),
                 $name,
-                self::ACTIVITY_TAGS[$value],
+                OsmCategoryCatalog::ACTIVITY_TAGS[$value],
                 $coordinates[0],
                 $coordinates[1],
             );
@@ -213,13 +174,30 @@ final class OverpassGateway implements TourismDataGatewayInterface
         }
 
         try {
-            $response = $this->httpClient->request('POST', $this->endpoint, ['body' => ['data' => $query]]);
+            $response = $this->httpClient->request('POST', $this->endpoint, [
+                'body' => ['data' => $query],
+                'timeout' => 60,
+                'headers' => [
+                    'Accept' => 'application/json',
+                    'User-Agent' => 'YourTrip/1.0 (https://your-trip.eu)',
+                ],
+            ]);
+            $statusCode = $response->getStatusCode();
             $raw = $response->getContent(throw: false);
         } catch (TransportExceptionInterface $exception) {
             throw new GeoImportException('Overpass-API nicht erreichbar.', 0, $exception);
         }
 
-        $decoded = json_decode((string) $raw, true, 64);
+        if ($statusCode >= 400) {
+            throw new GeoImportException(sprintf('Overpass-API Fehler: HTTP %d.', $statusCode));
+        }
+
+        try {
+            $decoded = json_decode((string) $raw, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw new GeoImportException('Ungültige Antwort der Overpass-API.', 0, $exception);
+        }
+
         $elements = is_array($decoded) ? ($decoded['elements'] ?? null) : null;
 
         if (is_array($elements)) {
@@ -277,7 +255,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
 
     private function leisureFilter(): string
     {
-        return $this->tagFilter('leisure', array_keys(self::ACTIVITY_TAGS));
+        return $this->tagFilter('leisure', array_keys(OsmCategoryCatalog::ACTIVITY_TAGS));
     }
 
     /**
@@ -287,11 +265,11 @@ final class OverpassGateway implements TourismDataGatewayInterface
     {
         $tags = $this->tags($element);
         $tourism = $tags['tourism'] ?? null;
-        if (is_string($tourism) && isset(self::POI_TAGS[$tourism])) {
-            return self::POI_TAGS[$tourism];
+        if (is_string($tourism) && isset(OsmCategoryCatalog::POI_TAGS[$tourism])) {
+            return OsmCategoryCatalog::POI_TAGS[$tourism];
         }
 
-        foreach (self::POI_EXTRA_TAGS as $key => $values) {
+        foreach (OsmCategoryCatalog::POI_EXTRA_TAGS as $key => $values) {
             $value = $tags[$key] ?? null;
             if (is_string($value) && isset($values[$value])) {
                 return $values[$value];

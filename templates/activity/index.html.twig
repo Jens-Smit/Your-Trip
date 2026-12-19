@@ -7,7 +7,7 @@
     <p class="claim">Alle Aktivitäten – ohne KI durchsuchbar</p>
     <h1>Aktivitäten durchsuchen</h1>
     <p class="max-w-2xl">
-        Alle über die verbundenen Datenquellen (OpenStreetMap/Overpass) erfassten
+        Alle über die verbundenen Datenquellen (OpenStreetMap/Overpass/Photon) erfassten
         Aktivitäten und Ausflugsziele – frei durchsuchbar, ohne KI.
     </p>
 </div>
@@ -38,8 +38,8 @@
         </div>
     {% else %}
         <p>
-            {% if destinationSlug %}
-                Für dieses Reiseziel liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.
+            {% if enrichmentTriggered %}
+                Für dieses Reiseziel liegen noch keine Aktivitäten vor – fehlende oder veraltete Daten werden automatisch über OpenStreetMap (Overpass/Photon) nachgeladen. Lade die Seite in wenigen Augenblicken erneut.
             {% else %}
                 Keine Aktivitäten gefunden. Passe die Suche an oder <a href="{{ path('app_activity_index') }}">zeige alle Aktivitäten</a>.
             {% endif %}

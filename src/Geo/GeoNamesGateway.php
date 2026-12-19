@@ -10,6 +10,7 @@ use App\Geo\Dto\CountryRecord;
 use App\Geo\Dto\RegionRecord;
 use App\Exception\GeoImportException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -192,8 +193,8 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
         try {
             $response = $this->httpClient->request('GET', $url);
             $body = $response->toArray(throw: false);
-        } catch (TransportExceptionInterface $exception) {
-            throw new GeoImportException('GeoNames-API nicht erreichbar.', 0, $exception);
+        } catch (TransportExceptionInterface|DecodingExceptionInterface $exception) {
+            throw new GeoImportException('GeoNames-API nicht erreichbar oder mit ungültiger Antwort.', 0, $exception);
         }
 
         if (is_array($body['geonames'] ?? null)) {

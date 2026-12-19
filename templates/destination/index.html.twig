@@ -33,7 +33,7 @@
 
 {% if resolvedViaApi %}
 <p class="flash flash-info" role="status">
-    „{{ query }}“ wurde über die GeoNames-API gefunden und als Reiseziel angelegt.
+    „{{ query }}“ wurde über die GeoNames-API oder den Photon-Fallback gefunden und als Reiseziel angelegt.
     Sehenswürdigkeiten und Aktivitäten werden automatisch nachgeladen.
 </p>
 {% endif %}
@@ -41,8 +41,8 @@
 {% if lookupUnavailable %}
 <p class="flash flash-warning" role="status">
     Die Live-Suche über GeoNames ist derzeit nicht verfügbar (fehlende Konfiguration
-    oder die API ist nicht erreichbar). Es wurden nur vorhandene Reiseziele durchsucht –
-    bitte später erneut versuchen.
+    oder die API ist nicht erreichbar). Auch der Photon-Fallback konnte die Suche nicht
+    abschließen. Es wurden nur vorhandene Reiseziele durchsucht – bitte später erneut versuchen.
 </p>
 {% endif %}
 
@@ -59,7 +59,7 @@
             <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Details ansehen</a>
         </div>
     {% else %}
-        <p>Kein Reiseziel gefunden – auch die Live-Suche über GeoNames lieferte keinen Treffer. Passe die Suche an oder <a href="{{ path('app_destination_index') }}">zeige alle Reiseziele</a>.</p>
+        <p>Kein Reiseziel gefunden – auch die Live-Suche über GeoNames/Photon lieferte keinen Treffer. Passe die Suche an oder <a href="{{ path('app_destination_index') }}">zeige alle Reiseziele</a>.</p>
     {% endfor %}
 </div>
 {% endblock %}

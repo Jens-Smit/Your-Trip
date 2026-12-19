@@ -106,6 +106,28 @@ final class GeoImportServiceTest extends FunctionalTestCase
         self::assertSame('DE', $destination->getCountryEntity()->getIsoCode());
     }
 
+    public function testImportCityWithoutGeonamesIdUsesOpenStreetMapSourceAndIsIdempotent(): void
+    {
+        $city = new CityRecord(
+            null,
+            'Kiel',
+            'DE',
+            54.3227085,
+            10.135555,
+            null,
+            null,
+            CityRecord::SOURCE_OPENSTREETMAP,
+        );
+
+        $first = $this->importService->importCity($city);
+        $second = $this->importService->importCity($city);
+
+        self::assertNull($first->getGeonamesId());
+        self::assertSame(DataSource::OPENSTREETMAP, $first->getDataSource()?->getKey());
+        self::assertSame($first->getId(), $second->getId());
+        self::assertSame(1, $this->destinationRepository()->countAll());
+    }
+
     public function testSlugCollisionWithExistingDestinationGetsSuffix(): void
     {
         $existing = \App\Tests\Support\TestDestinationFactory::destination('luebeck');

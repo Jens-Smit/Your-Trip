@@ -122,6 +122,25 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertStringContainsString('Alfama-Stadtfuehrung', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testActivityIndexForExactDestinationQueryEnrichesOnDemand(): void
+    {
+        FakeTourismDataGateway::reset();
+        FakeTourismDataGateway::$activities = [
+            new ActivityRecord('node/42', 'Alfama Bootstour', 'water_sports', 38.71, -9.13),
+        ];
+
+        $entityManager = $this->entityManager();
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $entityManager->persist($destination);
+        $entityManager->flush();
+
+        $this->client->request('GET', '/activities?q=lissabon');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Alfama Bootstour', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testActivityIndexListsAndSearchesActivities(): void
     {
         $this->seedDestination();

@@ -88,6 +88,14 @@ class DataSource
         return $this->lastRunAt;
     }
 
+    public function updateMetadata(string $name, string $license, string $attribution, ?string $termsUrl): void
+    {
+        $this->name = $name;
+        $this->license = $license;
+        $this->attribution = $attribution;
+        $this->termsUrl = $termsUrl;
+    }
+
     public function markRun(\DateTimeImmutable $runAt): void
     {
         $this->lastRunAt = $runAt;

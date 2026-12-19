@@ -22,10 +22,10 @@ final class DataSourceRepository extends ServiceEntityRepository
             'termsUrl' => 'https://www.geonames.org/',
         ],
         DataSource::OPENSTREETMAP => [
-            'name' => 'OpenStreetMap (Overpass API)',
+            'name' => 'OpenStreetMap',
             'license' => 'Open Database License (ODbL)',
             'attribution' => '(c) OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright',
-            'termsUrl' => 'https://wiki.openstreetmap.org/wiki/Overpass_API',
+            'termsUrl' => 'https://www.openstreetmap.org/copyright',
         ],
         DataSource::MANUAL => [
             'name' => 'Manuelle Pflege (Betreiber)',
@@ -59,14 +59,23 @@ final class DataSourceRepository extends ServiceEntityRepository
      */
     public function findOrCreate(string $key): DataSource
     {
-        $existing = $this->findOneBy(['key' => $key]);
-        if ($existing !== null) {
-            return $existing;
-        }
-
         $known = self::WELL_KNOWN[$key] ?? null;
         if ($known === null) {
             throw new \InvalidArgumentException(sprintf('Unbekannte Datenquelle "%s".', $key));
+        }
+
+        $existing = $this->findOneBy(['key' => $key]);
+        if ($existing !== null) {
+            if ($existing->getName() !== $known['name']
+                || $existing->getLicense() !== $known['license']
+                || $existing->getAttribution() !== $known['attribution']
+                || $existing->getTermsUrl() !== $known['termsUrl']
+            ) {
+                $existing->updateMetadata($known['name'], $known['license'], $known['attribution'], $known['termsUrl']);
+                $this->save($existing);
+            }
+
+            return $existing;
         }
 
         $source = new DataSource($key, $known['name'], $known['license'], $known['attribution'], $known['termsUrl']);

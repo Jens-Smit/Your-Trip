@@ -25,9 +25,9 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * Imports geographic reference data (countries, regions, cities) and creates
- * destination records for cities. All writes are idempotent upserts keyed by
- * the external GeoNames identifier; records with a manual override are
- * never updated by automated imports.
+ * destination records for cities. Writes are idempotent upserts keyed by
+ * the external identifier when one is available; records with a manual
+ * override are never updated by automated imports.
  */
 final class GeoImportService
 {
@@ -132,7 +132,7 @@ final class GeoImportService
      */
     public function importCity(CityRecord $record): Destination
     {
-        $source = $this->geonamesSource();
+        $source = $this->dataSourceRepository->findOrCreate($record->sourceKey);
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 
         $country = $this->countryRepository->findOneByIsoCode($record->countryIso);
@@ -204,7 +204,15 @@ final class GeoImportService
         DataSource $source,
         \DateTimeImmutable $now,
     ): Destination {
-        $existing = $this->destinationRepository->findOneByGeonamesId($record->geonamesId);
+        $existing = $record->geonamesId !== null && $record->geonamesId > 0
+            ? $this->destinationRepository->findOneByGeonamesId($record->geonamesId)
+            : null;
+        if ($existing === null && $record->geonamesId === null && $country->getId() !== null) {
+            $existing = $this->destinationRepository->findOneBy([
+                'name' => $record->name,
+                'countryEntity' => $country,
+            ]);
+        }
 
         if ($existing !== null) {
             if ($existing->isManualOverride()) {
@@ -230,8 +238,10 @@ final class GeoImportService
             $country->getName(),
             'Automatisch angelegtes Reiseziel',
             sprintf(
-                '%s ist ein automatisch aus offenen Geodaten (GeoNames, CC BY 4.0) angelegtes Reiseziel. Redaktionelle Beschreibungen folgen schrittweise.',
+                '%s ist ein automatisch aus offenen Geodaten (%s, %s) angelegtes Reiseziel. Redaktionelle Beschreibungen folgen schrittweise.',
                 $record->name,
+                $source->getName(),
+                $source->getLicense(),
             ),
             '',
             3,
@@ -249,18 +259,19 @@ final class GeoImportService
     }
 
     /**
-     * Slug with duplicate protection: the GeoNames identifier is appended
-     * only when the plain slug is already used by a different external record.
+     * Slug with duplicate protection: a numeric suffix is appended when the
+     * plain slug is already used by a different external record.
      */
-    private function uniqueSlug(string $name, int $geonamesId): string
+    private function uniqueSlug(string $name, ?int $geonamesId): string
     {
         $slug = $this->slugger->slug($name)->lower()->toString();
         $candidate = $slug;
         $suffix = 2;
+        $hasExternalId = $geonamesId !== null && $geonamesId > 0;
 
         while (true) {
             $existing = $this->destinationRepository->findOneBySlugIncludingUnpublished($candidate);
-            if ($existing === null || $existing->getGeonamesId() === $geonamesId) {
+            if ($existing === null || ($hasExternalId && $existing->getGeonamesId() === $geonamesId)) {
                 return $candidate;
             }
 
