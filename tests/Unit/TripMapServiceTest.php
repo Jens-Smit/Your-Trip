@@ -67,4 +67,33 @@ final class TripMapServiceTest extends TestCase
 
         self::assertCount(2, $map->markers, 'Nur Gastronomie-Kategorien erscheinen als Gastronomie-Marker.');
     }
+
+    public function testMealAndLodgingAppearWithOwnMarkerKinds(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $restaurant = new Place($destination, 'lokal-ri', 'Lokal am Kai', 'restaurant', 'Gasthaus.', 38.73, -9.15);
+
+        $trip = \App\Tests\Support\TripFactoryForTests::tripWithTwoDays($destination, $restaurant, $restaurant);
+        $day = $trip->getDays()->first();
+        \assert($day instanceof \App\Entity\TripDay);
+        $meal = new \App\Entity\TripActivity($day, 'Lokal am Kai', 1140, 90);
+        $meal->setKind(\App\Entity\TripActivity::KIND_MEAL);
+        $meal->setPlace($restaurant);
+        $day->addActivity($meal);
+
+        $lodgingAccommodation = new Accommodation($destination, 'Hotel Aurora', 'hotel', 38.72, -9.14, 'n/2');
+        $lodging = new \App\Entity\TripLodging($trip, $lodgingAccommodation, 1, 3);
+        $lodging->setEstimatedCostMinor(15000);
+        $trip->addLodging($lodging);
+
+        $map = (new TripMapService())->buildMap($trip, [$lodgingAccommodation], []);
+
+        $mealMarkers = array_values(array_filter($map->markers, static fn ($marker) => $marker->kind === 'meal'));
+        $lodgingMarkers = array_values(array_filter($map->markers, static fn ($marker) => $marker->kind === 'lodging'));
+
+        self::assertCount(1, $mealMarkers, 'Mahlzeiten erhalten einen eigenen Marker-Typ.');
+        self::assertCount(1, $lodgingMarkers, 'Die uebernommene Unterkunft wird als eigener Marker-Typ angezeigt.');
+        self::assertSame('Tag 1 bis Tag 3', $lodgingMarkers[0]->note, 'Marker zeigt den Aufenthaltszeitraum.');
+    }
 }

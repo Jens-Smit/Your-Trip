@@ -27,7 +27,16 @@
     var kindClasses = {
         activity: 'trip-map-marker-activity',
         accommodation: 'trip-map-marker-accommodation',
-        gastronomy: 'trip-map-marker-gastronomy'
+        gastronomy: 'trip-map-marker-gastronomy',
+        meal: 'trip-map-marker-meal',
+        lodging: 'trip-map-marker-lodging'
+    };
+    var kindColors = {
+        activity: '#1d3557',
+        accommodation: '#2a7f62',
+        gastronomy: '#d8912c',
+        meal: '#b0413e',
+        lodging: '#5b4a8a'
     };
     var bounds = [];
     var hasMarkers = false;
@@ -38,11 +47,11 @@
         window.L.circleMarker([marker.lat, marker.lon], {
             radius: 7,
             className: kindClasses[marker.kind] || '',
-            fillColor: '#1d3557',
+            fillColor: kindColors[marker.kind] || '#1d3557',
             fillOpacity: 0.9,
             color: '#ffffff',
             weight: 1
-        }).addTo(map).bindPopup(marker.label);
+        }).addTo(map).bindPopup(marker.note ? marker.label + ' (' + marker.note + ')' : marker.label);
     });
 
     (data.routes || []).forEach(function (route) {

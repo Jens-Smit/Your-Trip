@@ -230,6 +230,12 @@ class Trip
             $total += $day->getCostMinor();
         }
 
+        // RI-3: manuelle Kosteneingaben der Unterkunft zaehlen zur geplanten
+        // Gesamtsumme (Mahlzeiten laufen ueber die Aktivitaeten mit).
+        foreach ($this->lodgings as $lodging) {
+            $total += $lodging->getEstimatedCostMinor() ?? 0;
+        }
+
         return $total;
     }
 

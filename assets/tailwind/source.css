@@ -647,9 +647,13 @@
     .leaflet-interactive.trip-map-marker-activity { fill: #1d3557; }
     .leaflet-interactive.trip-map-marker-accommodation { fill: #2a7f62; }
     .leaflet-interactive.trip-map-marker-gastronomy { fill: #d8912c; }
+    .leaflet-interactive.trip-map-marker-meal { fill: #b0413e; }
+    .leaflet-interactive.trip-map-marker-lodging { fill: #5b4a8a; }
     .legend-dot.trip-map-marker-activity { background: #1d3557; }
     .legend-dot.trip-map-marker-accommodation { background: #2a7f62; }
     .legend-dot.trip-map-marker-gastronomy { background: #d8912c; }
+    .legend-dot.trip-map-marker-meal { background: #b0413e; }
+    .legend-dot.trip-map-marker-lodging { background: #5b4a8a; }
 
     .destination-image {
         @apply w-full h-44 object-cover block rounded-t-2xl;
