@@ -128,7 +128,7 @@
     .nav-link-active {
         @apply bg-white/15 text-white;
     }
-    .nav-link-premium {
+    .site-header .nav-link-premium {
         @apply text-accent hover:text-accent-hover inline-flex items-center gap-1;
     }
     .mobile-nav {
