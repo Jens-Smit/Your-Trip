@@ -62,7 +62,16 @@ final class DestinationController extends AbstractController
             }
         }
 
+        foreach ($destinations as $destination) {
+            $this->destinationResolver->ensureEnrichment($destination);
+        }
+
         $this->imageService->decorate($destinations);
+
+        $activityCounts = [];
+        foreach ($destinations as $destination) {
+            $activityCounts[$destination->getSlug()] = $this->activityRepository->countForDestination($destination);
+        }
 
         return $this->render('destination/index.html.twig', [
             'destinations' => $destinations,
@@ -71,6 +80,7 @@ final class DestinationController extends AbstractController
             'countries' => $this->destinationRepository->findPublishedCountries(),
             'resolvedViaApi' => $resolvedViaApi,
             'lookupUnavailable' => $lookupUnavailable,
+            'activityCounts' => $activityCounts,
         ]);
     }
 

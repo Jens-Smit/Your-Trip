@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Destination;
+use App\Geo\TextNormalizer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -13,8 +14,10 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class DestinationRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly TextNormalizer $textNormalizer,
+    ) {
         parent::__construct($registry, Destination::class);
     }
 
@@ -37,6 +40,8 @@ final class DestinationRepository extends ServiceEntityRepository
      * KI-freie Volltextsuche für die öffentliche Reiseziel-Übersicht:
      * Teilstring-Treffer in Name, Slug, Tagline und Land, optional nach
      * Land gefiltert. Ohne Suchbegriff entspricht das Ergebnis findPublished().
+     * Die Suche ist umlaut-tolerant: "Muenchen" findet "München" und
+     * umgekehrt; Länder werden über ISO-Code oder Name gefunden.
      *
      * @return list<Destination>
      */
@@ -45,29 +50,34 @@ final class DestinationRepository extends ServiceEntityRepository
         $query = trim((string) $query);
         $country = trim((string) $country);
 
-        $qb = $this->createQueryBuilder('d')
-            ->where('d.published = true')
-            ->orderBy('d.name', 'ASC')
-            ->setMaxResults($limit);
-
-        if ($query !== '') {
-            $pattern = '%' . addcslashes(mb_strtolower($query), '%_') . '%';
-            $qb->andWhere($qb->expr()->orX(
-                'LOWER(d.name) LIKE :query',
-                'LOWER(d.slug) LIKE :query',
-                'LOWER(d.tagline) LIKE :query',
-                'LOWER(d.country) LIKE :query',
-            ))->setParameter('query', $pattern);
-        }
+        $destinations = $this->findPublished();
 
         if ($country !== '') {
-            $qb->andWhere('d.country = :country')->setParameter('country', $country);
+            $countryIso = $this->textNormalizer->countryIsoCode($country);
+            $countryDisplay = $countryIso !== null
+                ? $this->textNormalizer->countryDisplayName($countryIso)
+                : $country;
+            $countryKey = $this->textNormalizer->normalizeSearchKey($countryDisplay);
+
+            $destinations = array_values(array_filter(
+                $destinations,
+                fn (Destination $d): bool => $this->textNormalizer->normalizeSearchKey($d->getCountry()) === $countryKey,
+            ));
         }
 
-        /** @var list<Destination> $result */
-        $result = $qb->getQuery()->getResult();
+        if ($query !== '') {
+            $queryKey = $this->textNormalizer->normalizeSearchKey($query);
 
-        return $result;
+            $destinations = array_values(array_filter(
+                $destinations,
+                fn (Destination $d): bool => str_contains($this->textNormalizer->normalizeSearchKey($d->getName()), $queryKey)
+                    || str_contains($this->textNormalizer->normalizeSearchKey($d->getSlug()), $queryKey)
+                    || str_contains($this->textNormalizer->normalizeSearchKey($d->getTagline()), $queryKey)
+                    || str_contains($this->textNormalizer->normalizeSearchKey($d->getCountry()), $queryKey),
+            ));
+        }
+
+        return array_slice($destinations, 0, $limit);
     }
 
     /** @return list<string> */
@@ -81,9 +91,20 @@ final class DestinationRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        $countries = array_map(static fn (array $row): string => (string) $row['country'], $rows);
+        $countries = [];
+        foreach ($rows as $row) {
+            $raw = (string) $row['country'];
+            if ($raw === '') {
+                continue;
+            }
+            $display = $this->textNormalizer->countryDisplayName($raw);
+            $countries[$display] = $display;
+        }
 
-        return array_values(array_filter($countries, static fn (string $country): bool => $country !== ''));
+        $result = array_values($countries);
+        sort($result);
+
+        return $result;
     }
 
     public function findOneBySlug(string $slug): ?Destination
@@ -108,21 +129,21 @@ final class DestinationRepository extends ServiceEntityRepository
             return null;
         }
 
-        $qb = $this->createQueryBuilder('d')
-            ->where('d.published = true')
-            ->andWhere('UPPER(d.name) = UPPER(:name)')
-            ->setParameter('name', $name)
-            ->setMaxResults(1);
+        $normalizedName = $this->textNormalizer->normalizeSearchKey($name);
 
-        /** @var list<Destination> $result */
-        $result = $qb->getQuery()->getResult();
+        foreach ($this->findPublished() as $destination) {
+            if ($this->textNormalizer->normalizeSearchKey($destination->getName()) === $normalizedName) {
+                return $destination;
+            }
+        }
 
-        return $result[0] ?? null;
+        return null;
     }
 
     /**
      * Name-based lookup used by the free-text destination search: exact
-     * name match first, then case-insensitive prefix matches.
+     * name match first, then case-insensitive prefix matches. Umlaut
+     * variations ("Luebeck"/"Lübeck") are treated as equivalent.
      *
      * @return list<Destination>
      */
@@ -133,33 +154,30 @@ final class DestinationRepository extends ServiceEntityRepository
             return [];
         }
 
-        $qb = $this->createQueryBuilder('d')
-            ->where('d.published = true')
-            ->orderBy('d.name', 'ASC')
-            ->setMaxResults($limit);
+        $normalizedQuery = $this->textNormalizer->normalizeSearchKey($query);
+        $destinations = $this->findPublished();
 
-        $qb->andWhere($qb->expr()->orX(
-            'UPPER(d.name) = UPPER(:query)',
-            'UPPER(d.slug) = UPPER(:query)',
-        ))->setParameter('query', $query);
-
-        /** @var list<Destination> $exact */
-        $exact = $qb->getQuery()->getResult();
-        if ($exact !== []) {
-            return $exact;
+        $exact = [];
+        foreach ($destinations as $destination) {
+            if ($this->textNormalizer->normalizeSearchKey($destination->getName()) === $normalizedQuery
+                || $this->textNormalizer->normalizeSearchKey($destination->getSlug()) === $normalizedQuery
+            ) {
+                $exact[] = $destination;
+            }
         }
 
-        $qb2 = $this->createQueryBuilder('d')
-            ->where('d.published = true')
-            ->andWhere('UPPER(d.name) LIKE UPPER(:prefix)')
-            ->orderBy('d.name', 'ASC')
-            ->setMaxResults($limit)
-            ->setParameter('prefix', addcslashes($query, '%_') . '%');
+        if ($exact !== []) {
+            return array_slice($exact, 0, $limit);
+        }
 
-        /** @var list<Destination> $result */
-        $result = $qb2->getQuery()->getResult();
+        $prefix = [];
+        foreach ($destinations as $destination) {
+            if (str_starts_with($this->textNormalizer->normalizeSearchKey($destination->getName()), $normalizedQuery)) {
+                $prefix[] = $destination;
+            }
+        }
 
-        return $result;
+        return array_slice($prefix, 0, $limit);
     }
 
     public function countAll(): int

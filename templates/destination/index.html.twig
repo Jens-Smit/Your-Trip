@@ -56,6 +56,10 @@
             <h3>{{ destination.name }}</h3>
             <p class="muted">{{ destination.country }} · {{ destination.tagline }}</p>
             <p>Beste Reisezeit: {{ destination.bestSeason }}</p>
+            <p class="muted">
+                {{ activityCounts[destination.slug] ?? 0 }} Aktivitäten
+                · <a href="{{ path('app_activity_index', { destination: destination.slug }) }}">Aktivitäten ansehen</a>
+            </p>
             <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Details ansehen</a>
         </div>
     {% else %}
