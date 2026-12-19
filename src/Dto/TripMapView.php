@@ -31,6 +31,18 @@ final class TripMapView
         return $this->transitStops !== [];
     }
 
+    /** RI-7: true, sobald mind. ein Tag echte Routing-Daten besitzt. */
+    public function hasRoutedRoutes(): bool
+    {
+        foreach ($this->routes as $route) {
+            if ($route->source !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function hasMarkers(): bool
     {
         return $this->markers !== [];

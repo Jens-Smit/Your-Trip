@@ -33,8 +33,13 @@ class TripDay
     #[ORM\OrderBy(['startMinutes' => 'ASC'])]
     private Collection $activities;
 
+    /** @var Collection<int, TripRouteSegment> */
+    #[ORM\OneToMany(mappedBy: 'day', targetEntity: TripRouteSegment::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $routeSegments;
+
     public function __construct(Trip $trip, int $dayIndex)
     {
+        $this->routeSegments = new ArrayCollection();
         $this->trip = $trip;
         $this->dayIndex = $dayIndex;
         $this->activities = new ArrayCollection();
@@ -91,5 +96,18 @@ class TripDay
         }
 
         return $total;
+    }
+
+    /** @return Collection<int, TripRouteSegment> */
+    public function getRouteSegments(): Collection
+    {
+        return $this->routeSegments;
+    }
+
+    public function addRouteSegment(TripRouteSegment $segment): void
+    {
+        if (!$this->routeSegments->contains($segment)) {
+            $this->routeSegments->add($segment);
+        }
     }
 }

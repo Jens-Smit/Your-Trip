@@ -13,3 +13,4 @@ services:
 
     App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
     App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'
+    App\Routing\Contract\RoutingGatewayInterface: '@App\Tests\Support\FakeRoutingGateway'

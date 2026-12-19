@@ -45,6 +45,7 @@ final class TripDraftPersister
         $trip->setCurrency(is_string($payload['currency'] ?? null) ? $payload['currency'] : 'EUR');
         $trip->setBudgetTotalMinor(isset($payload['budgetTotalMinor']) && is_int($payload['budgetTotalMinor']) ? $payload['budgetTotalMinor'] : null);
         $trip->setNotes(is_string($payload['notes'] ?? null) ? $payload['notes'] : null);
+        $trip->setMobility(is_string($payload['mobility'] ?? null) ? $payload['mobility'] : null);
 
         $placesBySlug = [];
         foreach ($places as $place) {

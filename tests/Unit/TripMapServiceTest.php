@@ -114,4 +114,45 @@ final class TripMapServiceTest extends TestCase
         self::assertSame('V', $map->transitStops[0]->note);
         self::assertFalse(array_map(static fn ($marker) => $marker->kind, $map->markers) === ['transit'], 'Haltestellen liegen nicht in der Standard-Marker-Ebene.');
     }
+    public function testRoutedDayUsesSegmentGeometryInsteadOfAirLine(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $places = TestDestinationFactory::places($destination);
+
+        $trip = \App\Tests\Support\TripFactoryForTests::tripWithTwoDays($destination, $places[0], $places[1]);
+        $day = $trip->getDays()->first();
+        \assert($day instanceof \App\Entity\TripDay);
+        $activities = $day->getActivities()->toArray();
+        \assert($activities[0] instanceof \App\Entity\TripActivity && $activities[1] instanceof \App\Entity\TripActivity);
+
+        $segment = new \App\Entity\TripRouteSegment($day, 'walk', 3200, 2400, \App\Entity\TripRouteSegment::SOURCE_ORS);
+        $segment->setFromActivity($activities[0]);
+        $segment->setToActivity($activities[1]);
+        $segment->setGeometry([[38.6916, -9.2160], [38.70, -9.18], [38.7118, -9.1300]]);
+
+        $map = (new TripMapService())->buildMap($trip, [], [], [], [$segment]);
+
+        self::assertCount(1, $map->routes);
+        $route = $map->routes[0];
+        self::assertSame('ors', $route->source);
+        self::assertSame(3200, $route->distanceMeters);
+        self::assertSame(2400, $route->durationSeconds);
+        self::assertCount(3, $route->points, 'Die echte Geometrie ersetzt die Luftlinie.');
+        self::assertTrue($map->hasRoutedRoutes());
+    }
+
+    public function testAirLineStaysWithoutSegments(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $places = TestDestinationFactory::places($destination);
+        $trip = \App\Tests\Support\TripFactoryForTests::tripWithTwoDays($destination, $places[0], $places[1]);
+
+        $map = (new TripMapService())->buildMap($trip, [], []);
+
+        self::assertCount(1, $map->routes);
+        self::assertNull($map->routes[0]->source);
+        self::assertFalse($map->hasRoutedRoutes());
+    }
 }

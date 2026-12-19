@@ -8,6 +8,7 @@ use App\Dto\TripPlanningRequest;
 use App\Entity\TripPlanningSession;
 use App\Message\EnrichDestinationMessage;
 use App\Message\GenerateTripMessage;
+use App\Message\GenerateTripRouteSegmentsMessage;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
@@ -51,9 +52,10 @@ final class GenerateTripHandler
 
         $retryMessage = null;
         $enrichMessage = null;
+        $segmentsMessage = null;
         $retryStamps = [];
 
-        $this->entityManager->wrapInTransaction(function () use ($token, $tokenPrefix, $attempt, &$retryMessage, &$retryStamps, &$enrichMessage): void {
+        $this->entityManager->wrapInTransaction(function () use ($token, $tokenPrefix, $attempt, &$retryMessage, &$retryStamps, &$enrichMessage, &$segmentsMessage): void {
             $session = $this->sessionRepository->findOneByToken($token);
             if ($session === null) {
                 $this->logger->warning('GenerateTripMessage for unknown session.', ['token_prefix' => $tokenPrefix]);
@@ -151,6 +153,10 @@ final class GenerateTripHandler
             );
             $trip->setDestination($destination);
 
+            // RI-7: Streckensegmente entstehen asynchron ausserhalb des
+            // Render-Pfads; ohne Routing-Daten bleibt die Luftlinie.
+            $segmentsMessage = new GenerateTripRouteSegmentsMessage((int) $trip->getId());
+
             $session->setTrip($trip);
             $session->setUsedAi($result['usedAi']);
             $session->setWarnings($result['warnings']);
@@ -160,6 +166,10 @@ final class GenerateTripHandler
 
         // M1: dispatches happen strictly outside the database transaction so
         // the pessimistic session lock is not extended by messaging.
+        if ($segmentsMessage !== null) {
+            $this->messageBus->dispatch($segmentsMessage);
+        }
+
         if ($enrichMessage !== null) {
             try {
                 $this->messageBus->dispatch($enrichMessage);

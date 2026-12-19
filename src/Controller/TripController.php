@@ -18,6 +18,7 @@ use App\Repository\TripActivityRepository;
 use App\Repository\TripLodgingRepository;
 use App\Repository\TransitStopRepository;
 use App\Repository\TripRepository;
+use App\Repository\TripRouteSegmentRepository;
 use App\Security\TripVoter;
 use App\Service\Billing\PremiumService;
 use App\Service\Trip\PlannedPlaceValidator;
@@ -28,6 +29,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use App\Message\GenerateTripRouteSegmentsMessage;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -47,6 +50,8 @@ final class TripController extends AbstractController
         private readonly TripLodgingRepository $lodgingRepository,
         private readonly PlannedPlaceValidator $plannedPlaceValidator,
         private readonly TransitStopRepository $transitStopRepository,
+        private readonly MessageBusInterface $messageBus,
+        private readonly TripRouteSegmentRepository $routeSegmentRepository,
     ) {
     }
 
@@ -72,7 +77,8 @@ final class TripController extends AbstractController
             $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
             $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
             $transitStops = $this->transitStopRepository->findByDestinationOrderedByName($destination);
-            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops);
+            $routeSegments = $this->routeSegmentRepository->findByTrip($trip);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments);
         }
 
         return $this->render('trips/show.html.twig', [
@@ -130,6 +136,7 @@ final class TripController extends AbstractController
         }
 
         $this->activityRepository->remove($activity);
+        $this->messageBus->dispatch(new GenerateTripRouteSegmentsMessage((int) $trip->getId()));
         $this->addFlash('success', 'Aktivitaet entfernt.');
 
         return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
@@ -211,6 +218,7 @@ final class TripController extends AbstractController
         $activity = new TripActivity($day, $input->title, $input->startMinutes, $input->durationMinutes);
         $day->addActivity($activity);
         $this->activityRepository->save($activity);
+        $this->messageBus->dispatch(new GenerateTripRouteSegmentsMessage((int) $trip->getId()));
 
         $this->addFlash('success', 'Aktivitaet hinzugefügt.');
 
@@ -289,6 +297,7 @@ final class TripController extends AbstractController
         $meal->setPlace($place);
         $day->addActivity($meal);
         $this->activityRepository->save($meal);
+        $this->messageBus->dispatch(new GenerateTripRouteSegmentsMessage((int) $trip->getId()));
 
         $this->addFlash('success', sprintf('„%s" wurde als Mahlzeit in den Plan aufgenommen.', $place->getName()));
 

@@ -11,7 +11,9 @@ use App\Entity\Accommodation;
 use App\Entity\Place;
 use App\Entity\Trip;
 use App\Entity\TransitStop;
+use App\Entity\TripActivity;
 use App\Entity\TripDay;
+use App\Entity\TripRouteSegment;
 use App\Tourism\GastronomyCategories;
 
 /**
@@ -25,19 +27,29 @@ use App\Tourism\GastronomyCategories;
 final class TripMapService
 {
     /**
-     * @param list<Accommodation> $accommodations
-     * @param list<Place>         $gastronomy
-     * @param list<TransitStop>   $transitStops RI-6: zugeschaltbare eigene Ebene
+     * @param list<Accommodation>    $accommodations
+     * @param list<Place>            $gastronomy
+     * @param list<TransitStop>      $transitStops RI-6: zugeschaltbare eigene Ebene
+     * @param list<TripRouteSegment> $routeSegments RI-7: echte Strecken, wenn vorhanden
      */
-    public function buildMap(Trip $trip, array $accommodations, array $gastronomy, array $transitStops = []): TripMapView
+    public function buildMap(Trip $trip, array $accommodations, array $gastronomy, array $transitStops = [], array $routeSegments = []): TripMapView
     {
         $markers = [];
         $routes = [];
         $transitMarkers = [];
 
+        $chainSegmentsByDay = [];
+        foreach ($routeSegments as $segment) {
+            \assert($segment instanceof TripRouteSegment);
+            if ($segment->getFromActivity() !== null && $segment->getToActivity() !== null && $segment->getGeometry() !== null) {
+                $chainSegmentsByDay[$segment->getDay()->getId()][] = $segment;
+            }
+        }
+
         foreach ($trip->getDays() as $day) {
             \assert($day instanceof TripDay);
             $dayPlaces = [];
+            $dayActivities = [];
             foreach ($day->getActivities() as $activity) {
                 $place = $activity->getPlace();
                 if ($place === null) {
@@ -45,6 +57,7 @@ final class TripMapService
                 }
 
                 $dayPlaces[] = $place;
+                $dayActivities[] = $activity;
                 $markers[] = new MapMarker(
                     $place->getLatitude(),
                     $place->getLongitude(),
@@ -60,7 +73,13 @@ final class TripMapService
                     $points[] = ['lat' => $place->getLatitude(), 'lon' => $place->getLongitude()];
                     $labels[] = $place->getName();
                 }
-                $routes[] = new MapRoute($points, $labels, $day->getDayIndex());
+
+                $realRoute = $this->buildRoutedDay($day, $dayActivities, $chainSegmentsByDay[$day->getId()] ?? []);
+                if ($realRoute !== null) {
+                    $routes[] = $realRoute;
+                } else {
+                    $routes[] = new MapRoute($points, $labels, $day->getDayIndex());
+                }
             }
         }
 
@@ -121,5 +140,55 @@ final class TripMapService
             $destination?->getName() ?? '',
             $transitMarkers,
         );
+    }
+
+    /**
+     * Builds the day route from real segment geometries when the chain of
+     * consecutive place-bound activities is complete; null keeps the
+     * existing straight-line route.
+     *
+     * @param list<TripActivity>     $activities
+     * @param list<TripRouteSegment> $segments
+     */
+    private function buildRoutedDay(TripDay $day, array $activities, array $segments): ?MapRoute
+    {
+        if (count($activities) < 2 || $segments === []) {
+            return null;
+        }
+
+        $segmentByPair = [];
+        foreach ($segments as $segment) {
+            $from = $segment->getFromActivity();
+            $to = $segment->getToActivity();
+            \assert($from instanceof TripActivity && $to instanceof TripActivity);
+            $segmentByPair[$from->getId().'-'.$to->getId()] = $segment;
+        }
+
+        $points = [];
+        $labels = [];
+        $distanceMeters = 0;
+        $durationSeconds = 0;
+
+        for ($index = 1, $count = count($activities); $index < $count; ++$index) {
+            $from = $activities[$index - 1];
+            $to = $activities[$index];
+            $segment = $segmentByPair[$from->getId().'-'.$to->getId()] ?? null;
+
+            if ($segment === null) {
+                return null;
+            }
+
+            foreach ($segment->getGeometry() ?? [] as $coordinate) {
+                $points[] = ['lat' => $coordinate[0], 'lon' => $coordinate[1]];
+            }
+
+            $labels[] = $from->getTitle();
+            $distanceMeters += $segment->getDistanceMeters();
+            $durationSeconds += $segment->getDurationSeconds();
+        }
+
+        $labels[] = $activities[count($activities) - 1]->getTitle();
+
+        return new MapRoute($points, $labels, $day->getDayIndex(), TripRouteSegment::SOURCE_ORS, $distanceMeters, $durationSeconds);
     }
 }
