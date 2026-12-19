@@ -3,7 +3,7 @@ name: Monitoring (Produktion)
 # Taeglicher Betriebscheck per SSH auf dem Produktions-VPS. Prueft, dass der
 # Messenger-Worker laeuft, kein alter Queue-Backlog existiert und die
 # Enrichment-Laeufe der letzten 24 Stunden nicht haeufig fehlgeschlagen sind.
-# Schedule-Workfires laufen nur auf dem default branch; bei Fehlschlag
+# Schedule-Workflows laufen nur auf dem default branch; bei Fehlschlag
 # benachrichtigt GitHub per E-Mail (Repo-Watch aktiv halten).
 # Benoetigt dieselben Secrets wie deploy.yml:
 #   SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH
