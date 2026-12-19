@@ -1,8 +1,11 @@
 name: CI
 
+# Push-Trigger nur auf main: pull_request deckt die Branches ab,
+# andernfalls laeuft jeder Commit doppelt und verdoppelt die
+# Actions-Minuten des Kontos (GastroOS und YourTrip teilen das Budget).
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 jobs:
