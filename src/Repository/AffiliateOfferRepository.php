@@ -36,6 +36,19 @@ final class AffiliateOfferRepository extends ServiceEntityRepository
         return $offer;
     }
 
+    /** @return list<AffiliateOffer> */
+    public function findAdvertisedTransportForDestination(\App\Entity\Destination $destination, int $limit = 3): array
+    {
+        $offers = $this->findAdvertisedForDestination($destination, 50);
+
+        $transport = array_values(array_filter(
+            $offers,
+            static fn (AffiliateOffer $offer) => $offer->getContext() === AffiliateOffer::CONTEXT_TRANSPORT,
+        ));
+
+        return array_slice($transport, 0, $limit);
+    }
+
     public function isAdvertised(AffiliateOffer $offer): bool
     {
         return $offer->isActive()
