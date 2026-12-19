@@ -63,6 +63,37 @@ final class PhotonTourismGatewayTest extends TestCase
         self::assertStringContainsString('osm_tag=amenity%3Arestaurant', $urls[3]);
     }
 
+    public function testFindActivitiesMapsLeisureAndSportTags(): void
+    {
+        /** @var list<string> $urls */
+        $urls = [];
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$urls): MockResponse {
+            $urls[] = $url;
+
+            return new MockResponse(json_encode(['features' => [
+                ['properties' => ['osm_type' => 'N', 'osm_id' => 1, 'osm_key' => 'leisure', 'osm_value' => 'marina', 'name' => 'Yachthafen'], 'geometry' => ['coordinates' => [10.6, 53.8]]],
+                ['properties' => ['osm_type' => 'N', 'osm_id' => 2, 'osm_key' => 'sport', 'osm_value' => 'swimming', 'name' => 'Ostseebad'], 'geometry' => ['coordinates' => [10.6, 53.8]]],
+                ['properties' => ['osm_type' => 'N', 'osm_id' => 3, 'osm_key' => 'sport', 'osm_value' => 'hiking', 'name' => 'Wanderweg'], 'geometry' => ['coordinates' => [10.6, 53.8]]],
+                ['properties' => ['osm_type' => 'N', 'osm_id' => 4, 'osm_key' => 'leisure', 'osm_value' => 'nature_reserve', 'name' => 'Naturschutzgebiet'], 'geometry' => ['coordinates' => [10.6, 53.8]]],
+                ['properties' => ['osm_type' => 'N', 'osm_id' => 5, 'osm_key' => 'sport', 'osm_value' => 'unknown_sport', 'name' => 'Ignoriert'], 'geometry' => ['coordinates' => [10.6, 53.8]]],
+            ]], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new PhotonTourismGateway(new PhotonHttpClient($client, 'https://photon.test', 0), 15000);
+
+        $activities = $gateway->findActivities($this->destination(), 10);
+
+        self::assertCount(4, $activities);
+        self::assertSame('water_sports', $activities[0]->category);
+        self::assertSame('water_sports', $activities[1]->category, 'sport=swimming ist Wassersport.');
+        self::assertSame('hiking', $activities[2]->category, 'sport=hiking ist Wandern.');
+        self::assertSame('hiking', $activities[3]->category, 'leisure=nature_reserve ist Wandern.');
+
+        self::assertCount(1, $urls);
+        self::assertStringContainsString('osm_tag=leisure%3Amarina', $urls[0]);
+        self::assertStringContainsString('osm_tag=sport%3Aswimming', $urls[0]);
+    }
+
     public function testDestinationWithoutCoordinatesDoesNotCallApi(): void
     {
         $client = new MockHttpClient(static function (): MockResponse {

@@ -30,14 +30,14 @@ final class PlanController extends AbstractController
     private const int RATE_LIMIT = 20;
     private const int RATE_WINDOW_SECONDS = 3600;
 
-    /** AP-3/AP-5 + KI-Pflicht: AI generation attempts per IP per day; beyond
+    /** AP-3 + KI-Pflicht: AI generation attempts per user per day; beyond
      * this limit the session fails transparently (no deterministic fallback
      * any more, requirement 1). */
     private const int AI_RATE_LIMIT = 10;
     private const int AI_RATE_WINDOW_SECONDS = 86400;
 
-    /** AP-5: anonymous planning sessions per IP per hour (cache-based,
-     * hashed; no personal data is stored persistently). */
+    /** Planning sessions per user per hour (cache-based). Planning requires
+     *  an authenticated account, so limits are keyed by user id. */
     private const int SESSION_LIMIT = 10;
     private const int SESSION_WINDOW_SECONDS = 3600;
 
@@ -55,10 +55,10 @@ final class PlanController extends AbstractController
     }
 
     #[Route('/plan/new', name: 'app_plan_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, #[CurrentUser] ?User $user): Response
+    public function new(Request $request, #[CurrentUser] User $user): Response
     {
         if ($request->isMethod('POST')) {
-            $bucket = 'plan_new.' . ($request->getClientIp() ?? 'unknown');
+            $bucket = 'plan_new.user.' . $user->getId();
             if (!$this->rateLimiter->allow($bucket, self::RATE_LIMIT, self::RATE_WINDOW_SECONDS)) {
                 $this->addFlash('error', 'Zu viele Anfragen. Bitte versuche es später erneut.');
 
@@ -82,24 +82,23 @@ final class PlanController extends AbstractController
 
             $data->destinationSlug = $destination->getSlug();
 
-            $ipBucket = $request->getClientIp() ?? 'unknown';
-            if (!$this->rateLimiter->allow('plan_session.' . $ipBucket, self::SESSION_LIMIT, self::SESSION_WINDOW_SECONDS)) {
+            if (!$this->rateLimiter->allow('plan_session.user.' . $user->getId(), self::SESSION_LIMIT, self::SESSION_WINDOW_SECONDS)) {
                 $this->addFlash('error', 'Zu viele Planungssitzungen. Bitte versuche es in einer Stunde erneut.');
 
                 return $this->redirectToRoute('app_plan_new');
             }
 
-            // PB-6: Premium hebt das KI-Limit von 10 je Tag je IP auf ein
-            // Konto-Limit (PREMIUM_DAILY_AI_GENERATIONS, Env) auf; der
-            // Free-Tier bleibt unveraendert (10 je Tag je IP).
-            if ($user !== null && $this->premiumService->isPremiumActive($user)) {
+            // PB-6: Premium hebt das KI-Limit auf das Konto-Limit
+            // (PREMIUM_DAILY_AI_GENERATIONS, Env) an; der Free-Tier bleibt
+            // bei 10 Generierungen je Tag und Konto.
+            if ($this->premiumService->isPremiumActive($user)) {
                 $allowAi = $this->rateLimiter->allow(
                     'ai_generation.user.' . $user->getId(),
                     $this->premiumService->dailyAiGenerations(),
                     self::AI_RATE_WINDOW_SECONDS,
                 );
             } else {
-                $allowAi = $this->rateLimiter->allow('ai_generation.' . $ipBucket, self::AI_RATE_LIMIT, self::AI_RATE_WINDOW_SECONDS);
+                $allowAi = $this->rateLimiter->allow('ai_generation.user.' . $user->getId(), self::AI_RATE_LIMIT, self::AI_RATE_WINDOW_SECONDS);
             }
 
             $session = new TripPlanningSession(
@@ -108,6 +107,7 @@ final class PlanController extends AbstractController
                 $data,
                 $allowAi,
             );
+            $session->setUser($user);
             $this->sessionRepository->save($session);
 
             $this->messageBus->dispatch(new GenerateTripMessage($session->getToken()));
@@ -121,9 +121,9 @@ final class PlanController extends AbstractController
     }
 
     #[Route('/plan/{token}', name: 'app_plan_result', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
-    public function result(string $token): Response
+    public function result(string $token, #[CurrentUser] User $user): Response
     {
-        $session = $this->findSession($token);
+        $session = $this->findSession($token, $user);
 
         $trip = $session->getTrip();
         $map = null;
@@ -164,9 +164,9 @@ final class PlanController extends AbstractController
     }
 
     #[Route('/plan/{token}/status', name: 'app_plan_status', requirements: ['token' => '[a-f0-9]{64}'], methods: ['GET'])]
-    public function status(string $token): JsonResponse
+    public function status(string $token, #[CurrentUser] User $user): JsonResponse
     {
-        $session = $this->findSession($token);
+        $session = $this->findSession($token, $user);
 
         $response = new JsonResponse([
             'status' => $session->getStatus(),
@@ -179,9 +179,9 @@ final class PlanController extends AbstractController
     }
 
     #[Route('/plan/{token}/save', name: 'app_plan_save', requirements: ['token' => '[a-f0-9]{64}'], methods: ['POST'])]
-    public function save(string $token, Request $request, #[CurrentUser] ?User $user): RedirectResponse
+    public function save(string $token, Request $request, #[CurrentUser] User $user): RedirectResponse
     {
-        $session = $this->findSession($token);
+        $session = $this->findSession($token, $user);
         $this->assertCsrfTokenValid('plan_save', (string) $request->request->get('_token', ''));
 
         $trip = $session->getTrip();
@@ -192,13 +192,7 @@ final class PlanController extends AbstractController
             return $this->redirectToRoute('app_plan_result', ['token' => $token]);
         }
 
-        if ($trip->getUser() !== null && $trip->getUser()->getId() !== $user?->getId()) {
-            $this->addFlash('error', 'Diese Reise wurde bereits einem anderen Konto zugeordnet.');
-
-            return $this->redirectToRoute('app_plan_result', ['token' => $token]);
-        }
-
-        if ($user !== null && $trip->getUser() === null) {
+        if ($trip->getUser() === null) {
             // PB-6: Free-Tier speichert maximal PREMIUM_FREE_MAX_TRIPS
             // aktive Reisen; Premium ist unbegrenzt.
             if (!$this->premiumService->isPremiumActive($user)
@@ -214,8 +208,6 @@ final class PlanController extends AbstractController
             $trip->setUser($user);
             $this->tripRepository->save($trip);
             $this->addFlash('success', 'Die Reise wurde in deinem Konto gespeichert.');
-
-            return $this->redirectToRoute('app_trip_show', ['id' => (string) $trip->getId()]);
         }
 
         return $this->redirectToRoute('app_trip_show', ['id' => (string) $trip->getId()]);
@@ -238,10 +230,10 @@ final class PlanController extends AbstractController
         return $destination;
     }
 
-    private function findSession(string $token): TripPlanningSession
+    private function findSession(string $token, User $user): TripPlanningSession
     {
         $session = $this->sessionRepository->findOneByToken($token);
-        if ($session === null) {
+        if ($session === null || !$session->isOwnedBy($user)) {
             throw new NotFoundHttpException('Planungssitzung nicht gefunden.');
         }
 

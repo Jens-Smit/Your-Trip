@@ -114,6 +114,28 @@
         @apply underline text-accent;
     }
 
+    /* ---------- User menu dropdown ---------- */
+    .user-menu {
+        @apply relative;
+    }
+    .user-menu-trigger {
+        @apply flex items-center cursor-pointer text-white/90
+            hover:text-accent transition-colors list-none;
+    }
+    .user-menu-trigger::-webkit-details-marker {
+        display: none;
+    }
+    .user-menu-dropdown {
+        @apply absolute right-0 top-full mt-2 min-w-44 rounded-xl
+            bg-white text-primary shadow-lg shadow-primary/20 py-2 z-50
+            flex flex-col;
+    }
+    .user-menu-dropdown a,
+    .user-menu-dropdown .btn-link {
+        @apply block px-4 py-2 text-primary no-underline
+            hover:bg-secondary/60 hover:text-primary-dark text-left w-full;
+    }
+
     /* ---------- Hero ---------- */
     .hero {
         @apply bg-gradient-to-br from-secondary via-background to-accent/30

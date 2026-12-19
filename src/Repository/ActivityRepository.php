@@ -54,14 +54,41 @@ final class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
+     * Distinct categories actually assigned to activities, optionally
+     * limited to one destination. Used to build the category filter
+     * dropdown with only relevant options.
+     *
+     * @return list<string>
+     */
+    public function findUsedCategories(?Destination $destination = null): array
+    {
+        $qb = $this->createQueryBuilder('a')
+            ->select('DISTINCT a.category')
+            ->join('a.destination', 'd')
+            ->where('d.published = true')
+            ->orderBy('a.category', 'ASC');
+
+        if ($destination !== null) {
+            $qb->andWhere('a.destination = :destination')->setParameter('destination', $destination);
+        }
+
+        /** @var list<string> $result */
+        $result = $qb->getQuery()->getSingleColumnResult();
+
+        return $result;
+    }
+
+    /**
      * KI-freie Suche über alle gespeicherten Aktivitäten: Teilstring in
-     * Aktivitätsname oder Zielname, optional auf eine Destination begrenzt.
+     * Aktivitätsname oder Zielname, optional auf eine Destination und/oder
+     * Kategorie begrenzt.
      *
      * @return list<Activity>
      */
-    public function search(?string $query, ?Destination $destination, int $limit = 60): array
+    public function search(?string $query, ?Destination $destination, ?string $category = null, int $limit = 60): array
     {
         $query = trim((string) $query);
+        $category = trim((string) $category);
 
         $qb = $this->createQueryBuilder('a')
             ->join('a.destination', 'd')
@@ -71,6 +98,10 @@ final class ActivityRepository extends ServiceEntityRepository
 
         if ($destination !== null) {
             $qb->andWhere('a.destination = :destination')->setParameter('destination', $destination);
+        }
+
+        if ($category !== '') {
+            $qb->andWhere('a.category = :category')->setParameter('category', $category);
         }
 
         if ($query !== '') {

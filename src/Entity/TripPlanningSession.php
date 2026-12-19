@@ -51,6 +51,13 @@ class TripPlanningSession
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Trip $trip = null;
 
+    /** Planning sessions always belong to the authenticated user who
+     *  created them. Nullable only for legacy rows created before the
+     *  login requirement was introduced. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?User $user = null;
+
     public function __construct(string $token, string $destinationSlug, TripPlanningRequest $request, bool $allowAi = true)
     {
         $this->token = $token;
@@ -163,6 +170,21 @@ class TripPlanningSession
     public function setTrip(?Trip $trip): void
     {
         $this->trip = $trip;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): void
+    {
+        $this->user = $user;
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && $this->user !== null && $this->user->getId() === $user->getId();
     }
 
     public function isCompleted(): bool

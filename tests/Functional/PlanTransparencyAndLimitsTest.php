@@ -14,6 +14,16 @@ use App\Repository\TripPlanningSessionRepository;
  */
 final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 {
+    private \App\Entity\User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = $this->createUser('transparency@example.com');
+        $this->loginUser($this->user);
+    }
+
     public function testDraftIsLabelledAsAiGenerated(): void
     {
         $this->seedDestination();
@@ -54,8 +64,9 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 
         $rateLimiter = self::getContainer()->get(\App\Security\RateLimiter::class);
         \assert($rateLimiter instanceof \App\Security\RateLimiter);
+        $bucket = 'ai_generation.user.'.$this->user->getId();
         for ($i = 0; $i < 10; ++$i) {
-            self::assertTrue($rateLimiter->allow('ai_generation.127.0.0.1', 10, 86400));
+            self::assertTrue($rateLimiter->allow($bucket, 10, 86400));
         }
 
         $token = $this->submitValidPlanForm();

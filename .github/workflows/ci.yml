@@ -138,6 +138,9 @@ jobs:
     # deshalb als Prozess-Env festgelegt werden (Env gewinnt ueber Dotenv).
     env:
       DATABASE_URL: "sqlite:////home/runner/work/Your-Trip/Your-Trip/var/e2e.db"
+      # Mehrere Specs registrieren je Projekt ein Konto von 127.0.0.1;
+      # das produktive Default-Limit (5/h) wuerde die Suite ausbremsen.
+      REGISTRATION_LIMIT_PER_HOUR: "20"
     steps:
       - name: Checkout
         uses: actions/checkout@v4

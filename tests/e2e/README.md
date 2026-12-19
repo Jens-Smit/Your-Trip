@@ -23,8 +23,8 @@ kein Fallback mehr).
 
 ## Abdeckung
 
-- `specs/auth.spec.ts`: Registrierung, Login, Logout, Konto-Link
-- `specs/trip.spec.ts`: Anonyme Planung, Registrierung, Speichern, Übersicht
+- `specs/auth.spec.ts`: Registrierung, Login, Logout, User-Dropdown (Konto-Link)
+- `specs/trip.spec.ts`: Planung mit Konto (Registrierung/Login Pflicht), Entwurf-Ansicht; anonymer Zugriff auf `/plan/new` wird zum Login weitergeleitet
 - `specs/affiliate.spec.ts`: Destination-Übersicht, Affiliate-Redirect nur
   für existierende Angebote (kein Open Redirect)
 

@@ -101,15 +101,9 @@
         </div>
     {% endfor %}
 
-    {% if app.user %}
-        <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
-            <input type="hidden" name="_token" value="{{ csrf_token('plan_save') }}">
-            <button class="btn" type="submit">Reise in meinem Konto speichern</button>
-        </form>
-    {% else %}
-        <p class="muted">Zum dauerhaften Speichern brauchst du ein Konto.</p>
-        <a class="btn" href="{{ path('app_register') }}">Registrieren</a>
-        <a class="btn" href="{{ path('app_login') }}">Anmelden</a>
-    {% endif %}
+    <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('plan_save') }}">
+        <button class="btn" type="submit">Reise in meinem Konto speichern</button>
+    </form>
 {% endif %}
 {% endblock %}

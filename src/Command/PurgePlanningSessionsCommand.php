@@ -13,7 +13,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
     name: 'app:planning-sessions:purge',
-    description: 'Deletes expired anonymous trip planning sessions and their unsaved trip drafts.',
+    description: 'Deletes expired trip planning sessions and their unsaved trip drafts.',
 )]
 final class PurgePlanningSessionsCommand extends Command
 {

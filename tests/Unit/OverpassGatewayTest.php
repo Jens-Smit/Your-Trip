@@ -93,6 +93,42 @@ final class OverpassGatewayTest extends TestCase
         self::assertSame('restaurant', $gastronomy[0]->category);
     }
 
+    public function testFindActivitiesMapsLeisureAndSportTags(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
+            $body = $options['body'] ?? '';
+            $bodyString = is_string($body) ? $body : '';
+            parse_str($bodyString, $formFields);
+            $queryData = $formFields['data'] ?? '';
+            $overpassQuery = is_string($queryData) ? $queryData : '';
+            self::assertStringContainsString('nwr[leisure~"^(', $overpassQuery);
+            self::assertStringContainsString('nwr[sport~"^(', $overpassQuery);
+            self::assertStringContainsString('swimming', $overpassQuery);
+            self::assertStringContainsString('nature_reserve', $overpassQuery);
+
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 1, 'lat' => 53.8, 'lon' => 10.6, 'tags' => ['leisure' => 'marina', 'name' => 'Yachthafen']],
+                    ['type' => 'node', 'id' => 2, 'lat' => 53.8, 'lon' => 10.6, 'tags' => ['sport' => 'swimming', 'name' => 'Ostseebad']],
+                    ['type' => 'way', 'id' => 3, 'center' => ['lat' => 53.9, 'lon' => 10.7], 'tags' => ['leisure' => 'nature_reserve', 'name' => 'Nature Reserve']],
+                    ['type' => 'node', 'id' => 4, 'lat' => 53.8, 'lon' => 10.6, 'tags' => ['sport' => 'skiing', 'name' => 'Skilift']],
+                    ['type' => 'node', 'id' => 5, 'lat' => 53.8, 'lon' => 10.6, 'tags' => ['leisure' => 'unknown_value', 'name' => 'Ignoriert']],
+                    ['type' => 'node', 'id' => 6, 'lat' => 53.8, 'lon' => 10.6, 'tags' => ['leisure' => 'park']],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+
+        $activities = $gateway->findActivities($this->destination(), 10);
+
+        self::assertCount(4, $activities);
+        self::assertSame('water_sports', $activities[0]->category, 'marina ist Wassersport.');
+        self::assertSame('water_sports', $activities[1]->category, 'sport=swimming ist Wassersport.');
+        self::assertSame('hiking', $activities[2]->category, 'nature_reserve ist Wandern.');
+        self::assertSame('sports', $activities[3]->category, 'sport=skiing ist Sport.');
+    }
+
     public function testDestinationWithoutCoordinatesYieldsNoApiCall(): void
     {
         $client = new MockHttpClient(static function (): MockResponse {

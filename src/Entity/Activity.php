@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\ActivityRepository;
+use App\Tourism\ActivityCategories;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -15,12 +16,12 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: ActivityRepository::class)]
 class Activity
 {
-    public final const CATEGORY_TOUR = 'tour';
-    public final const CATEGORY_THEME_PARK = 'theme_park';
-    public final const CATEGORY_WATER_SPORTS = 'water_sports';
-    public final const CATEGORY_HIKING = 'hiking';
-    public final const CATEGORY_SPORTS = 'sports';
-    public final const CATEGORY_OTHER = 'other';
+    public final const CATEGORY_TOUR = ActivityCategories::TOUR;
+    public final const CATEGORY_THEME_PARK = ActivityCategories::THEME_PARK;
+    public final const CATEGORY_WATER_SPORTS = ActivityCategories::WATER_SPORTS;
+    public final const CATEGORY_HIKING = ActivityCategories::HIKING;
+    public final const CATEGORY_SPORTS = ActivityCategories::SPORTS;
+    public final const CATEGORY_OTHER = ActivityCategories::OTHER;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

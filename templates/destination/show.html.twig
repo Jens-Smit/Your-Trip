@@ -33,11 +33,21 @@
 </div>
 
 <h2 class="text-2xl font-bold text-primary mt-10">Aktivitäten</h2>
+{% if usedCategories|length > 1 %}
+<nav class="flex flex-wrap gap-2 mt-2" aria-label="Aktivitäten nach Kategorie filtern">
+    <a class="btn btn-sm" href="{{ path('app_activity_index', { destination: destination.slug }) }}">Alle</a>
+    {% for cat in usedCategories %}
+        <a class="btn btn-sm" href="{{ path('app_activity_index', { destination: destination.slug, category: cat }) }}">{{ categoryLabels[cat] ?? cat }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
 <div class="card-grid mt-4">
     {% for activity in activities %}
         <div class="card">
             <h3>{{ activity.name }}</h3>
-            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivität'}[activity.category] ?? activity.category }}</p>
+            <p class="muted">
+                <a href="{{ path('app_activity_index', { destination: destination.slug, category: activity.category }) }}">{{ categoryLabels[activity.category] ?? activity.category }}</a>
+            </p>
         </div>
     {% else %}
         <p>Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
@@ -60,6 +70,11 @@
 {% endif %}
 
 <p class="mt-10">
-    <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Individuelle Reise nach {{ destination.name }} planen</a>
+    {% if app.user %}
+        <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Individuelle Reise nach {{ destination.name }} planen</a>
+    {% else %}
+        <a class="btn btn-accent" href="{{ path('app_login') }}">Individuelle Reise nach {{ destination.name }} planen</a>
+        <span class="muted"> – dafür musst du angemeldet sein.</span>
+    {% endif %}
 </p>
 {% endblock %}

@@ -12,6 +12,7 @@ use App\Repository\AffiliateOfferRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use App\Security\RateLimiter;
+use App\Tourism\ActivityCategories;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -100,6 +101,8 @@ final class DestinationController extends AbstractController
             'places' => $this->placeRepository->findByDestination($destination),
             'activities' => $this->activityRepository->findByDestinationOrderedByName($destination),
             'affiliateOffers' => $this->affiliateOfferRepository->findAdvertisedForDestination($destination),
+            'categoryLabels' => ActivityCategories::labels(),
+            'usedCategories' => $this->activityRepository->findUsedCategories($destination),
         ]);
     }
 }

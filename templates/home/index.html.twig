@@ -8,7 +8,17 @@
         YourTrip verbindet Reiseinspiration, KI-gestützte Reiseplanung und alle
         Reiseunterlagen an einem Ort – realistisch, nachvollziehbar und mobil nutzbar.
     </p>
-    <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Meine Reise planen</a>
+    {% if app.user %}
+        <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Meine Reise planen</a>
+        <p class="mt-4"><a href="{{ path('app_pricing') }}">Premium entdecken →</a></p>
+    {% else %}
+        <a class="btn btn-accent" href="{{ path('app_login') }}">Meine Reise planen</a>
+        <p class="muted mt-2">Zum Planen musst du angemeldet sein –
+            <a href="{{ path('app_login') }}">Anmelden</a> oder
+            <a href="{{ path('app_register') }}">kostenlos registrieren</a>.
+        </p>
+        <p class="mt-4"><a href="{{ path('app_pricing') }}">Premium entdecken →</a></p>
+    {% endif %}
 </section>
 
 <section>

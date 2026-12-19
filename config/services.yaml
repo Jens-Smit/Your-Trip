@@ -4,12 +4,14 @@ parameters:
     # Umgebungen ohne zusaetzliche Env-Variable funktionieren (kein 500 auf
     # der Startseite).
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
+    # AP-5: Registrierungen pro Stunde und IP (Default 5; E2E erhoeht darueber).
+    env(REGISTRATION_LIMIT_PER_HOUR): 5
     app.geonames.min_request_interval_ms: 1200
     app.overpass.min_request_interval_ms: 2000
     app.photon.min_request_interval_ms: 1200
     app.geo.default_min_city_population: 15000
     app.geo.import_admin2: false
-    app.enrich.ttl_days: 30
+    app.enrich.ttl_days: 1
     app.enrich.max_items_per_type: 50
     app.enrich.search_radius_meters: 15000
     # AP-3: global daily AI token budget (provider cost cap). When the

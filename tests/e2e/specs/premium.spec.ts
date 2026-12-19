@@ -31,7 +31,8 @@ test('checkout requires both mandatory checkboxes', async ({ page }) => {
   await page.fill('#username', email);
   await page.fill('#password', password);
   await page.getByRole('button', { name: 'Anmelden' }).click();
-  await expect(page.getByRole('link', { name: 'Konto' })).toBeVisible();
+  await page.getByLabel('Benutzermenü').click();
+  await expect(page.locator('.user-menu-dropdown').getByRole('link', { name: 'Konto', exact: true })).toBeVisible();
 
   await page.goto('/pricing');
 

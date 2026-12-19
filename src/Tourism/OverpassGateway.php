@@ -91,12 +91,17 @@ final class OverpassGateway implements TourismDataGatewayInterface
     /** @return list<ActivityRecord> */
     public function findActivities(Destination $destination, int $limit): array
     {
-        $elements = $this->query($destination, [$this->leisureFilter()]);
+        $filters = [$this->tagFilter('leisure', array_keys(OsmCategoryCatalog::ACTIVITY_TAGS))];
+        foreach (OsmCategoryCatalog::ACTIVITY_EXTRA_TAGS as $key => $values) {
+            $filters[] = $this->tagFilter($key, array_keys($values));
+        }
+
+        $elements = $this->query($destination, $filters);
 
         $records = [];
         foreach ($elements as $element) {
-            $value = $this->tags($element)['leisure'] ?? null;
-            if (!is_string($value) || !isset(OsmCategoryCatalog::ACTIVITY_TAGS[$value])) {
+            $category = $this->activityCategory($element);
+            if ($category === null) {
                 continue;
             }
 
@@ -109,7 +114,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
             $records[] = new ActivityRecord(
                 $this->externalId($element),
                 $name,
-                OsmCategoryCatalog::ACTIVITY_TAGS[$value],
+                $category,
                 $coordinates[0],
                 $coordinates[1],
             );
@@ -253,9 +258,25 @@ final class OverpassGateway implements TourismDataGatewayInterface
         return sprintf('%s/%s', $type !== '' ? $type : 'n', is_int($id) ? (string) $id : $this->stringVal($id));
     }
 
-    private function leisureFilter(): string
+    /**
+     * @param array<string, mixed> $element
+     */
+    private function activityCategory(array $element): ?string
     {
-        return $this->tagFilter('leisure', array_keys(OsmCategoryCatalog::ACTIVITY_TAGS));
+        $tags = $this->tags($element);
+        $leisure = $tags['leisure'] ?? null;
+        if (is_string($leisure) && isset(OsmCategoryCatalog::ACTIVITY_TAGS[$leisure])) {
+            return OsmCategoryCatalog::ACTIVITY_TAGS[$leisure];
+        }
+
+        foreach (OsmCategoryCatalog::ACTIVITY_EXTRA_TAGS as $key => $values) {
+            $value = $tags[$key] ?? null;
+            if (is_string($value) && isset($values[$value])) {
+                return $values[$value];
+            }
+        }
+
+        return null;
     }
 
     /**

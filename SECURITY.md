@@ -30,25 +30,25 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
 - KI-Ausgaben werden strukturell validiert, bevor Daten persistiert werden.
 - Validierung aller Nutzereingaben (Validator-Constraints + Form-Types);
   manuelle POST-Parameter laufen über validierte DTOs (`TripActivityInput`).
-- Anonyme Planungssitzungen über 64-Zeichen-Zufallstoken, keine Sequential-IDs;
-  Tokens laufen nach 48 Stunden ab (HTTP 404 danach), Antworten mit
-  `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
+- Planungssitzungen nur für angemeldete Nutzer (`/plan` hinter `ROLE_USER`)
+  über 64-Zeichen-Zufallstoken, keine Sequential-IDs; Sitzungen sind dem
+  erstellenden Konto zugeordnet, fremde Tokens liefern HTTP 404 (keine
+  Existenz-Preisgabe). Tokens laufen nach 48 Stunden ab (HTTP 404 danach),
+  Antworten mit `Cache-Control: no-store` und `Referrer-Policy: no-referrer`.
 - Rate Limiting: cache-basiert für den Plan-Wizard (20/Fenster), den
   Companion und den Affiliate-Redirect (`/out/affiliate/{id}`,
   60 Anfragen/Stunde). Login: `login_throttling` mit 5 Versuchen pro 15
   Minuten je Benutzername und IP (`src/Security/LoginRateLimiter.php`);
   Registrierung: 5 Registrierungen pro Stunde und IP. Überschreitung wird
   mit HTTP 429 bzw. einer allgemeinen Fehlermeldung beantwortet (AP-5).
-- AP-5: Anonyme Planungssitzungen sind auf 10 Sitzungen pro Stunde und IP
-  begrenzt (cache-basiert, Hash des Bucket-Namens; keine IP dauerhaft
-  gespeichert). Das 11. Erstellen wird mit einer allgemeinen Fehlermeldung
-  abgelehnt.
-- AP-3: KI-Kostendeckelung: höchstens 10 KI-Generierungen pro IP und Tag
-  (`ai_generation.<ip>`); darüber hinaus erhalten Nutzer weiterhin Pläne,
-  aber deterministisch ohne Anbieteraufruf. Zusäglich begrenzt ein
-  globales Tagesbudget (`AI_DAILY_TOKEN_BUDGET`, Standard 500000 Token)
-  die Anbieterkosten (`AiUsageGuard`); bei Erschöpfung greift der
-  Fallback. Der Fallback ist in der UI transparent als solcher gekennzeichnet.
+- AP-5: Planungssitzungen sind auf 10 Sitzungen pro Stunde und Konto
+  begrenzt (cache-basiert, Hash des Bucket-Namens). Das 11. Erstellen wird
+  mit einer allgemeinen Fehlermeldung abgelehnt.
+- AP-3: KI-Kostendeckelung: höchstens 10 KI-Generierungen pro Konto und Tag
+  (`ai_generation.user.<id>`); bei Erreichung schlägt die Sitzung
+  transparent fehl (KI-Pflicht, kein deterministischer Fallback).
+  Zusätzlich begrenzt ein globales Tagesbudget (`AI_DAILY_TOKEN_BUDGET`,
+  Standard 500000 Token) die Anbieterkosten (`AiUsageGuard`).
 - Secrets: keine produktiven Secrets im Repository oder Docker-Image;
   `APP_SECRET`, `DATABASE_URL`, `MISTRAL_API_KEY`, `SENTRY_DSN` etc. werden
   ausschließlich zur Laufzeit injiziert. Das Deployment
@@ -60,7 +60,7 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   (`sentry/sentry-symfony`, `send_default_pii: false`); der Deployment-Check
   verlangt den DSN in Produktion.
 - Bereinigung und Aufbewahrungsfristen (AP-7):
-  - Anonyme Planungssitzungen: 48 Stunden, danach Löschung inklusive nicht
+  - Planungssitzungen: 48 Stunden, danach Löschung inklusive nicht
     gespeicherter Entwürfe (`app:planning-sessions:purge`, täglich per Cron).
   - Anwendungslogs: rotierende Dateien, Standard 14 Tage
     (`MONOLOG_MAX_FILES`, Monolog-Handler `rotating_file`). In Logs werden

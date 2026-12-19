@@ -44,7 +44,7 @@ final class MetricsReportCommand extends Command
         $output->writeln('YourTrip Metriken (nur aggregierte Zaehler, keine personenbezogenen Daten):');
         $output->writeln(sprintf('- Konten gesamt: %d', $this->userRepository->count([])));
         $output->writeln(sprintf('- Gespeicherte Reisen gesamt: %d', $this->tripRepository->count([])));
-        $output->writeln(sprintf('- Anonyme Planungssitzungen gesamt: %d', $this->sessionRepository->count([])));
+        $output->writeln(sprintf('- Planungssitzungen gesamt: %d', $this->sessionRepository->count([])));
         $output->writeln(sprintf('- Veroeffentlichte Destinationen: %d', $this->destinationRepository->count(['published' => true])));
         $output->writeln(sprintf('- Affiliate-Klicks gesamt: %d', $this->clickRepository->count([])));
         $output->writeln(sprintf('- Affiliate-Klicks (7 Tage): %d', $this->clickRepository->countSince($since7d)));

@@ -1,7 +1,8 @@
 import { test, expect } from './fixtures';
 
 /**
- * AP-9: registration and login core journey.
+ * AP-9: registration and login core journey. Account links live in the
+ * user-icon dropdown (details/summary) in the header.
  */
 test('register, log in and log out', async ({ page }) => {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.com`;
@@ -26,8 +27,23 @@ test('register, log in and log out', async ({ page }) => {
   await page.getByRole('button', { name: 'Anmelden' }).click();
 
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: 'Konto' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Abmelden' }).click();
-  await expect(page.getByRole('link', { name: 'Anmelden' })).toBeVisible();
+  // Logged in: planning link is top-level, account links live in the
+  // user-icon dropdown (details/summary). Exact/scoped locators avoid
+  // substring collisions with the hero button ("Meine Reise planen").
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  const dropdown = page.locator('.user-menu-dropdown');
+
+  await expect(nav.getByRole('link', { name: 'Reise planen', exact: true })).toBeVisible();
+  await page.getByLabel('Benutzermenü').click();
+  await expect(dropdown.getByRole('link', { name: 'Konto', exact: true })).toBeVisible();
+
+  await dropdown.getByRole('button', { name: 'Abmelden' }).click();
+
+  // Logged out: planning link is gone, auth links live in the dropdown
+  // (scoped, because the hero text also contains "Anmelden"/"registrieren").
+  await expect(nav.getByRole('link', { name: 'Reise planen', exact: true })).toBeHidden();
+  await page.getByLabel('Benutzermenü').click();
+  await expect(dropdown.getByRole('link', { name: 'Anmelden', exact: true })).toBeVisible();
+  await expect(dropdown.getByRole('link', { name: 'Registrieren', exact: true })).toBeVisible();
 });

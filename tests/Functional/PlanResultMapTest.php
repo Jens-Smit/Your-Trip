@@ -18,6 +18,8 @@ final class PlanResultMapTest extends FunctionalTestCase
 {
     public function testResultPageShowsMapAndRecommendations(): void
     {
+        $this->loginUser($this->createUser('map@example.com'));
+
         $entityManager = $this->entityManager();
         $destination = TestDestinationFactory::destination();
         $entityManager->persist($destination);

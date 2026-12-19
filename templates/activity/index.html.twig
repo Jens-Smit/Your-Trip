@@ -26,6 +26,15 @@
             {% endfor %}
         </select>
     </div>
+    <div>
+        <label for="activity-category">Kategorie</label>
+        <select id="activity-category" name="category">
+            <option value="">Alle Kategorien</option>
+            {% for categoryValue in usedCategories %}
+                <option value="{{ categoryValue }}" {% if categoryValue == category %}selected{% endif %}>{{ categoryLabels[categoryValue] ?? categoryValue }}</option>
+            {% endfor %}
+        </select>
+    </div>
     <button type="submit" class="btn btn-accent">Suchen</button>
 </form>
 
@@ -33,7 +42,7 @@
     {% for activity in activities %}
         <div class="card">
             <h3>{{ activity.name }}</h3>
-            <p class="muted">{{ {'tour': 'Tour', 'theme_park': 'Freizeitpark', 'water_sports': 'Wassersport', 'hiking': 'Wandern', 'sports': 'Sport', 'other': 'Aktivität'}[activity.category] ?? activity.category }}</p>
+            <p class="muted">{{ categoryLabels[activity.category] ?? activity.category }}</p>
             <p><a href="{{ path('app_destination_show', { slug: activity.destination.slug }) }}">{{ activity.destination.name }}, {{ activity.destination.country }}</a></p>
         </div>
     {% else %}

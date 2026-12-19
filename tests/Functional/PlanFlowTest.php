@@ -8,9 +8,20 @@ use App\Repository\TripPlanningSessionRepository;
 
 final class PlanFlowTest extends FunctionalTestCase
 {
-    public function testAnonymousUserCanPlanATrip(): void
+    public function testAnonymousUserIsRedirectedToLogin(): void
     {
         $this->seedDestination();
+
+        $this->client->request('GET', '/plan/new');
+
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testLoggedInUserCanPlanATrip(): void
+    {
+        $this->seedDestination();
+        $user = $this->createUser('planer@example.com');
+        $this->loginUser($user);
 
         $crawler = $this->client->request('GET', '/plan/new');
         self::assertResponseIsSuccessful();
@@ -45,12 +56,15 @@ final class PlanFlowTest extends FunctionalTestCase
         self::assertSame('completed', $session->getStatus());
         self::assertNotNull($session->getTrip());
         self::assertSame(2, $session->getTrip()->getAdults());
-        self::assertNull($session->getTrip()->getUser(), 'Der Entwurf gehoert noch keinem Nutzer.');
+        self::assertNull($session->getTrip()->getUser(), 'Der Entwurf gehoert erst nach dem Speichern zum Nutzer.');
+        self::assertTrue($session->isOwnedBy($user), 'Die Sitzung gehoert dem planenden Nutzer.');
     }
 
     public function testStatusEndpointReportsCompleted(): void
     {
         $this->seedDestination();
+        $user = $this->createUser('status@example.com');
+        $this->loginUser($user);
 
         $crawler = $this->client->request('GET', '/plan/new');
         $form = $crawler->selectButton('Reise planen')->form();
@@ -70,10 +84,36 @@ final class PlanFlowTest extends FunctionalTestCase
 
     public function testUnknownSessionTokenIsNotFound(): void
     {
+        $user = $this->createUser('unknown@example.com');
+        $this->loginUser($user);
+
         $token = str_repeat('a', 64);
 
         $this->client->request('GET', '/plan/'.$token);
 
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testForeignSessionTokenIsNotFound(): void
+    {
+        $this->seedDestination();
+        $owner = $this->createUser('owner@example.com');
+        $this->loginUser($owner);
+
+        $crawler = $this->client->request('GET', '/plan/new');
+        $form = $crawler->selectButton('Reise planen')->form();
+        $form['trip_planning_request[destinationQuery]'] = 'Lissabon';
+        $this->client->submit($form);
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        $token = (string) preg_replace('#^/plan/([a-f0-9]{64})$#', '$1', $location);
+
+        $other = $this->createUser('other@example.com');
+        $this->loginUser($other);
+
+        $this->client->request('GET', '/plan/'.$token);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/plan/'.$token.'/status');
         self::assertResponseStatusCodeSame(404);
     }
 }

@@ -11,6 +11,8 @@ test('server responds and database is reachable', async ({ request }) => {
   const destinations = await request.get('/destinations');
   expect(destinations.ok()).toBeTruthy();
 
-  const plan = await request.get('/plan/new');
-  expect(plan.ok()).toBeTruthy();
+  // Planning requires an account: anonymous callers are redirected to /login.
+  const plan = await request.get('/plan/new', { maxRedirects: 0 });
+  expect(plan.status()).toBe(302);
+  expect(plan.headers()['location']).toContain('/login');
 });
