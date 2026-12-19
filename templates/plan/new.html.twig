@@ -3,38 +3,58 @@
 {% block title %}Reise planen – YourTrip{% endblock %}
 
 {% block body %}
-<h1>Reiseplanungs-Wizard</h1>
+<div class="max-w-3xl mx-auto">
+    <div class="mb-6">
+        <p class="eyebrow">KI-gestützte Reiseplanung</p>
+        <h1 class="font-display font-extrabold text-3xl text-primary">Reiseplanungs-Wizard</h1>
+        <p class="text-sm text-muted mt-1">In drei übersichtlichen Gruppen zu deinem persönlichen Reiseentwurf mit interaktiver Karte.</p>
+    </div>
 
-<div class="card">
-    {{ form_start(form) }}
-    <div class="form-section">
-        <h2>1. Reiseziel</h2>
-        {{ form_row(form.destinationQuery) }}
-        <p class="muted">Gib eine Stadt oder einen Ort ein – bekannte Ziele werden direkt verwendet, unbekannte werden automatisch angelegt und angereichert.</p>
+    <div class="card mb-6" aria-label="Gruppen des Planungsformulars">
+        <ol class="wizard-steps">
+            <li class="wizard-step"><span class="wizard-number">1</span> Ziel &amp; Zeitraum</li>
+            <li class="wizard-step"><span class="wizard-number">2</span> Reisende &amp; Budget</li>
+            <li class="wizard-step"><span class="wizard-number">3</span> Interessen</li>
+        </ol>
+        <div class="w-full h-2 bg-background rounded-full overflow-hidden" aria-hidden="true">
+            <div class="h-full w-1/3 bg-accent rounded-full"></div>
+        </div>
     </div>
-    <div class="form-section">
-        <h2>2. Zeitraum</h2>
-        {{ form_row(form.startDate) }}
-        {{ form_row(form.endDate) }}
-        <p class="muted">Das Enddatum wird automatisch auf das Startdatum gesetzt und kann danach angepasst werden.</p>
+
+    <div class="wizard-card">
+        {{ form_start(form) }}
+        <fieldset class="wizard-section">
+            <legend><span class="wizard-number">1</span> Ziel &amp; Zeitraum</legend>
+            {{ form_row(form.destinationQuery) }}
+            <p class="wizard-help">Bekannte Ziele werden direkt verwendet, unbekannte automatisch über GeoNames oder Photon angelegt und angereichert.</p>
+            <div class="form-grid mt-4">
+                {{ form_row(form.startDate) }}
+                {{ form_row(form.endDate) }}
+            </div>
+            <p class="wizard-help">Das Enddatum wird automatisch mit dem Startdatum synchronisiert und kann danach angepasst werden.</p>
+        </fieldset>
+
+        <fieldset class="wizard-section">
+            <legend><span class="wizard-number">2</span> Reisende &amp; Budget</legend>
+            <div class="form-grid">
+                {{ form_row(form.adults) }}
+                {{ form_row(form.children) }}
+                {{ form_row(form.budgetEur) }}
+                {{ form_row(form.mobility) }}
+            </div>
+        </fieldset>
+
+        <fieldset class="wizard-section">
+            <legend><span class="wizard-number">3</span> Interessen &amp; Reisestil</legend>
+            {{ form_row(form.interests) }}
+            {{ form_row(form.notes) }}
+        </fieldset>
+
+        <div class="form-actions border-t border-gray-100">
+            {{ form_widget(form.submit, { attr: { class: 'btn btn-accent' } }) }}
+        </div>
+        {{ form_end(form) }}
     </div>
-    <div class="form-section">
-        <h2>3. Reisende</h2>
-        {{ form_row(form.adults) }}
-        {{ form_row(form.children) }}
-    </div>
-    <div class="form-section">
-        <h2>4. Interessen und Reisestil</h2>
-        {{ form_row(form.interests) }}
-        {{ form_row(form.notes) }}
-    </div>
-    <div class="form-section">
-        <h2>5. Budget und Fortbewegung</h2>
-        {{ form_row(form.budgetEur) }}
-        {{ form_row(form.mobility) }}
-    </div>
-    {{ form_row(form.submit) }}
-    {{ form_end(form) }}
 </div>
 {% endblock %}
 

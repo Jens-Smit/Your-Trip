@@ -1,51 +1,130 @@
 {% extends 'base.html.twig' %}
 
+{% block body_container_class %}home-content{% endblock %}
+
 {% block body %}
-<section class="hero">
-    <p class="claim">Your journey. Your way.</p>
-    <h1>Entdecke, plane und erlebe deine individuelle Reise.</h1>
-    <p>
-        YourTrip verbindet Reiseinspiration, KI-gestützte Reiseplanung und alle
-        Reiseunterlagen an einem Ort – realistisch, nachvollziehbar und mobil nutzbar.
-    </p>
-    {% if app.user %}
-        <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Meine Reise planen</a>
-        <p class="mt-4"><a href="{{ path('app_pricing') }}">Premium entdecken →</a></p>
-    {% else %}
-        <a class="btn btn-accent" href="{{ path('app_login') }}">Meine Reise planen</a>
-        <p class="muted mt-2">Zum Planen musst du angemeldet sein –
-            <a href="{{ path('app_login') }}">Anmelden</a> oder
-            <a href="{{ path('app_register') }}">kostenlos registrieren</a>.
-        </p>
-        <p class="mt-4"><a href="{{ path('app_pricing') }}">Premium entdecken →</a></p>
+{% set heroDestination = destinations|first %}
+<section class="home-hero">
+    {% if heroDestination and heroDestination.imageUrl %}
+        <img class="hero-background-image" src="{{ heroDestination.imageUrl }}" alt="" aria-hidden="true">
+        <div class="home-hero-overlay"></div>
+    {% endif %}
+    <div class="home-hero-content">
+        <div class="max-w-3xl">
+            <span class="hero-badge">
+                <span class="hero-badge-dot"></span>
+                Your journey. Your way.
+            </span>
+            <h1 class="hero-title">Entdecke, plane und erlebe deine individuelle Reise.</h1>
+            <p class="hero-copy">
+                Reiseinspiration aus OpenStreetMap, KI-gestützte Tagespläne mit Mistral AI und alle
+                Reiseunterlagen inklusive Budget-Überblick an einem Ort – transparent und datensparsam.
+            </p>
+        </div>
+        <form method="get" action="{{ path('app_plan_new') }}" class="quick-plan-form">
+            <div class="quick-plan-field">
+                <label for="quick-destination">Reiseziel</label>
+                <input id="quick-destination" name="destination" type="text" placeholder="z. B. Lissabon, Kyoto …" maxlength="120" required>
+            </div>
+            <div class="quick-plan-field">
+                <label for="quick-start-date">Startdatum</label>
+                <input id="quick-start-date" name="startDate" type="date" min="{{ 'now'|date('Y-m-d') }}">
+            </div>
+            <div class="quick-plan-field">
+                <label for="quick-adults">Reisende</label>
+                <select id="quick-adults" name="adults">
+                    <option value="1">1 Erwachsener</option>
+                    <option value="2" selected>2 Erwachsene</option>
+                    <option value="3">3 Erwachsene</option>
+                    <option value="4">4 Erwachsene</option>
+                </select>
+            </div>
+            <button type="submit" class="quick-plan-submit">
+                Reise planen
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+        </form>
+        {% if not app.user %}
+            <p class="hero-auth-note">Zum Planen ist ein Konto erforderlich – <a href="{{ path('app_login') }}">anmelden</a> oder <a href="{{ path('app_register') }}">kostenlos registrieren</a>.</p>
+        {% endif %}
+    </div>
+    {% if heroDestination and heroDestination.imageUrl %}
+        <div class="section-container hero-image-credit">{{ heroDestination.imageAttribution }}{% if heroDestination.imageLicense %} · {{ heroDestination.imageLicense }}{% endif %}</div>
     {% endif %}
 </section>
 
-<section>
-    <h2>Beliebte Reiseziele</h2>
-    <div class="card-grid">
+<div class="trust-bar">
+    <div class="section-container trust-grid">
+        <div class="trust-item">
+            <span class="trust-icon">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </span>
+            <div><p class="trust-title">OpenStreetMap (ODbL)</p><p class="text-xs text-muted">Verlässliche Kartendaten</p></div>
+        </div>
+        <div class="trust-item">
+            <span class="trust-icon">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <div><p class="trust-title">Datenschutz &amp; DSGVO</p><p class="text-xs text-muted">Daten sparsam verarbeiten</p></div>
+        </div>
+        <div class="trust-item">
+            <span class="trust-icon trust-icon-accent">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1L12 3z"/></svg>
+            </span>
+            <div><p class="trust-title">KI aus der EU (Mistral)</p><p class="text-xs text-muted">Klar gekennzeichnete Entwürfe</p></div>
+        </div>
+        <div class="trust-item">
+            <span class="trust-icon">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18.36 6.64A9 9 0 0 1 20.77 15"/><path d="M6.16 6.16a9 9 0 1 0 12.68 12.68"/><path d="M2 2l20 20"/></svg>
+            </span>
+            <div><p class="trust-title">Keine Tracking-Cookies</p><p class="text-xs text-muted">Nur technisch notwendige</p></div>
+        </div>
+    </div>
+</div>
+
+<section class="section-container py-14">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Inspiration</p>
+            <h2 class="section-heading">Beliebte Reiseziele</h2>
+        </div>
+        <a href="{{ path('app_destination_index') }}" class="text-link">
+            Alle Reiseziele entdecken
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+    </div>
+    <div class="card-grid card-grid-4">
         {% for destination in destinations %}
-            <div class="card">
-                {% if destination.imageUrl %}
-                    <img class="destination-image" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}" loading="lazy">
-                    <small class="destination-image-attribution">{{ destination.imageAttribution }}</small>
-                {% endif %}
-                <h3>{{ destination.name }}</h3>
-                <p class="muted">{{ destination.country }} · {{ destination.tagline }}</p>
-                <a href="{{ path('app_destination_show', { slug: destination.slug }) }}">Destination ansehen</a>
-            </div>
+            {{ include('destination/_card.html.twig', { destination: destination }) }}
         {% else %}
-            <p>Aktuell sind keine Reiseziele verfügbar.</p>
+            <p class="empty-state">Aktuell sind keine Reiseziele verfügbar.</p>
         {% endfor %}
     </div>
 </section>
 
-<section class="mt-8">
-    <h2>So funktioniert YourTrip</h2>
-    <div class="card-grid">
-        <div class="card"><h3>1. Wünsche angeben</h3><p>Reiseziel, Zeitraum, Reisende, Interessen und Budget.</p></div>
-        <div class="card"><h3>2. Vorschlag erhalten</h3><p>Die KI erstellt einen strukturierten, plausibilitätgeprüften Reiseentwurf.</p></div>
-        <div class="card"><h3>3. Anpassen und speichern</h3><p>Aktivitäten bearbeiten, Reise speichern und unterwegs nutzen.</p></div>
+<section class="bg-secondary/45 border-y border-secondary py-14">
+    <div class="section-container">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <p class="eyebrow text-primary/70">Einfach &amp; transparent</p>
+            <h2 class="section-heading">So funktioniert YourTrip</h2>
+        </div>
+        <div class="card-grid card-grid-3">
+            <div class="card">
+                <span class="wizard-number w-10 h-10 mb-4">1</span>
+                <h3 class="text-lg">Wünsche angeben</h3>
+                <p class="text-sm text-muted">Wähle Reiseziel, Zeitraum, Budget, Fortbewegung und persönliche Interessen im kompakten Planungs-Wizard.</p>
+            </div>
+            <div class="card">
+                <span class="wizard-number w-10 h-10 mb-4">2</span>
+                <h3 class="text-lg">KI-Vorschlag erhalten</h3>
+                <p class="text-sm text-muted">Mistral AI erstellt einen strukturierten Tagesplan inklusive Kostenschätzungen, OpenStreetMap-Orten und interaktiver Reisekarte.</p>
+            </div>
+            <div class="card">
+                <span class="wizard-number w-10 h-10 mb-4">3</span>
+                <h3 class="text-lg">Anpassen &amp; speichern</h3>
+                <p class="text-sm text-muted">Bearbeite Aktivitäten, nutze den Travel Companion und exportiere deine Reise mit Premium als PDF.</p>
+            </div>
+        </div>
     </div>
 </section>
 {% endblock %}

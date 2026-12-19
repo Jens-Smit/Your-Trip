@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}YourTrip – Your journey. Your way.{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}YourTrip: KI-gestuetzte Reiseplanung für Europa. Reiseplaene erstellen, anpassen und speichern.{% endblock %}">
+    <meta name="description" content="{% block meta_description %}Entdecke, plane und erlebe deine individuelle Reise mit KI-Unterstützung und OpenStreetMap-Daten.{% endblock %}">
     <link rel="canonical" href="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
     <meta property="og:title" content="{% block og_title %}YourTrip – Your journey. Your way.{% endblock %}">
     <meta property="og:type" content="website">
@@ -13,62 +13,91 @@
     <meta property="og:site_name" content="YourTrip">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
-<body>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+{% set currentRoute = app.request.attributes.get('_route') %}
 <a class="skip-link" href="#main-content">Zum Inhalt springen</a>
 <header class="site-header">
-    <a class="brand" href="{{ path('app_home') }}">YourTrip</a>
-    <nav aria-label="Hauptnavigation">
-        <a href="{{ path('app_destination_index') }}">Reiseziele</a>
-        <a href="{{ path('app_activity_index') }}">Aktivitäten</a>
-        {% if app.user %}
-            <a href="{{ path('app_plan_new') }}">Reise planen</a>
-            <a href="{{ path('app_pricing') }}">Premium</a>
-        {% endif %}
-        <details class="user-menu">
-            <summary class="user-menu-trigger" aria-label="Benutzermenü">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="22" height="22" aria-hidden="true">
-                    <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/>
+    <div class="header-inner">
+        <a class="brand group" href="{{ path('app_home') }}" aria-label="YourTrip Startseite">
+            <span class="brand-mark">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/>
+                    <circle cx="12" cy="10" r="2.5"/>
                 </svg>
-            </summary>
-            <div class="user-menu-dropdown">
-                {% if app.user %}
-                    <a href="{{ path('app_trip_index') }}">Meine Reisen</a>
-                    <a href="{{ path('app_account') }}">Konto</a>
-                    {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_admin_destinations_index') }}">Admin</a>
-                        <a href="{{ path('app_admin_logs') }}">Logs</a>
+            </span>
+            <span class="leading-tight">
+                <span class="brand-name">YourTrip</span>
+                <span class="brand-tagline">Your journey. Your way.</span>
+            </span>
+        </a>
+        <nav aria-label="Hauptnavigation" class="main-nav">
+            {{ include('_nav_links.html.twig') }}
+        </nav>
+        <div class="header-actions">
+            <span class="account-badge">
+                <span class="account-badge-dot"></span>
+                {{ app.user ? 'Angemeldet' : 'Gast' }}
+            </span>
+            <details class="user-menu">
+                <summary class="user-menu-trigger" aria-label="Benutzermenü">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                    </svg>
+                </summary>
+                <div class="user-menu-dropdown">
+                    <div class="user-menu-meta">{{ app.user ? app.user.email : 'Willkommen bei YourTrip' }}</div>
+                    {% if app.user %}
+                        <a href="{{ path('app_trip_index') }}">Meine Reisen</a>
+                        <a href="{{ path('app_plan_new') }}">Neue Reise planen</a>
+                        <a href="{{ path('app_premium_status') }}">Premium-Status &amp; Belege</a>
+                        <a href="{{ path('app_account') }}">Konto</a>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('app_admin_destinations_index') }}">Admin</a>
+                            <a href="{{ path('app_admin_logs') }}">Logs</a>
+                        {% endif %}
+                        <form action="{{ path('app_logout') }}" method="post" class="m-0 border-t border-gray-100 mt-1 pt-1">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button type="submit" class="btn-link text-red-700">Abmelden</button>
+                        </form>
+                    {% else %}
+                        <a href="{{ path('app_login') }}">Anmelden</a>
+                        <a href="{{ path('app_register') }}">Registrieren</a>
                     {% endif %}
-                    <form action="{{ path('app_logout') }}" method="post">
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                        <button type="submit" class="btn-link">Abmelden</button>
-                    </form>
-                {% else %}
-                    <a href="{{ path('app_login') }}">Anmelden</a>
-                    <a href="{{ path('app_register') }}">Registrieren</a>
-                {% endif %}
-            </div>
-        </details>
+                </div>
+            </details>
+        </div>
+    </div>
+    <nav aria-label="Hauptnavigation" class="mobile-nav no-scrollbar">
+        {{ include('_nav_links.html.twig') }}
     </nav>
 </header>
 
 <main id="main-content" tabindex="-1">
-    {% for label, messages in app.flashes %}
-        {% for message in messages %}
-            <div class="flash flash-{{ label }}" role="alert">
-                {% if label == 'warning' %}<ul><li>{{ message }}</li></ul>{% else %}{{ message }}{% endif %}
-            </div>
-        {% endfor %}
-    {% endfor %}
-
-    {% block body %}{% endblock %}
+    <div class="{% block body_container_class %}page-container{% endblock %}">
+        <div class="flash-stack">
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="flash flash-{{ label }}" role="alert">
+                        {% if label == 'warning' %}<ul><li>{{ message }}</li></ul>{% else %}{{ message }}{% endif %}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+        {% block body %}{% endblock %}
+    </div>
 </main>
 
 <footer class="site-footer">
-    <span>© {{ 'now'|date('Y') }} YourTrip</span>
-    <span>
-        <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>
-    </span>
-    <span class="affiliate-note">YourTrip empfiehlt Angebote externer Partner und erhält ggf. eine Provision (Affiliate).</span>
+    <div class="footer-inner">
+        <div class="font-medium">© {{ 'now'|date('Y') }} YourTrip</div>
+        <div class="md:text-center">
+            <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>
+        </div>
+        <div class="md:text-right text-xs text-white/65">
+            Affiliate-Hinweis: YourTrip empfiehlt Angebote externer Partner und erhält ggf. eine Provision.
+        </div>
+    </div>
 </footer>
 {% block javascripts %}{% endblock %}
 </body>

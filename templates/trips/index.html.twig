@@ -1,30 +1,38 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Meine Reisen – YourTrip{% endblock %}
+{% block body_container_class %}page-container page-container-wide{% endblock %}
 
 {% block body %}
-<h1>Meine Reisen</h1>
+<div class="section-header">
+    <div><p class="eyebrow">Dein Reisebereich</p><h1 class="section-heading">Meine Reisen</h1><p class="text-sm text-muted mt-1">Alle gespeicherten Reisepläne an einem Ort.</p></div>
+    <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Neue Reise planen</a>
+</div>
 
 {% if trips|length > 0 %}
-<table class="simple">
-    <thead>
-        <tr><th>Reise</th><th>Zeitraum</th><th>Status</th><th></th></tr>
-    </thead>
-    <tbody>
-        {% for trip in trips %}
-            <tr>
-                <td>{{ trip.title }}</td>
-                <td>
-                    {% if trip.startDate %}{{ trip.startDate|date('d.m.Y') }}{% endif %}
-                    {% if trip.endDate %} – {{ trip.endDate|date('d.m.Y') }}{% endif %}
-                </td>
-                <td>{{ trip.status }}</td>
-                <td><a href="{{ path('app_trip_show', { id: trip.id }) }}">Öffnen</a></td>
-            </tr>
-        {% endfor %}
-    </tbody>
-</table>
+    <div class="card p-0 overflow-x-auto">
+        <table class="simple">
+            <thead>
+                <tr><th>Reise</th><th>Zeitraum</th><th>Reisende</th><th>Status</th><th><span class="sr-only">Aktionen</span></th></tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                    <tr>
+                        <td><strong class="text-primary">{{ trip.title }}</strong>{% if trip.destination %}<br><span class="text-xs text-muted">{{ trip.destination.name }}, {{ trip.destination.country }}</span>{% endif %}</td>
+                        <td>{% if trip.startDate %}{{ trip.startDate|date('d.m.Y') }}{% endif %}{% if trip.endDate %} – {{ trip.endDate|date('d.m.Y') }}{% endif %}</td>
+                        <td>{{ trip.adults }} Erwachsene{% if trip.children > 0 %}<br>{{ trip.children }} Kinder{% endif %}</td>
+                        <td><span class="badge badge-secondary">{{ trip.status == 'draft' ? 'Entwurf' : trip.status }}</span></td>
+                        <td><a class="btn btn-secondary btn-sm" href="{{ path('app_trip_show', { id: trip.id }) }}">Öffnen</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% else %}
-<p>Du hast noch keine gespeicherten Reisen. <a href="{{ path('app_plan_new') }}">Jetzt eine Reise planen.</a></p>
+    <div class="empty-state">
+        <h2 class="text-xl mb-2">Noch keine gespeicherten Reisen</h2>
+        <p>Plane deine erste Reise und speichere den Entwurf nach deiner Bestätigung in deinem Konto.</p>
+        <a class="btn btn-accent mt-5" href="{{ path('app_plan_new') }}">Jetzt eine Reise planen</a>
+    </div>
 {% endif %}
 {% endblock %}

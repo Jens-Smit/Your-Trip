@@ -1,12 +1,14 @@
-<div class="field">
-    <label>
-        <input type="checkbox" name="accept_terms" value="1" required>
-        Ich habe die <a href="{{ path('app_legal') }}">AGB und die Widerrufsbelehrung</a> gelesen und akzeptiere sie.
-    </label>
-</div>
-<div class="field">
-    <label>
-        <input type="checkbox" name="accept_widerrufsverlust" value="1" required>
-        Ich bin damit einverstanden, dass mit der sofortigen Aktivierung des Premium-Modus der Vertrag unmittelbar beginnt und mir das Widerrufsrecht nach § 356 Abs. 5 BGB verlustgeht.
-    </label>
+<div class="checkout-consent">
+    <div class="field">
+        <label>
+            <input type="checkbox" name="accept_terms" value="1" required>
+            <span>Ich habe die <a href="{{ path('app_legal') }}" class="underline">AGB und die Widerrufsbelehrung</a> gelesen und akzeptiere sie.</span>
+        </label>
+    </div>
+    <div class="field">
+        <label>
+            <input type="checkbox" name="accept_widerrufsverlust" value="1" required>
+            <span>Ich bin damit einverstanden, dass mit der sofortigen Aktivierung des Premium-Modus der Vertrag unmittelbar beginnt und mir das Widerrufsrecht nach § 356 Abs. 5 BGB verlustgeht.</span>
+        </label>
+    </div>
 </div>

@@ -1,65 +1,81 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Premium – YourTrip{% endblock %}
-
 {% block meta_description %}YourTrip Premium: mehr KI-Reiseentwuerfe, unbegrenzte Reisen und Reiseassistent, PDF-Export und erweitertes Budget-Tracking.{% endblock %}
 
 {% block body %}
-<h1>YourTrip Premium</h1>
-<p class="muted">Der kostenlose Tarif bleibt vollstaendig nutzbar. Premium schaltet zusaetzliche Kapazitaet und Funktionen frei.</p>
+<div class="max-w-5xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+        <p class="eyebrow">Transparent &amp; fair</p>
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-primary">YourTrip Premium</h1>
+        <p class="text-muted mt-2">Der kostenlose Tarif bleibt vollständig nutzbar. Mit Premium schaltest du PDF-Exporte, Budget-Tagessummen und höhere KI-Kontingente frei.</p>
+    </div>
 
-<div class="card">
-    <h2>Premium monatlich</h2>
-    <p><strong>{{ (priceMonthlyCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro</strong> je Monat (Grundpreis)</p>
-    <ul>
-        <li>100 KI-Reiseentwuerfe je Tag je Konto</li>
-        <li>Unbegrenzt gespeicherte Reisen</li>
-        <li>Unbegrenzte Fragen an den Travel Companion</li>
-        <li>PDF-Export deiner Reisen</li>
-        <li>Budget-Tracking mit Tagessummen</li>
-    </ul>
-    {% if app.user %}
-        <form action="{{ path('app_premium_checkout', { planKey: 'monthly' }) }}" method="post">
-            {{ include('premium/_checkout_checkboxes.html.twig') }}
-            <button class="btn" type="submit">Jetzt buchen (monatlich)</button>
-        </form>
-    {% else %}
-        <p><a class="btn" href="{{ path('app_login') }}">Anmelden zum Buchen</a></p>
-    {% endif %}
-</div>
+    <div class="pricing-grid">
+        <section class="pricing-card">
+            <h2 class="font-display font-bold text-lg text-primary">Kostenlos</h2>
+            <p class="pricing-price text-content">0,00 €</p>
+            <p class="text-xs text-muted">Dauerhaft kostenlos</p>
+            <ul class="pricing-features">
+                <li><span class="pricing-check">✓</span> KI-Reiseentwürfe im freien Tageskontingent</li>
+                <li><span class="pricing-check">✓</span> Bis zu {{ freeMaxTrips }} gespeicherte Reisen</li>
+                <li><span class="pricing-check">✓</span> {{ freeCompanionDailyLimit }} Travel-Companion-Fragen / Tag</li>
+                <li><span class="pricing-check">✓</span> Interaktive OpenStreetMap-Karte</li>
+            </ul>
+            {% if app.user %}
+                <a class="btn btn-secondary w-full" href="{{ path('app_plan_new') }}">Kostenlos Reise planen</a>
+            {% else %}
+                <a class="btn btn-secondary w-full" href="{{ path('app_register') }}">Kostenlos registrieren</a>
+            {% endif %}
+        </section>
 
-<div class="card">
-    <h2>Premium jaehrlich</h2>
-    <p><strong>{{ (priceAnnualCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro</strong> je Jahr</p>
-    <p class="muted">Entspricht {{ (monthlyComparisonCents / 100)|number_format(2, ',', '.') }}&nbsp;Euro je Monat.</p>
-    <ul>
-        <li>Alle monatlichen Premium-Funktionen</li>
-        <li>12 Monate Laufzeit, taggenau kuendbar</li>
-    </ul>
-    {% if app.user %}
-        <form action="{{ path('app_premium_checkout', { planKey: 'annual' }) }}" method="post">
-            {{ include('premium/_checkout_checkboxes.html.twig') }}
-            <button class="btn" type="submit">Jetzt buchen (jaehrlich)</button>
-        </form>
-    {% else %}
-        <p><a class="btn" href="{{ path('app_login') }}">Anmelden zum Buchen</a></p>
-    {% endif %}
-</div>
+        <section class="pricing-card">
+            <h2 class="font-display font-bold text-lg text-primary">Premium monatlich</h2>
+            <p class="pricing-price">{{ (priceMonthlyCents / 100)|number_format(2, ',', '.') }} € <span class="text-sm font-normal text-muted">/ Monat</span></p>
+            <p class="text-xs text-muted">Monatlich kündbar</p>
+            <ul class="pricing-features">
+                <li><span class="pricing-check">✓</span> {{ premiumDailyAiGenerations }} KI-Reiseentwürfe pro Tag</li>
+                <li><span class="pricing-check">✓</span> Unbegrenzt gespeicherte Reisen</li>
+                <li><span class="pricing-check">✓</span> Unbegrenzte Companion-Fragen</li>
+                <li><span class="pricing-check">✓</span> PDF-Export deiner Reisen</li>
+                <li><span class="pricing-check">✓</span> Budget-Tracking mit Tagessummen</li>
+            </ul>
+            {% if app.user %}
+                <form action="{{ path('app_premium_checkout', { planKey: 'monthly' }) }}" method="post">
+                    {{ include('premium/_checkout_checkboxes.html.twig') }}
+                    <button class="btn w-full" type="submit">Jetzt buchen (monatlich)</button>
+                </form>
+            {% else %}
+                <a class="btn w-full" href="{{ path('app_login') }}">Anmelden zum Buchen</a>
+            {% endif %}
+        </section>
 
-<div class="card">
-    <h3>Preisangaben und Rechtliches</h3>
-    <p class="muted">
-        Alle Preise sind Endpreise. Kleinstunternehmer nach § 19 UStG:
-        Umsatzsteuer wird nicht ausgewiesen (Kleinunternehmerregelung).
-        Abrechnung und Zahlung erfolgen über unseren Zahlungsdienstleister
-        Mollie. Mit der Buchung beginnt der Vertrag sofort; Details regeln
-        AGB und Widerrufsbelehrung (siehe
-        <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>).
-    </p>
-    <p class="muted">
-        Abo verlängert sich zum Laufzeitende, wenn es nicht gekündigt wird.
-        Kündigung jederzeit über den Kündigungsbutton in deinem Konto
-        zum Laufzeitende (Gesetz für faire Verbraucherverträge).
-    </p>
+        <section class="pricing-card pricing-card-featured">
+            <span class="pricing-badge">Jährlich sparen</span>
+            <h2 class="font-display font-bold text-lg text-primary">Premium jaehrlich</h2>
+            <p class="pricing-price">{{ (priceAnnualCents / 100)|number_format(2, ',', '.') }} € <span class="text-sm font-normal text-muted">/ Jahr</span></p>
+            <p class="text-xs text-accent-hover font-semibold">Umgerechnet {{ (monthlyComparisonCents / 100)|number_format(2, ',', '.') }} € / Monat</p>
+            <ul class="pricing-features">
+                <li><span class="pricing-check">✓</span> Alle monatlichen Premium-Funktionen</li>
+                <li><span class="pricing-check">✓</span> 12 Monate Laufzeit</li>
+                <li><span class="pricing-check">✓</span> Taggenau zum Laufzeitende kündbar</li>
+                <li><span class="pricing-check">✓</span> PDF-Belege nach § 14 UStG</li>
+            </ul>
+            {% if app.user %}
+                <form action="{{ path('app_premium_checkout', { planKey: 'annual' }) }}" method="post">
+                    {{ include('premium/_checkout_checkboxes.html.twig') }}
+                    <button class="btn btn-accent w-full" type="submit">Jetzt buchen (jaehrlich)</button>
+                </form>
+            {% else %}
+                <a class="btn btn-accent w-full" href="{{ path('app_login') }}">Anmelden zum Buchen</a>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="card mt-8 text-xs text-muted leading-relaxed">
+        <h2 class="text-sm mb-2">Preisangaben und Rechtliches</h2>
+        <p>Alle Preise sind Endpreise. Kleinstunternehmer nach § 19 UStG: Umsatzsteuer wird nicht ausgewiesen (Kleinunternehmerregelung). Abrechnung und Zahlung erfolgen über unseren Zahlungsdienstleister Mollie. Mit der Buchung beginnt der Vertrag sofort; Details regeln AGB und Widerrufsbelehrung (siehe <a href="{{ path('app_legal') }}" class="underline">Impressum &amp; Datenschutz</a>).</p>
+        <p class="mt-2">Abo verlängert sich zum Laufzeitende, wenn es nicht gekündigt wird. Kündigung jederzeit über den Kündigungsbutton in deinem Konto zum Laufzeitende (Gesetz für faire Verbraucherverträge).</p>
+    </div>
 </div>
 {% endblock %}

@@ -1,63 +1,99 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ trip.title }} – YourTrip{% endblock %}
+{% block body_container_class %}page-container page-container-wide{% endblock %}
 
 {% block body %}
-<h1>{{ trip.title }}</h1>
-<p class="muted">
-    {{ trip.adults }} Erwachsene{% if trip.children > 0 %}, {{ trip.children }} Kinder{% endif %}
-    {% if trip.startDate %} · {{ trip.startDate|date('d.m.Y') }}{% if trip.endDate %} – {{ trip.endDate|date('d.m.Y') }}{% endif %}{% endif %}
-</p>
-
-{% if trip.budgetTotalMinor %}
-    <div class="card" style="margin-bottom: 1rem;">
-        <h3>Budget</h3>
-        <p>
-            Geplant: {{ (trip.plannedCostMinor / 100)|number_format(2) }} {{ trip.currency }} (Schätzungen)
-            · Budget: {{ (trip.budgetTotalMinor / 100)|number_format(2) }} {{ trip.currency }}
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+    <div>
+        <div class="flex flex-wrap items-center gap-2 mb-2"><span class="badge badge-secondary">{{ trip.status == 'draft' ? 'Entwurf' : trip.status }}</span></div>
+        <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-primary">{{ trip.title }}</h1>
+        <p class="text-sm text-muted mt-1">
+            {{ trip.adults }} Erwachsene{% if trip.children > 0 %}, {{ trip.children }} Kinder{% endif %}
+            {% if trip.startDate %} · {{ trip.startDate|date('d.m.Y') }}{% if trip.endDate %} – {{ trip.endDate|date('d.m.Y') }}{% endif %}{% endif %}
         </p>
-        {% if trip.plannedCostMinor > trip.budgetTotalMinor %}
-            <div class="flash flash-error">Das geplante Budget überschreitet dein Gesamtbudget.</div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+        <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung bearbeiten</a>
+        {% if isPremium %}
+            <a class="btn btn-accent" href="{{ path('app_trip_export', { id: trip.id }) }}">Als PDF exportieren</a>
+        {% else %}
+            <a class="btn btn-secondary" href="{{ path('app_pricing') }}">PDF-Export (Premium)</a>
         {% endif %}
-        {% if isPremium and dayCostsMinor is not empty %}
-            <h4>Tagessummen (Premium)</h4>
-            <ul>
-                {% for dayIndex, sumMinor in dayCostsMinor %}
-                    <li>Tag {{ dayIndex }}: {{ (sumMinor / 100)|number_format(2) }} {{ trip.currency }}</li>
-                {% endfor %}
-            </ul>
-        {% elseif not isPremium %}
-            <p class="muted">
-                <a href="{{ path('app_pricing') }}">Premium</a> zeigt dir eine Aufstellung deiner Kosten je Tag.
-            </p>
-        {% endif %}
+    </div>
+</div>
+
+<div class="transparency-banner flex items-start gap-3 mb-6">
+    <svg class="w-5 h-5 text-accent-hover shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <p><strong>Transparenz-Hinweis:</strong> Alle Kosten sind Schätzungen (keine verbindlichen Preise). Kartenverbindungen sind Luftlinien gemäß OpenStreetMap-Datenbasis (© ODbL), keine berechneten Straßen- oder ÖPNV-Wege.</p>
+</div>
+
+{% if trip.budgetTotalMinor and trip.budgetTotalMinor > 0 %}
+    <div class="card mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div><h2 class="font-display font-bold text-base text-primary">Budget-Übersicht</h2><p class="text-xs text-muted">Geplante Kosten (Schätzung) im Vergleich zu deinem Gesamtbudget</p></div>
+            <p class="text-sm font-bold text-primary">{{ (trip.plannedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} <span class="text-muted font-normal">/ {{ (trip.budgetTotalMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }}</span></p>
+        </div>
+        <progress class="budget-progress {{ trip.plannedCostMinor > trip.budgetTotalMinor ? 'budget-progress-over' : '' }}" value="{{ trip.plannedCostMinor }}" max="{{ trip.budgetTotalMinor }}" aria-label="Budgetverbrauch"></progress>
+        {% if trip.plannedCostMinor > trip.budgetTotalMinor %}<p class="flash flash-error mt-3 mb-0">Das geplante Budget überschreitet dein Gesamtbudget.</p>{% endif %}
+        <div class="mt-3 text-xs">
+            {% if isPremium and dayCostsMinor is not empty %}
+                <h3 class="text-sm font-semibold text-primary mb-2">Tagessummen (Premium)</h3>
+                <ul class="flex flex-wrap gap-x-4 gap-y-1 text-muted">
+                    {% for dayIndex, sumMinor in dayCostsMinor %}<li>Tag {{ dayIndex }}: {{ (sumMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }}</li>{% endfor %}
+                </ul>
+            {% elseif not isPremium %}
+                <a href="{{ path('app_pricing') }}" class="text-primary hover:underline font-semibold">Premium zeigt dir eine Aufstellung deiner Kosten je Tag →</a>
+            {% endif %}
+        </div>
     </div>
 {% endif %}
 
-{% if map %}
-    {% include 'trips/_map.html.twig' with { map: map } %}
-{% endif %}
+<div class="trip-layout">
+    <div class="trip-main-column">
+        {% for day in trip.days %}
+            <section class="day mb-0">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h2 class="font-display font-bold text-lg text-primary">Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h2>
+                    <span class="text-xs text-muted">{{ day.activities|length }} Einträge</span>
+                </div>
+                <div class="space-y-2.5">
+                    {% for activity in day.activities %}
+                        <article class="activity mb-0">
+                            <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
+                            <h3 class="activity-title">{{ activity.title }}</h3>
+                            <p class="text-xs text-muted">
+                                {% if activity.place %}{{ activity.place.name }}{% else %}Vor Ort{% endif %}
+                                {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (Schätzung){% else %} · Kostenlos{% endif %}
+                            </p>
+                        </article>
+                    {% else %}
+                        <p class="text-sm text-muted">Keine Aktivitäten an diesem Tag.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        {% else %}
+            <div class="empty-state">Für diese Reise sind noch keine Tage geplant. <a href="{{ path('app_trip_itinerary', { id: trip.id }) }}" class="font-semibold underline">Tagesplanung öffnen</a>.</div>
+        {% endfor %}
+    </div>
 
-<p>
-    <a class="btn" href="{{ path('app_trip_itinerary', { id: trip.id }) }}">Tagesplanung öffnen</a>
-    {% if isPremium %}
-        <a class="btn" href="{{ path('app_trip_export', { id: trip.id }) }}">Als PDF exportieren</a>
-    {% else %}
-        <a class="btn-link" href="{{ path('app_pricing') }}">PDF-Export mit Premium</a>
-    {% endif %}
-</p>
-
-<div class="card" style="margin-top: 1.5rem;">
-    <h3>Travel Companion</h3>
-    <p class="muted">Stelle Fragen zu deiner Reise, z. B. „Was können wir heute bei Regen machen?“</p>
-    <form action="{{ path('app_trip_companion', { id: trip.id }) }}" method="post">
-        <input type="hidden" name="_token" value="{{ csrf_token('trip_companion') }}">
-        <div class="field">
-            <label for="question">Frage</label>
-            <input type="text" id="question" name="question" required>
+    <aside class="trip-side-column">
+        {% if map %}{{ include('trips/_map.html.twig', { map: map }) }}{% endif %}
+        <div class="card">
+            <div class="flex items-center justify-between gap-3 mb-2">
+                <h2 class="font-display font-bold text-base text-primary">Travel Companion</h2>
+                <span class="badge badge-secondary font-semibold">KI-Assistent</span>
+            </div>
+            <p class="text-xs text-muted mb-4">Stelle Fragen zu deinem Plan. Antworten ändern den gespeicherten Tagesplan nicht automatisch.</p>
+            <form action="{{ path('app_trip_companion', { id: trip.id }) }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('trip_companion') }}">
+                <div class="field">
+                    <label for="question" class="text-sm text-primary">Deine Frage</label>
+                    <input type="text" id="question" name="question" minlength="4" maxlength="500" placeholder="z. B. Was können wir heute bei Regen machen?" required>
+                </div>
+                <button class="btn w-full" type="submit">Fragen</button>
+            </form>
         </div>
-        <button class="btn" type="submit">Fragen</button>
-    </form>
-    <p class="muted">Antworten des Assistenten ändern deinen gespeicherten Plan nicht.</p>
+    </aside>
 </div>
 {% endblock %}

@@ -46,6 +46,9 @@ final class PremiumController extends AbstractController
             'priceMonthlyCents' => $this->premiumService->priceMonthlyCents(),
             'priceAnnualCents' => $this->premiumService->priceAnnualCents(),
             'monthlyComparisonCents' => $this->premiumService->monthlyComparisonCents(),
+            'freeMaxTrips' => $this->premiumService->freeMaxTrips(),
+            'freeCompanionDailyLimit' => $this->premiumService->companionDailyLimit(null),
+            'premiumDailyAiGenerations' => $this->premiumService->dailyAiGenerations(),
         ]);
     }
 

@@ -1,109 +1,121 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Dein Reiseentwurf – YourTrip{% endblock %}
+{% block body_container_class %}page-container page-container-wide{% endblock %}
 
 {% block body %}
-<h1>Dein Reiseentwurf</h1>
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+    <div>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="badge badge-secondary">Entwurf</span>
+            {% if session.usedAi %}<span class="badge badge-info">KI-unterstützt (Mistral AI)</span>{% endif %}
+        </div>
+        <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-primary">Dein Reiseentwurf</h1>
+        {% if session.trip %}<p class="text-sm text-muted mt-1">{{ session.trip.title }} – erst nach deiner Bestätigung wird die Reise dauerhaft gespeichert.</p>{% endif %}
+    </div>
+    {% if session.trip %}
+        <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('plan_save') }}">
+            <button class="btn" type="submit">Reise in meinem Konto speichern</button>
+        </form>
+    {% endif %}
+</div>
 
 {% if session.status == 'generating' %}
-    <div class="flash flash-info">
-        Die KI erstellt gerade deinen Reiseentwurf. Diese Seite zeigt den echten
-        Verarbeitungsstatus, sobald du sie aktualisierst.
+    <div class="card py-12 text-center" role="status">
+        <div class="w-14 h-14 mx-auto rounded-full border-4 border-secondary border-t-accent spinner mb-5"></div>
+        <h2 class="font-display font-bold text-xl text-primary">Die KI erstellt gerade deinen Reiseentwurf …</h2>
+        <p class="text-sm text-muted mt-2 max-w-md mx-auto">Diese Seite zeigt den echten Verarbeitungsstatus, sobald du sie aktualisierst.</p>
     </div>
 {% elseif session.status == 'failed' %}
     <div class="flash flash-error">
         Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung möglich war
         (Anbieter nicht erreichbar oder Limit erreicht). Du kannst die Planung
-        <a href="{{ path('app_plan_new') }}">hier</a> neu starten.
+        <a href="{{ path('app_plan_new') }}" class="font-semibold underline">hier</a> neu starten.
     </div>
 {% endif %}
 
 {% if session.warnings|length > 0 %}
-    <div class="warnings">
+    <div class="warnings mb-6">
         <strong>Transparenz-Hinweise des Plausibilitätschecks:</strong>
         <ul>
-            {% for warning in session.warnings %}
-                <li>{{ warning }}</li>
-            {% endfor %}
+            {% for warning in session.warnings %}<li>{{ warning }}</li>{% endfor %}
         </ul>
     </div>
 {% endif %}
 
 {% if session.trip %}
-    <p class="muted">Entwurf – erst nach deiner Bestätigung wird die Reise dauerhaft gespeichert.</p>
-
     {% if session.usedAi %}
-        <div class="flash flash-info">Dieser Entwurf wurde mit KI-Unterstützung erstellt.</div>
+        <div class="flash flash-info mb-6">Dieser Entwurf wurde mit KI-Unterstützung (Mistral AI) erstellt.</div>
     {% endif %}
 
-    {% if map %}
-        {% include 'trips/_map.html.twig' with { map: map, route_mode: route_mode } %}
-    {% endif %}
+    <div class="transparency-banner flex items-start gap-3 mb-6">
+        <svg class="w-5 h-5 text-accent-hover shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p><strong>Transparenz-Hinweis:</strong> Alle Kosten sind Schätzungen (keine verbindlichen Preise). Kartenverbindungen sind Luftlinien-Schätzungen gemäß OpenStreetMap-Datenbasis (© ODbL), keine berechneten Straßen- oder ÖPNV-Wege.</p>
+    </div>
 
-    {% if accommodations is not empty or gastronomy is not empty %}
-        <div class="card" style="margin-top: 1.5rem;">
-            <h3>Empfehlungen am Reiseziel</h3>
-            {% if accommodations is not empty %}
-                <h4>Unterkünfte</h4>
-                <ul>
-                    {% for accommodation in accommodations %}
-                        <li>
-                            <strong>{{ accommodation.name }}</strong>
-                            <span class="muted">({{ accommodation.type }})</span>
-                            {% if accommodation.address %} · {{ accommodation.address }}{% endif %}
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-            {% if gastronomy is not empty %}
-                <h4>Gastronomie</h4>
-                <ul>
-                    {% for place in gastronomy %}
-                        <li>
-                            <strong>{{ place.name }}</strong>
-                            <span class="muted">({{ place.category }})</span>
-                            · <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-            <p class="muted">
-                Empfehlungen basieren auf OpenStreetMap-Daten (ODbL). Preise, Öffnungszeiten und
-                Verfügbarkeiten werden nicht erfunden – bitte vor Ort prüfen.
-            </p>
+    {% if session.trip.budgetTotalMinor and session.trip.budgetTotalMinor > 0 %}
+        <div class="card mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div><h2 class="font-display font-bold text-base text-primary">Budget-Übersicht</h2><p class="text-xs text-muted">Geplante Kosten (Schätzung) im Vergleich zu deinem Gesamtbudget</p></div>
+                <p class="text-sm font-bold text-primary">{{ (session.trip.plannedCostMinor / 100)|number_format(2, ',', '.') }} {{ session.trip.currency }} <span class="text-muted font-normal">/ {{ (session.trip.budgetTotalMinor / 100)|number_format(2, ',', '.') }} {{ session.trip.currency }}</span></p>
+            </div>
+            <progress class="budget-progress {{ session.trip.plannedCostMinor > session.trip.budgetTotalMinor ? 'budget-progress-over' : '' }}" value="{{ session.trip.plannedCostMinor }}" max="{{ session.trip.budgetTotalMinor }}" aria-label="Budgetverbrauch"></progress>
+            {% if session.trip.plannedCostMinor > session.trip.budgetTotalMinor %}<p class="flash flash-error mt-3 mb-0">Das geplante Budget überschreitet dein Gesamtbudget.</p>{% endif %}
         </div>
     {% endif %}
 
-    <p class="muted">
-        Hinweis: Entfernungs- und Reisezeitangaben beruhen auf Luftlinien-Schätzungen
-        und sind keine berechneten Fahrstrecken oder bestätigten Fahrzeiten.
-    </p>
-
-    {% for day in session.trip.days %}
-        <div class="day">
-            <h3>Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h3>
-            {% for activity in day.activities %}
-                <div class="activity">
-                    <strong>{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }}
-                        – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</strong>
-                    {{ activity.title }}
-                    {% if activity.place %}
-                        · <a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>
-                    {% endif %}
-                    {% if activity.estimatedCostMinor is not null %}
-                        · {{ (activity.estimatedCostMinor / 100)|number_format(2) }} {{ session.trip.currency }}
-                        <span class="muted">(Schätzung)</span>
-                    {% endif %}
-                </div>
-            {% else %}
-                <p class="muted">Keine Aktivitäten geplant.</p>
+    <div class="trip-layout">
+        <div class="trip-main-column">
+            {% for day in session.trip.days %}
+                <section class="day mb-0">
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <h3 class="text-lg">Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h3>
+                        <span class="text-xs text-muted">{{ day.activities|length }} Einträge</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        {% for activity in day.activities %}
+                            <article class="activity mb-0">
+                                <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
+                                <h4 class="activity-title">{{ activity.title }}</h4>
+                                <p class="text-xs text-muted">
+                                    {% if activity.place %}<a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>{% else %}Vor Ort{% endif %}
+                                    {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ session.trip.currency }} (Schätzung){% else %} · Kostenlos{% endif %}
+                                </p>
+                            </article>
+                        {% else %}
+                            <p class="text-sm text-muted">Keine Aktivitäten geplant.</p>
+                        {% endfor %}
+                    </div>
+                </section>
             {% endfor %}
         </div>
-    {% endfor %}
 
-    <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
-        <input type="hidden" name="_token" value="{{ csrf_token('plan_save') }}">
-        <button class="btn" type="submit">Reise in meinem Konto speichern</button>
-    </form>
+        <aside class="trip-side-column">
+            {% if map %}{{ include('trips/_map.html.twig', { map: map, route_mode: route_mode }) }}{% endif %}
+            {% if accommodations is not empty or gastronomy is not empty %}
+                <div class="card">
+                    <h2 class="font-display font-bold text-base text-primary mb-4">Empfehlungen am Reiseziel</h2>
+                    {% if accommodations is not empty %}
+                        <h3 class="text-sm mb-2">Unterkünfte</h3>
+                        <ul class="space-y-2 text-sm mb-5">
+                            {% for accommodation in accommodations %}
+                                <li><strong>{{ accommodation.name }}</strong> <span class="muted">({{ accommodation.type }})</span>{% if accommodation.address %}<br><span class="text-xs text-muted">{{ accommodation.address }}</span>{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if gastronomy is not empty %}
+                        <h3 class="text-sm mb-2">Gastronomie</h3>
+                        <ul class="space-y-2 text-sm">
+                            {% for place in gastronomy %}
+                                <li><strong>{{ place.name }}</strong> <span class="muted">({{ place.category }})</span> · <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a></li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    <p class="text-xs text-muted mt-4">Empfehlungen basieren auf OpenStreetMap-Daten (ODbL). Preise, Öffnungszeiten und Verfügbarkeiten werden nicht erfunden – bitte vor Ort prüfen.</p>
+                </div>
+            {% endif %}
+        </aside>
+    </div>
 {% endif %}
 {% endblock %}
