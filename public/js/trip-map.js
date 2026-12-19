@@ -36,7 +36,8 @@
         accommodation: '#2a7f62',
         gastronomy: '#d8912c',
         meal: '#b0413e',
-        lodging: '#5b4a8a'
+        lodging: '#5b4a8a',
+        transit: '#43678c'
     };
     var bounds = [];
     var hasMarkers = false;

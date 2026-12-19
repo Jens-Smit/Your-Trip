@@ -11,6 +11,7 @@ use App\Tourism\Contract\TourismDataGatewayInterface;
 use App\Tourism\Dto\AccommodationRecord;
 use App\Tourism\Dto\ActivityRecord;
 use App\Tourism\Dto\PoiRecord;
+use App\Tourism\Dto\TransitStopRecord;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class PhotonTourismGateway implements TourismDataGatewayInterface
@@ -136,6 +137,63 @@ final class PhotonTourismGateway implements TourismDataGatewayInterface
 
             $seen[$record->externalId] = true;
             $records[] = $record;
+            if (count($records) >= $limit) {
+                break;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * @param list<string> $filters
+     *
+     * @return list<array<string, mixed>>
+     */
+    /** @return list<TransitStopRecord> */
+    public function findTransitStops(Destination $destination, int $limit): array
+    {
+        /** @var list<string> $filters */
+        $filters = [];
+        foreach (TransitCategories::TAG_MAP as $key => $values) {
+            foreach (array_keys($values) as $value) {
+                $filters[] = $key.':'.$value;
+            }
+        }
+
+        $records = [];
+        $seen = [];
+        foreach ($this->query($destination, $limit, $filters) as $feature) {
+            $properties = $this->properties($feature);
+            $category = TransitCategories::categoryFor(
+                $this->stringVal($properties['osm_key'] ?? ''),
+                $this->stringVal($properties['osm_value'] ?? ''),
+            );
+            if ($category === null) {
+                continue;
+            }
+
+            $geometry = is_array($feature['geometry'] ?? null) ? $feature['geometry'] : null;
+            $coordinates = is_array($geometry['coordinates'] ?? null) ? $geometry['coordinates'] : null;
+            if (!is_array($coordinates) || count($coordinates) < 2 || !is_numeric($coordinates[0]) || !is_numeric($coordinates[1])) {
+                continue;
+            }
+
+            $name = trim($this->stringVal($properties['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $osmId = $this->stringVal($properties['osm_id'] ?? '');
+            $osmType = $this->stringVal($properties['osm_type'] ?? '');
+            $externalId = $osmType !== '' && $osmId !== '' ? $osmType.'/'.$osmId : null;
+            if ($externalId === null || isset($seen[$externalId])) {
+                continue;
+            }
+
+            $seen[$externalId] = true;
+            $records[] = new TransitStopRecord($externalId, $name, $category, (float) $coordinates[1], (float) $coordinates[0]);
+
             if (count($records) >= $limit) {
                 break;
             }

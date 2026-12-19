@@ -12,8 +12,9 @@ namespace App\Dto;
 final class TripMapView
 {
     /**
-     * @param list<MapMarker> $markers
-     * @param list<MapRoute> $routes
+     * @param list<MapMarker>   $markers
+     * @param list<MapRoute>    $routes
+     * @param list<MapMarker>   $transitStops RI-6: eigene Ebene, standardmaessig ausgeblendet
      */
     public function __construct(
         public readonly array $markers,
@@ -21,7 +22,13 @@ final class TripMapView
         public readonly ?float $centerLat = null,
         public readonly ?float $centerLon = null,
         public readonly string $destinationName = '',
+        public readonly array $transitStops = [],
     ) {
+    }
+
+    public function hasTransitStops(): bool
+    {
+        return $this->transitStops !== [];
     }
 
     public function hasMarkers(): bool

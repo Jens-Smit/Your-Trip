@@ -5,7 +5,10 @@
     <div class="trip-map card" aria-label="Karte der Tour">
         <div class="flex items-center justify-between gap-3 mb-3">
             <h2 class="font-display font-bold text-base text-primary">Reise-Karte</h2>
-            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="trip-map-transit-toggle" class="btn btn-secondary btn-sm" aria-pressed="false" hidden>Haltestellen anzeigen</button>
+                <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+            </div>
         </div>
         <div id="trip-map" class="trip-map-leaflet" role="img" aria-label="OpenStreetMap-Karte von {{ map.destinationName }} mit Orten der Reise"></div>
         <script id="trip-map-data" type="application/json">{
@@ -19,6 +22,11 @@
                 {"dayIndex": {{ route.dayIndex }}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
                 {%- endfor -%}
             ],
+            "transitStops": [
+                {%- for marker in map.transitStops -%}
+                {"lat": {{ marker.lat }}, "lon": {{ marker.lon }}, "label": {{ marker.label|json_encode|raw }}, "kind": "{{ marker.kind }}"{% if marker.note %}, "note": {{ marker.note|json_encode|raw }}{% endif %}}{% if not loop.last %},{% endif %}
+                {%- endfor -%}
+            ],
             "centerLat": {{ map.centerLat is not null ? map.centerLat : 'null' }},
             "centerLon": {{ map.centerLon is not null ? map.centerLon : 'null' }}
         }</script>
@@ -28,6 +36,7 @@
             <span class="inline-flex items-center gap-1.5"><span class="legend-dot trip-map-marker-gastronomy ml-0"></span> Gastronomie</span>
             <span class="inline-flex items-center gap-1.5"><span class="legend-dot ml-0" style="background: #b0413e;"></span> Mahlzeiten im Plan</span>
             <span class="inline-flex items-center gap-1.5"><span class="legend-dot ml-0" style="background: #5b4a8a;"></span> Unterkunft im Plan</span>
+            <span class="inline-flex items-center gap-1.5"><span class="legend-dot ml-0" style="background: #43678c;"></span> Haltestellen (zuschaltbar)</span>
         </div>
         <p class="text-xs text-muted mt-2">
             Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).

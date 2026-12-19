@@ -96,4 +96,22 @@ final class TripMapServiceTest extends TestCase
         self::assertCount(1, $lodgingMarkers, 'Die uebernommene Unterkunft wird als eigener Marker-Typ angezeigt.');
         self::assertSame('Tag 1 bis Tag 3', $lodgingMarkers[0]->note, 'Marker zeigt den Aufenthaltszeitraum.');
     }
+    public function testTransitStopsFormOwnHiddenLayer(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $trip = \App\Tests\Support\TripFactoryForTests::tripWithTwoDays($destination, TestDestinationFactory::places($destination)[0], TestDestinationFactory::places($destination)[1]);
+
+        $stop = new \App\Entity\TransitStop($destination, 'node/101', 'Bahnhof Rossio', 'station', 38.7152, -9.1393);
+        $stop->setLines('V');
+
+        $map = (new TripMapService())->buildMap($trip, [], [], [$stop]);
+
+        self::assertTrue($map->hasTransitStops());
+        self::assertCount(1, $map->transitStops);
+        self::assertSame('transit', $map->transitStops[0]->kind);
+        self::assertSame('Bahnhof Rossio', $map->transitStops[0]->label);
+        self::assertSame('V', $map->transitStops[0]->note);
+        self::assertFalse(array_map(static fn ($marker) => $marker->kind, $map->markers) === ['transit'], 'Haltestellen liegen nicht in der Standard-Marker-Ebene.');
+    }
 }
