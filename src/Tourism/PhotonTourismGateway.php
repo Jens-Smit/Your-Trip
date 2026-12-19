@@ -90,14 +90,18 @@ final class PhotonTourismGateway implements TourismDataGatewayInterface
         $records = [];
         $seen = [];
         $filters = $this->tagFilters('leisure', OsmCategoryCatalog::ACTIVITY_TAGS);
+        foreach (OsmCategoryCatalog::ACTIVITY_EXTRA_TAGS as $key => $values) {
+            $filters = array_merge($filters, $this->tagFilters($key, $values));
+        }
+
         foreach ($this->query($destination, $limit, $filters) as $feature) {
             $properties = $this->properties($feature);
-            $value = $this->stringVal($properties['osm_value'] ?? '');
-            if ($this->stringVal($properties['osm_key'] ?? '') !== 'leisure' || !isset(OsmCategoryCatalog::ACTIVITY_TAGS[$value])) {
+            $category = $this->activityCategory($properties);
+            if ($category === null) {
                 continue;
             }
 
-            $record = $this->activityRecord($feature, $properties, OsmCategoryCatalog::ACTIVITY_TAGS[$value]);
+            $record = $this->activityRecord($feature, $properties, $category);
             if ($record === null || isset($seen[$record->externalId])) {
                 continue;
             }
@@ -220,6 +224,26 @@ final class PhotonTourismGateway implements TourismDataGatewayInterface
         }
 
         foreach (OsmCategoryCatalog::POI_EXTRA_TAGS as $extraKey => $values) {
+            if ($key === $extraKey && isset($values[$value])) {
+                return $values[$value];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $properties
+     */
+    private function activityCategory(array $properties): ?string
+    {
+        $key = $this->stringVal($properties['osm_key'] ?? '');
+        $value = $this->stringVal($properties['osm_value'] ?? '');
+        if ($key === 'leisure' && isset(OsmCategoryCatalog::ACTIVITY_TAGS[$value])) {
+            return OsmCategoryCatalog::ACTIVITY_TAGS[$value];
+        }
+
+        foreach (OsmCategoryCatalog::ACTIVITY_EXTRA_TAGS as $extraKey => $values) {
             if ($key === $extraKey && isset($values[$value])) {
                 return $values[$value];
             }

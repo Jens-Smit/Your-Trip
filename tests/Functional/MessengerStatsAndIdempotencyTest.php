@@ -20,6 +20,7 @@ final class MessengerStatsAndIdempotencyTest extends FunctionalTestCase
     public function testDoubleDeliveryCreatesExactlyOneTrip(): void
     {
         $this->seedDestination();
+        $this->loginUser($this->createUser('idempotency@example.com'));
 
         $crawler = $this->client->request('GET', '/plan/new');
         $form = $crawler->selectButton('Reise planen')->form();

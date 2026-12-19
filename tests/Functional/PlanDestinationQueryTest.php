@@ -22,6 +22,8 @@ final class PlanDestinationQueryTest extends FunctionalTestCase
 
         FakeGeoDataGateway::reset();
         FakeGeoDataGateway::addCity(new CityRecord(2879139, 'Luebeck', 'DE', 53.8656, 10.6846, 216253, null));
+
+        $this->loginUser($this->createUser('destination-query@example.com'));
     }
 
     public function testTripCanBePlannedToUnknownDestinationByFreeText(): void

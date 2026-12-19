@@ -50,7 +50,8 @@ final class SeoTest extends FunctionalTestCase
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', $content);
         self::assertStringContainsString('/destinations/lissabon', $content);
-        self::assertStringContainsString('/plan/new', $content);
+        self::assertStringContainsString('/pricing', $content);
+        self::assertStringNotContainsString('/plan/new', $content, 'Login-geschuetzte Seiten gehoeren nicht in die Sitemap.');
     }
 
     public function testNotFoundPageShowsClean404Template(): void
@@ -60,7 +61,7 @@ final class SeoTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Seite nicht gefunden (404)', $content);
-        self::assertStringContainsString('Reise planen', $content);
+        self::assertStringContainsString('Anmelden', $content);
     }
 
     public function testMetricsReportPrintsAggregatedCounters(): void
@@ -77,7 +78,7 @@ final class SeoTest extends FunctionalTestCase
         $display = $tester->getDisplay();
         self::assertSame(0, $tester->getStatusCode());
         self::assertStringContainsString('Konten gesamt', $display);
-        self::assertStringContainsString('Anonyme Planungssitzungen gesamt', $display);
+        self::assertStringContainsString('Planungssitzungen gesamt', $display);
         self::assertStringContainsString('Veroeffentlichte Destinationen', $display);
         self::assertStringContainsString('Affiliate-Klicks gesamt', $display);
         self::assertStringContainsString('keine personenbezogenen Daten', $display);

@@ -1,7 +1,8 @@
 import { test, expect } from './fixtures';
 
 /**
- * AP-9: registration and login core journey.
+ * AP-9: registration and login core journey. Account links live in the
+ * user-icon dropdown (details/summary) in the header.
  */
 test('register, log in and log out', async ({ page }) => {
   const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@example.com`;
@@ -26,8 +27,18 @@ test('register, log in and log out', async ({ page }) => {
   await page.getByRole('button', { name: 'Anmelden' }).click();
 
   await expect(page).toHaveURL('/');
+
+  // Logged in: planning link is top-level, account links live in the
+  // user-icon dropdown (details/summary).
+  await expect(page.getByRole('link', { name: 'Reise planen' })).toBeVisible();
+  await page.getByLabel('Benutzermenü').click();
   await expect(page.getByRole('link', { name: 'Konto' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Abmelden' }).click();
+
+  // Logged out: planning link is gone, auth links live in the dropdown.
+  await expect(page.getByRole('link', { name: 'Reise planen' })).toBeHidden();
+  await page.getByLabel('Benutzermenü').click();
   await expect(page.getByRole('link', { name: 'Anmelden' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Registrieren' })).toBeVisible();
 });

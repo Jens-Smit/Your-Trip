@@ -85,7 +85,7 @@ Fachliche Einschätzung: NO-GO gemäß Release-Checkliste (Audit, Abschnitt 8); 
 ### AP-5 (P1) Rate Limiting vervollständigen
 
 - [x] Login rate-limitiert (`login_throttling`, `LoginRateLimiter`, 5/15 Min je Username+IP); Registrierung 5/Stunde je IP mit HTTP 429 (Audit P1.6).
-- [x] Anonyme Planungssitzungen pro Kontext begrenzt (10/Stunde je IP, cache-basiert gehasht, keine dauerhaft gespeicherten personenbezogenen Daten; Functional-Test).
+- [x] Planungssitzungen pro Konto begrenzt (10/Stunde je Nutzer, cache-basiert; Functional-Test). Seit der Login-Pflicht für `/plan` (Migration `Version20260801120000`) existieren keine anonymen Sitzungen mehr; die Limits sind auf Nutzer-IDs umgestellt.
 - [x] `TRUSTED_PROXIES` (default leer) + `trusted_headers: x-forwarded-for`; dokumentiert in SECURITY.md.
 - [x] Limits und Fehlermeldungen in SECURITY.md und feature-status.md dokumentiert.
 - Abnahme: Missbrauch kann Kosten nicht unbegrenzt erhöhen; normale Nutzer werden nicht unverhältnismäßig blockiert.

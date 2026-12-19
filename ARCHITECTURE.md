@@ -19,8 +19,8 @@ Verbindliche Vorgabe für Release-Finalisierung und Affiliate-Ausbau:
 
 ## Zentrale Abläufe
 
-1. Wizard (`/plan/new`) validiert die Eingaben (`TripPlanningRequest` + Validator-Constraints).
-2. `PlanController` erzeugt eine `TripPlanningSession` und dispatcht `GenerateTripMessage`.
+1. Wizard (`/plan/new`, Login Pflicht via `access_control`) validiert die Eingaben (`TripPlanningRequest` + Validator-Constraints).
+2. `PlanController` erzeugt eine `TripPlanningSession` (mit Besitzer-Verweis auf den angemeldeten Nutzer) und dispatcht `GenerateTripMessage`; Ergebnis-/Status-/Save-Endpunkte prüfen die Besitzerschaft (`isOwnedBy`), fremde Tokens liefern 404.
 3. `GenerateTripHandler` ruft `TripPlanningService` auf: primär der AI-Agent
    (`ai.agent.trip_planner`), bei Ausfall der deterministische Fallback.
 4. `TripDraftValidator` prüft Plausibilität (Tagesrhythmus, Überlappungen,

@@ -17,6 +17,11 @@
 </div>
 
 <p>
-    <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Reise mit diesem Ort planen</a>
+    {% if app.user %}
+        <a class="btn btn-accent" href="{{ path('app_plan_new') }}">Reise mit diesem Ort planen</a>
+    {% else %}
+        <a class="btn btn-accent" href="{{ path('app_login') }}">Reise mit diesem Ort planen</a>
+        <span class="muted"> – dafür musst du angemeldet sein.</span>
+    {% endif %}
 </p>
 {% endblock %}

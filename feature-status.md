@@ -13,6 +13,7 @@
 | Strukturelle Validierung der KI-Ausgabe | tested | `AiTripDraftGenerator` + Unit-Tests |
 | Plausibilitätsprüfung (Zeiten, Distanzen, Budget) | tested | `TripDraftValidator`, Haversine |
 | Registrierung/Login | tested | Passwort-Mindestlänge 12, CSRF |
+| Navigation mit User-Dropdown | tested | Nicht angemeldet: nur Reiseziele/Aktivitäten plus User-Icon-Dropdown (Anmelden/Registrieren, `<details>` ohne JS); angemeldet: zusätzlich Reise planen/Premium, Dropdown mit Meine Reisen/Konto/Admin/Abmelden; Startseite, Destination- und Place-Seiten verweisen bei anonymen Nutzern beim Planen-Button auf den Login |
 | Reise speichern nach Registrierung | tested | Erst nach Bestätigung (`/plan/{token}/save`) |
 | Trip-Zugriffsschutz | tested | `TripVoter`, 403 für fremde Reisen |
 | Tagesplanung bearbeiten | tested | Aktivitäten hinzufügen/entfernen, CSRF + serverseitige Validierung (DTO) |
@@ -21,7 +22,7 @@
 | Affiliate-Klick-Tracking | tested | datensparsam, ohne IP/Referrer |
 | CSRF-Schutz aller POST-Aktionen | tested | inkl. Logout; 403 bei ungültigem Token |
 | Rate Limiting | tested | Cache-basiert; Plan-Wizard, Companion und Affiliate-Redirect (60/h); Login 5/15 Min (`login_throttling`, `LoginRateLimiter`), Registrierung 5/Stunde; anonyme Planungssitzungen 10/Stunde je IP (AP-5); `TRUSTED_PROXIES` fuer `X-Forwarded-For` |
-| Anonyme Planungssitzungen | tested | 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`) |
+| Planungssitzungen (Login-Pflicht) | tested | Reiseplanung nur mit Konto (`/plan` hinter `ROLE_USER`); Sitzungen sind dem Nutzer zugeordnet (Migration `Version20260801120000`), Fremdzugriff auf fremde Tokens liefert 404; 48 h Ablauf, no-store, automatische Bereinigung (`app:planning-sessions:purge`); Rate-Limits je Konto statt je IP |
 | Health/Readiness-Endpunkte | tested | `/health`, `/health/ready` (DB-Check), Docker-Healthcheck |
 | Frontend-Assets | implemented | CSS aus `public/css` (Tailwind v4, Build via `scripts/build-css.sh` aus `assets/tailwind/source.css`), nginx-Cache-Header; Stimulus bleibt zurückgestellt |
 | Doctrine-Migrationen | tested | CI migriert leere PostgreSQL-DB; Bestandsmigration-Test (vorheriges Release-Schema, Daten bleiben erhalten) laeuft im CI-Job `postgres-integration`; Rollback-/Forward-Fix-Strategie in DATABASE.md (AP-2) |
@@ -33,7 +34,8 @@
 | Gastronomie-Anreicherung (OSM) | implemented | Overpass `amenity`-Import (restaurant/cafe/bar/...), Empfehlungen auf der Ergebnis-Seite |
 | Lizenzfreie Startseiten-Bilder | implemented | Wikimedia-Commons-Adapter (Lizenz + Attribution werden gemeinsam gespeichert, 30-Tage-Fenster); Lookup laeuft asynchron ueber Messenger (`FetchDestinationImagesMessage`) ausserhalb des Render-Pfads mit hartem 5-s-Timeout; Fehlversuche werden einen Tag negativ gecacht (keine Request-Sturms); Endpoint-Env optional mit Default; Netzwerk-, Konfigurations- und DB-Fehler fuehren nie zum Abbruch der Startseite; Migration `Version20260701120000` |
 | Wizard-UX (Textfeld, Datum, Budget) | implemented | Reiseziel als Freitext (Dropdown entfernt), Enddatum wird automatisch auf Startdatum gesetzt und ist nicht frueher waehlbar, Budget-Eingabe in Euro statt Cent (DTO bleibt Minor Units) |
-| Aktivitäten-Suche (ohne KI) | tested | `/activities?q=&destination=` durchsucht alle über OSM/Overpass oder den Photon-Fallback angereicherten Aktivitäten; exakte vorhandene Zielnamen stoßen die Anreicherung auch ohne `destination` an; Repository-Suche ohne KI-Beteiligung; Live-Suche beim Tippen (debounced Auto-Submit, `public/js/live-search.js`) |
+| Aktivitäten-Suche (ohne KI) | tested | `/activities?q=&destination=&category=` durchsucht alle über OSM/Overpass oder den Photon-Fallback angereicherten Aktivitäten; Kategorie-Filter (Tour, Freizeitpark, Wassersport, Wandern, Sport, Sonstiges) mit Dropdown nur verwendeter Kategorien; exakte vorhandene Zielnamen stoßen die Anreicherung auch ohne `destination` an; Repository-Suche ohne KI-Beteiligung; Live-Suche beim Tippen (debounced Auto-Submit, `public/js/live-search.js`) |
+| Aktivitäts-Katalog (OSM) | tested | `OsmCategoryCatalog::ACTIVITY_TAGS` (leisure=*, ~29 Werte) plus `ACTIVITY_EXTRA_TAGS` (sport=*, ~37 Werte) werden auf die sechs internen Kategorien gemappt; beide Gateways (Overpass + Photon) fragen beide Tag-Dimensionen ab; Labels zentral in `ActivityCategories` statt Twig-Mapping; Anreicherungs-TTL 1 Tag |
 | Favoriten | planned | |
 | Admin-Bereich (Affiliate) | implemented | Partner-Onboarding, Credentials (verschlüsselt), Testlink, Angebotsverwaltung, Audit-Log; nur `ROLE_ADMIN` |
 | Affiliate-Partnerkatalog + Status-Lifecycle | tested | `docs/AFFILIATE_PARTNERS.md`; Aktivierung nur nach bestätigtem Testlink |
