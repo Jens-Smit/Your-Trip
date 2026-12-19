@@ -10,6 +10,22 @@
         <a class="btn btn-secondary" href="{{ path('app_trip_show', { id: trip.id }) }}">Zur Reiseübersicht</a>
     </div>
 
+    {% if transportOffers is defined and transportOffers is not empty %}
+    <div class="card mb-6">
+        <h2 class="font-display font-bold text-base text-primary mb-2">Anreise & Tickets</h2>
+        <p class="affiliate-note mb-4">Werbung / Partnerangebote: YourTrip erhält bei Buchung ggf. eine Provision. Der Link führt zum externen Partner.</p>
+        <div class="space-y-3">
+            {% for offer in transportOffers %}
+                <p class="text-sm">
+                    <strong>{{ offer.title }}</strong>
+                    {% if offer.originName and offer.destinationName %}<span class="muted"> ({{ offer.originName }} → {{ offer.destinationName }}{% if offer.contextDate %}, {{ offer.contextDate|date('d.m.Y') }}{% endif %})</span>{% endif %}
+                    <br><a class="btn btn-accent btn-sm mt-1" href="{{ path('app_affiliate_out', { id: offer.id }) }}" rel="nofollow sponsored noopener" target="_blank">Tickets und Verbindungen prüfen ({{ offer.partner.name }})</a>
+                </p>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
     <div class="space-y-5 mb-6">
         {% for day in trip.days %}
             <section class="day mb-0">

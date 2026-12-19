@@ -13,6 +13,7 @@ use App\Entity\TripDay;
 use App\Entity\TripLodging;
 use App\Entity\User;
 use App\Repository\AccommodationRepository;
+use App\Repository\AffiliateOfferRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
 use App\Repository\TripLodgingRepository;
@@ -54,6 +55,7 @@ final class TripController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TripRouteSegmentRepository $routeSegmentRepository,
         private readonly AccommodationOfferMatcher $accommodationOfferMatcher,
+        private readonly AffiliateOfferRepository $affiliateOfferRepository,
     ) {
     }
 
@@ -86,6 +88,10 @@ final class TripController extends AbstractController
         $lodging = $this->lodgingRepository->findOneByTrip($trip);
         $lodgingOffer = $lodging !== null ? $this->accommodationOfferMatcher->matchForLodging($lodging) : null;
 
+        $transportOffers = $destination !== null
+            ? $this->affiliateOfferRepository->findAdvertisedTransportForDestination($destination)
+            : [];
+
         return $this->render('trips/show.html.twig', [
             'trip' => $trip,
             'isPremium' => $isPremium,
@@ -94,6 +100,7 @@ final class TripController extends AbstractController
             'accommodations' => array_slice($accommodations, 0, 5),
             'gastronomy' => array_slice($gastronomy, 0, 5),
             'lodgingOffer' => $lodgingOffer,
+            'transportOffers' => $transportOffers,
         ]);
     }
 
@@ -124,9 +131,15 @@ final class TripController extends AbstractController
     public function itinerary(int $id): Response
     {
         $trip = $this->findOwnedTrip($id);
+        $destination = $trip->getDestination();
+
+        $transportOffers = $destination !== null
+            ? $this->affiliateOfferRepository->findAdvertisedTransportForDestination($destination)
+            : [];
 
         return $this->render('trips/itinerary.html.twig', [
             'trip' => $trip,
+            'transportOffers' => $transportOffers,
         ]);
     }
 

@@ -20,6 +20,9 @@ class AffiliateOffer
     public final const CATEGORY_INSURANCE = 'insurance';
     public final const CATEGORY_OTHER = 'other';
 
+    /** RI-10: Kontext fuer Angebote mit Start-/Ziel-/Datum-Bezug (z. B. Tickets). */
+    public final const CONTEXT_TRANSPORT = 'transport';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -85,6 +88,19 @@ class AffiliateOffer
      */
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $travelSeason = null;
+
+    /** RI-10: Kontext des Angebots (z. B. transport); Deep-Link-Parameter bleiben Betreiber-Verifikation (RI-H-2). */
+    #[ORM\Column(length: 30, nullable: true)]
+    private ?string $context = null;
+
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $originName = null;
+
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $destinationName = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $contextDate = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $expiresAt = null;
@@ -261,6 +277,46 @@ class AffiliateOffer
     public function setExpiresAt(?\DateTimeImmutable $expiresAt): void
     {
         $this->expiresAt = $expiresAt;
+    }
+
+    public function getContext(): ?string
+    {
+        return $this->context;
+    }
+
+    public function setContext(?string $context): void
+    {
+        $this->context = $context;
+    }
+
+    public function getOriginName(): ?string
+    {
+        return $this->originName;
+    }
+
+    public function setOriginName(?string $originName): void
+    {
+        $this->originName = $originName;
+    }
+
+    public function getDestinationName(): ?string
+    {
+        return $this->destinationName;
+    }
+
+    public function setDestinationName(?string $destinationName): void
+    {
+        $this->destinationName = $destinationName;
+    }
+
+    public function getContextDate(): ?\DateTimeImmutable
+    {
+        return $this->contextDate;
+    }
+
+    public function setContextDate(?\DateTimeImmutable $contextDate): void
+    {
+        $this->contextDate = $contextDate;
     }
 
     public function getTravelSeason(): ?string
