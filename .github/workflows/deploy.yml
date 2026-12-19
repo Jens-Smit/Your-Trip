@@ -178,7 +178,7 @@ jobs:
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
             "id; echo ---; docker ps -a --format '{{.Names}} | {{.Ports}} | {{.Status}}' 2>&1; echo ---; ls -ld /etc/nginx /etc/apache2 2>&1; test -w /etc/nginx && echo NGINX_WRITABLE || echo NGINX_NOT_WRITABLE; echo ---; command -v nginx apachectl apache2ctl 2>&1; echo ---; ss -ltn 2>/dev/null | grep -E ':443|:80 ' || true"
 
-      - name: Code klonen (Runner, via GITHUB_TOKEN) und per tar auf den VPS uebertragen
+      - name: Code klonen und VPS-Verzeichnis sauber aktualisieren
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
@@ -187,8 +187,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git clone --depth 1 --branch main "https://x-access-token:$GH_TOKEN@github.com/Jens-Smit/Your-Trip.git" /tmp/yourtrip-deploy
-          tar -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
-            "mkdir -p '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && tar -xzf -"
+          tar --exclude='./.env' -C /tmp/yourtrip-deploy -czf - . | ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" \
+            "mkdir -p '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && find . -mindepth 1 -maxdepth 1 ! -name '.env' ! -name '.env.*' ! -name 'var' -exec rm -rf -- {} + && tar -xzf -"
 
       - name: Traefik-webproxy-Netzwerk pruefen (Reverse Proxy auf dem VPS, kein sudo noetig)
         env:
