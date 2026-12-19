@@ -28,6 +28,11 @@ Umgesetzte Anforderungen (Entwicklungsplan, Abschnitt 13):
   Logzeilen. Die Maskierung ersetzt nicht die Vorgabe, keine Secrets oder
   unnötigen personenbezogenen Daten zu protokollieren.
 - KI-Ausgaben werden strukturell validiert, bevor Daten persistiert werden.
+- Externe API-Schlüssel (GeoNames, Overpass, OpenRouteService `ORS_API_KEY`,
+  MISTRAL_API_KEY) werden ausschließlich über Umgebungsvariablen injiziert und
+  nie geloggt oder an Templates/Responses übergeben. Der OpenRouteService-
+  Adapter (RI-5) überträgt nur Koordinatenpaare, ohne Key bleibt der
+  Luftlinien-Fallback aktiv (kein toter Pfad, kein Attrappen-Routing).
 - Validierung aller Nutzereingaben (Validator-Constraints + Form-Types);
   manuelle POST-Parameter laufen über validierte DTOs (`TripActivityInput`).
 - Planungssitzungen nur für angemeldete Nutzer (`/plan` hinter `ROLE_USER`)

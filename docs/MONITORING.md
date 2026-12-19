@@ -23,6 +23,12 @@
   personenbezogenen Daten.
 - Strukturierte Anwendungslogs (Monolog, rotierend, `MONOLOG_MAX_FILES`);
   Meldungen ohne API-Schlüssel.
+- Externer Dienst OpenRouteService (RI-5, Routing zwischen Planelementen):
+  hartes 5-s-Timeout, Fehlerklassifizierung, 24-h-Positiv-Cache je Route/Profil
+  und 24-h-Negativ-Cache gegen Request-Sturms; ohne `ORS_API_KEY` stellt sich
+  das System wie zuvor dar (Luftlinien-Hinweis). ORS-Fehler erscheinen als
+  `info`-Logeinträge mit Statuscode und brechen nie einen Seitenaufruf ab.
+  Kontingentueberwachung ist Betreiber-Aufgabe (RI-H-1).
 
 ## Fehlertracking: GlitchTip (Entscheidung getroffen)
 
