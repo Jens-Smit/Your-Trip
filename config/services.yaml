@@ -4,6 +4,8 @@ parameters:
     # Umgebungen ohne zusaetzliche Env-Variable funktionieren (kein 500 auf
     # der Startseite).
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
+    # AP-5: Registrierungen pro Stunde und IP (Default 5; E2E erhoeht darueber).
+    env(REGISTRATION_LIMIT_PER_HOUR): 5
     app.geonames.min_request_interval_ms: 1200
     app.overpass.min_request_interval_ms: 2000
     app.photon.min_request_interval_ms: 1200
