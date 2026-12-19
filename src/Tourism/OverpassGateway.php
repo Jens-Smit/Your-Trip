@@ -10,6 +10,7 @@ use App\Tourism\Contract\TourismDataGatewayInterface;
 use App\Tourism\Dto\AccommodationRecord;
 use App\Tourism\Dto\ActivityRecord;
 use App\Tourism\Dto\PoiRecord;
+use App\Tourism\Dto\TransitStopRecord;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -145,6 +146,66 @@ final class OverpassGateway implements TourismDataGatewayInterface
                 if (count($records) >= $limit) {
                     break;
                 }
+            }
+        }
+
+        return $records;
+    }
+
+    /** @return list<TransitStopRecord> */
+    public function findTransitStops(Destination $destination, int $limit): array
+    {
+        $filters = [];
+        foreach (TransitCategories::TAG_MAP as $key => $values) {
+            $filters[] = $this->tagFilter($key, array_keys($values));
+        }
+
+        $elements = $this->query($destination, $filters);
+
+        $records = [];
+        $seen = [];
+        foreach ($elements as $element) {
+            $tags = $this->tags($element);
+            $category = null;
+            foreach (TransitCategories::TAG_MAP as $key => $values) {
+                $value = $this->stringVal($tags[$key] ?? '');
+                if ($value !== '' && isset($values[$value])) {
+                    $category = $values[$value];
+                    break;
+                }
+            }
+
+            if ($category === null) {
+                continue;
+            }
+
+            $coordinates = $this->coordinates($element);
+            $name = trim($this->stringVal($tags['name'] ?? ''));
+            if ($name === '' || $coordinates === null) {
+                continue;
+            }
+
+            $externalId = $this->externalId($element);
+            if (isset($seen[$externalId])) {
+                continue;
+            }
+
+            $seen[$externalId] = true;
+
+            // Linieninfos nur, wenn OSM sie am Objekt selbst liefert (z. B. ref).
+            $ref = trim($this->stringVal($tags['ref'] ?? ''));
+
+            $records[] = new TransitStopRecord(
+                $externalId,
+                $name,
+                $category,
+                $coordinates[0],
+                $coordinates[1],
+                $ref !== '' ? $ref : null,
+            );
+
+            if (count($records) >= $limit) {
+                break;
             }
         }
 

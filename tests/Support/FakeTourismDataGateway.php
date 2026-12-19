@@ -10,6 +10,7 @@ use App\Tourism\Contract\TourismDataGatewayInterface;
 use App\Tourism\Dto\AccommodationRecord;
 use App\Tourism\Dto\ActivityRecord;
 use App\Tourism\Dto\PoiRecord;
+use App\Tourism\Dto\TransitStopRecord;
 
 /**
  * Deterministic in-memory replacement for the Overpass gateway. Storage is
@@ -30,6 +31,9 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
     /** @var list<PoiRecord> */
     public static array $gastronomy = [];
 
+    /** @var list<TransitStopRecord> */
+    public static array $transitStops = [];
+
     public static bool $fail = false;
 
     /** Number of upcoming gateway calls that fail (across all find*
@@ -43,6 +47,7 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
         self::$accommodations = [];
         self::$activities = [];
         self::$gastronomy = [];
+        self::$transitStops = [];
         self::$fail = false;
         self::$failingCalls = 0;
     }
@@ -77,6 +82,14 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
         $this->assertHealthy();
 
         return array_slice(self::$gastronomy, 0, $limit);
+    }
+
+    /** @return list<TransitStopRecord> */
+    public function findTransitStops(Destination $destination, int $limit): array
+    {
+        $this->assertHealthy();
+
+        return array_slice(self::$transitStops, 0, $limit);
     }
 
     private function assertHealthy(): void

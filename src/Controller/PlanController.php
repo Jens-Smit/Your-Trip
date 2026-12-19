@@ -51,6 +51,7 @@ final class PlanController extends AbstractController
         private readonly PlaceRepository $placeRepository,
         private readonly AccommodationRepository $accommodationRepository,
         private readonly TripMapService $tripMapService,
+        private readonly \App\Repository\TransitStopRepository $transitStopRepository,
     ) {
     }
 
@@ -134,7 +135,8 @@ final class PlanController extends AbstractController
             $destination = $trip->getDestination();
             $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
             $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
-            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy);
+            $transitStops = $this->transitStopRepository->findByDestinationOrderedByName($destination);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops);
         }
 
         $response = $this->render('plan/result.html.twig', [

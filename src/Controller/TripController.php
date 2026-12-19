@@ -16,6 +16,7 @@ use App\Repository\AccommodationRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
 use App\Repository\TripLodgingRepository;
+use App\Repository\TransitStopRepository;
 use App\Repository\TripRepository;
 use App\Security\TripVoter;
 use App\Service\Billing\PremiumService;
@@ -45,6 +46,7 @@ final class TripController extends AbstractController
         private readonly TripMapService $tripMapService,
         private readonly TripLodgingRepository $lodgingRepository,
         private readonly PlannedPlaceValidator $plannedPlaceValidator,
+        private readonly TransitStopRepository $transitStopRepository,
     ) {
     }
 
@@ -69,7 +71,8 @@ final class TripController extends AbstractController
         if ($destination !== null) {
             $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
             $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
-            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy);
+            $transitStops = $this->transitStopRepository->findByDestinationOrderedByName($destination);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops);
         }
 
         return $this->render('trips/show.html.twig', [

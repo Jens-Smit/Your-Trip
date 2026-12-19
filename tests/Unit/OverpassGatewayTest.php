@@ -162,4 +162,36 @@ final class OverpassGatewayTest extends TestCase
 
         return $destination;
     }
+    public function testFindTransitStopsMapsOsmElements(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
+            $body = $options['body'] ?? '';
+            $bodyString = is_string($body) ? $body : '';
+            parse_str($bodyString, $formFields);
+            $overpassQuery = $formFields['data'] ?? '';
+            $overpassQueryString = is_string($overpassQuery) ? $overpassQuery : '';
+            self::assertStringContainsString('nwr[public_transport~"^(platform)$"]', $overpassQueryString);
+            self::assertStringContainsString('nwr[highway~"^(bus_stop)$"]', $overpassQueryString);
+            self::assertStringContainsString('nwr[railway~"^(tram_stop', $overpassQueryString);
+
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 101, 'lat' => 38.7152, 'lon' => -9.1393, 'tags' => ['railway' => 'station', 'name' => 'Bahnhof Rossio', 'ref' => 'V']],
+                    ['type' => 'node', 'id' => 102, 'lat' => 38.7167, 'lon' => -9.1400, 'tags' => ['highway' => 'bus_stop', 'name' => 'Haltestelle Praca']],
+                    ['type' => 'node', 'id' => 103, 'lat' => 38.72, 'lon' => -9.14, 'tags' => ['shop' => 'bakery', 'name' => 'Baeckerei']],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+
+        $stops = $gateway->findTransitStops($this->destination(), 10);
+
+        self::assertCount(2, $stops, 'Nur Haltestellen-Kategorien werden uebernommen.');
+        self::assertSame('node/101', $stops[0]->externalId);
+        self::assertSame('station', $stops[0]->category);
+        self::assertSame('V', $stops[0]->lines, 'ref-Tag wird nur uebernommen, wenn OSM es liefert.');
+        self::assertSame('bus_stop', $stops[1]->category);
+        self::assertNull($stops[1]->lines, 'Ohne ref wird nichts erfunden.');
+    }
 }

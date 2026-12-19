@@ -10,6 +10,7 @@ use App\Dto\TripMapView;
 use App\Entity\Accommodation;
 use App\Entity\Place;
 use App\Entity\Trip;
+use App\Entity\TransitStop;
 use App\Entity\TripDay;
 use App\Tourism\GastronomyCategories;
 
@@ -25,12 +26,14 @@ final class TripMapService
 {
     /**
      * @param list<Accommodation> $accommodations
-     * @param list<Place> $gastronomy
+     * @param list<Place>         $gastronomy
+     * @param list<TransitStop>   $transitStops RI-6: zugeschaltbare eigene Ebene
      */
-    public function buildMap(Trip $trip, array $accommodations, array $gastronomy): TripMapView
+    public function buildMap(Trip $trip, array $accommodations, array $gastronomy, array $transitStops = []): TripMapView
     {
         $markers = [];
         $routes = [];
+        $transitMarkers = [];
 
         foreach ($trip->getDays() as $day) {
             \assert($day instanceof TripDay);
@@ -97,6 +100,17 @@ final class TripMapService
             );
         }
 
+        foreach ($transitStops as $stop) {
+            \assert($stop instanceof TransitStop);
+            $transitMarkers[] = new MapMarker(
+                $stop->getLatitude(),
+                $stop->getLongitude(),
+                $stop->getName(),
+                'transit',
+                $stop->getLines(),
+            );
+        }
+
         $destination = $trip->getDestination();
 
         return new TripMapView(
@@ -105,6 +119,7 @@ final class TripMapService
             $destination?->getLatitude(),
             $destination?->getLongitude(),
             $destination?->getName() ?? '',
+            $transitMarkers,
         );
     }
 }

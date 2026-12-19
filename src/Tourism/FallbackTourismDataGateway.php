@@ -10,6 +10,7 @@ use App\Tourism\Contract\TourismDataGatewayInterface;
 use App\Tourism\Dto\AccommodationRecord;
 use App\Tourism\Dto\ActivityRecord;
 use App\Tourism\Dto\PoiRecord;
+use App\Tourism\Dto\TransitStopRecord;
 use Psr\Log\LoggerInterface;
 
 final class FallbackTourismDataGateway implements TourismDataGatewayInterface
@@ -62,6 +63,16 @@ final class FallbackTourismDataGateway implements TourismDataGatewayInterface
             'gastronomy',
             fn (): array => $this->primary->findGastronomy($destination, $limit),
             fn (): array => $this->fallback->findGastronomy($destination, $limit),
+        );
+    }
+
+    /** @return list<TransitStopRecord> */
+    public function findTransitStops(Destination $destination, int $limit): array
+    {
+        return $this->execute(
+            'transit_stops',
+            fn (): array => $this->primary->findTransitStops($destination, $limit),
+            fn (): array => $this->fallback->findTransitStops($destination, $limit),
         );
     }
 

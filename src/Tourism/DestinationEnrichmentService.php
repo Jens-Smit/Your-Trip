@@ -15,6 +15,7 @@ use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DataSourceRepository;
 use App\Repository\PlaceRepository;
+use App\Repository\TransitStopRepository;
 use App\Service\Affiliate\AccommodationOfferMatcher;
 use App\Tourism\Contract\TourismDataGatewayInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +40,7 @@ final class DestinationEnrichmentService
         private readonly PlaceRepository $placeRepository,
         private readonly AccommodationRepository $accommodationRepository,
         private readonly ActivityRepository $activityRepository,
+        private readonly TransitStopRepository $transitStopRepository,
         private readonly DataSourceRepository $dataSourceRepository,
         private readonly AccommodationOfferMatcher $offerMatcher,
         private readonly EntityManagerInterface $entityManager,
@@ -64,7 +66,7 @@ final class DestinationEnrichmentService
     }
 
     /**
-     * @return array{places: int, accommodations: int, activities: int, offers: int, skipped: bool}
+     * @return array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int, skipped: bool}
      */
     public function enrich(Destination $destination, GeoImportRun $run, bool $force = false): array
     {
@@ -73,13 +75,13 @@ final class DestinationEnrichmentService
             if ($ageDays < $this->ttlDays) {
                 $this->logger->info('Enrichment skipped: data is still fresh.', ['slug' => $destination->getSlug()]);
 
-                return ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'skipped' => true];
+                return ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0, 'skipped' => true];
             }
         }
 
         $source = $this->dataSourceRepository->findOrCreate(DataSource::OPENSTREETMAP);
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $counts = ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0];
+        $counts = ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0];
 
         if ($destination->getLatitude() === null || $destination->getLongitude() === null) {
             throw new GeoImportException(sprintf('Destination "%s" hat keine Koordinaten, Anreicherung nicht möglich.', $destination->getSlug()));
@@ -108,6 +110,14 @@ final class DestinationEnrichmentService
             $this->upsertPlace($destination, $record, $source, $now, $counts, $run);
         }
 
+        // RI-6: Haltestellen-Katalog (OSM/Overpass mit Photon-Fallback,
+        // Anreicherungs-TTL wie oben, produktiv ein Tag). Keine Fahrplandaten.
+        foreach ($this->gateway->findTransitStops($destination, $this->maxItemsPerType) as $record) {
+            if ($this->upsertTransitStop($destination, $record, $source, $now)) {
+                ++$counts['transit_stops'];
+            }
+        }
+
         // M3: only destinations with usable planning content count as fresh.
         // A run without any place or activity must be retried later (e.g. by
         // the scheduler backfill) instead of blocking for the whole TTL.
@@ -134,12 +144,44 @@ final class DestinationEnrichmentService
             'accommodations' => $counts['accommodations'],
             'activities' => $counts['activities'],
             'offers' => $counts['offers'],
+            'transit_stops' => $counts['transit_stops'],
             'skipped' => false,
         ];
     }
 
+    private function upsertTransitStop(
+        Destination $destination,
+        \App\Tourism\Dto\TransitStopRecord $record,
+        DataSource $source,
+        \DateTimeImmutable $now,
+    ): bool {
+        $stop = $this->transitStopRepository->findOneByDestinationAndExternalId($destination, $record->externalId);
+
+        if ($stop === null) {
+            $stop = new \App\Entity\TransitStop(
+                $destination,
+                $record->externalId,
+                $record->name,
+                $record->category,
+                $record->latitude,
+                $record->longitude,
+            );
+            $this->entityManager->persist($stop);
+            $created = true;
+        }
+
+        $stop->setName($record->name);
+        $stop->setCategory($record->category);
+        $stop->setCoordinates($record->latitude, $record->longitude);
+        $stop->setLines($record->lines);
+        $stop->setDataSource($source);
+        $stop->setLastSyncedAt($now);
+
+        return $created ?? false;
+    }
+
     /**
-     * @param array{places: int, accommodations: int, activities: int, offers: int} $counts
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
      */
     private function upsertPlace(
         Destination $destination,
@@ -179,7 +221,7 @@ final class DestinationEnrichmentService
     }
 
     /**
-     * @param array{places: int, accommodations: int, activities: int, offers: int} $counts
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
      */
     private function upsertAccommodation(
         Destination $destination,
@@ -213,7 +255,7 @@ final class DestinationEnrichmentService
     }
 
     /**
-     * @param array{places: int, accommodations: int, activities: int, offers: int} $counts
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
      */
     private function upsertActivity(
         Destination $destination,

@@ -48,7 +48,7 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $result = $this->enrichmentService->enrich($destination, $run);
 
-        self::assertSame(['places' => 2, 'accommodations' => 1, 'activities' => 1, 'offers' => 0, 'skipped' => false], $result);
+        self::assertSame(['places' => 2, 'accommodations' => 1, 'activities' => 1, 'offers' => 0, 'transit_stops' => 0, 'skipped' => false], $result);
 
         $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $second = $this->enrichmentService->enrich($destination, $run2, force: true);
@@ -111,7 +111,7 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $result = $this->enrichmentService->enrich($destination, $run);
 
-        self::assertSame(['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'skipped' => false], $result);
+        self::assertSame(['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0, 'skipped' => false], $result);
         self::assertNull($destination->getLastEnrichedAt());
         self::assertFalse($this->enrichmentService->isFresh($destination));
     }
