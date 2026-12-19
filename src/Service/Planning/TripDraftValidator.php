@@ -323,8 +323,14 @@ final class TripDraftValidator
         if ($activity->activityId !== null) {
             $referenced = $activitiesById[$activity->activityId] ?? null;
 
-            return $referenced !== null
-                ? ['key' => 'activity:'.$referenced->getExternalId(), 'lat' => $referenced->getLatitude(), 'lon' => $referenced->getLongitude(), 'name' => $referenced->getName()]
+            if ($referenced === null) {
+                return null;
+            }
+
+            $externalId = $referenced->getExternalId();
+
+            return $externalId !== null
+                ? ['key' => 'activity:'.$externalId, 'lat' => $referenced->getLatitude(), 'lon' => $referenced->getLongitude(), 'name' => $referenced->getName()]
                 : null;
         }
 

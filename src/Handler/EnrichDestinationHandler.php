@@ -71,7 +71,7 @@ final class EnrichDestinationHandler
             }
 
             if ($seeded > 0) {
-                $result['seeded_activities'] = $seeded;
+                $result = array_merge($result, ['seeded_activities' => $seeded]);
                 for ($i = 0; $i < $seeded; ++$i) {
                     $run->incrementActivities();
                 }
