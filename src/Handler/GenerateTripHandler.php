@@ -31,10 +31,6 @@ final class GenerateTripHandler
      * fails transparently instead of waiting forever. */
     private const int MAX_ENRICHMENT_RETRIES = 3;
 
-    /** M1: delay before the next generation attempt, in seconds, indexed
-     * by the current attempt minus one (60 s, 120 s, 240 s). */
-    private const array RETRY_DELAYS_SECONDS = [60, 120, 240];
-
     public function __construct(
         private readonly TripPlanningSessionRepository $sessionRepository,
         private readonly DestinationRepository $destinationRepository,
@@ -120,7 +116,7 @@ final class GenerateTripHandler
                     $attempt + 1,
                     self::MAX_ENRICHMENT_RETRIES + 1,
                 ));
-                $delaySeconds = self::RETRY_DELAYS_SECONDS[$attempt - 1] ?? self::RETRY_DELAYS_SECONDS[0];
+                $delaySeconds = $this->retryDelaySeconds($attempt);
                 $retryEnvelope = new Envelope(
                     new GenerateTripMessage($token, $attempt + 1),
                     new DelayStamp($delaySeconds * 1000),
@@ -189,6 +185,16 @@ final class GenerateTripHandler
         }
 
         $this->entityManager->clear();
+    }
+
+    /** M1: delay before the next generation attempt; grows with every retry. */
+    private function retryDelaySeconds(int $attempt): int
+    {
+        return match ($attempt) {
+            1 => 60,
+            2 => 120,
+            default => 240,
+        };
     }
 
     /** @param array<string, mixed> $payload */

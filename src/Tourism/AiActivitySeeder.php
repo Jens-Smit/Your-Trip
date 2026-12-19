@@ -53,7 +53,9 @@ final class AiActivitySeeder
      */
     public function seed(Destination $destination, int $minActivities): int
     {
-        if ($destination->getLatitude() === null || $destination->getLongitude() === null) {
+        $latitude = $destination->getLatitude();
+        $longitude = $destination->getLongitude();
+        if ($latitude === null || $longitude === null) {
             $this->logger->info('Activity seeding skipped: destination has no coordinates.', ['slug' => $destination->getSlug()]);
 
             return 0;
@@ -127,8 +129,8 @@ final class AiActivitySeeder
                 $destination,
                 $name,
                 $category,
-                $destination->getLatitude(),
-                $destination->getLongitude(),
+                $latitude,
+                $longitude,
                 $this->buildExternalId($destination, $source, $name),
             );
             $activity->setDataSource($source);

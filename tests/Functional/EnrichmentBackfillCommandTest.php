@@ -31,6 +31,13 @@ final class EnrichmentBackfillCommandTest extends FunctionalTestCase
         \assert($gateway instanceof FakeTourismDataGateway);
     }
 
+    protected function tearDown(): void
+    {
+        FakeTourismDataGateway::reset();
+
+        parent::tearDown();
+    }
+
     public function testDispatchesEnrichmentOnlyForDestinationsWithoutContent(): void
     {
         $withData = TestDestinationFactory::destination('lissabon');

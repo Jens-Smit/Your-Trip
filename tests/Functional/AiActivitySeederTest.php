@@ -31,6 +31,13 @@ final class AiActivitySeederTest extends FunctionalTestCase
         \assert($gateway instanceof FakeTourismDataGateway);
     }
 
+    protected function tearDown(): void
+    {
+        FakeTourismDataGateway::reset();
+
+        parent::tearDown();
+    }
+
     public function testSeedsUpToTheMinimumAndIsIdempotent(): void
     {
         $destination = $this->seedDestinationWithOneActivity();

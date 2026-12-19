@@ -29,6 +29,16 @@ final class GenerateTripHandlerRetryTest extends FunctionalTestCase
         \assert($gateway instanceof FakeTourismDataGateway);
     }
 
+    protected function tearDown(): void
+    {
+        // Der Gateway-Zustand ist statisch und wird von spaeteren Testklassen
+        // ohne eigenes Reset gelesen (z. B. PlanDestinationQueryTest); ein
+        // hier aktivierter Fehler-Modus wuerde deren Anreicherung blockieren.
+        FakeTourismDataGateway::reset();
+
+        parent::tearDown();
+    }
+
     public function testSessionCompletesWhenEnrichmentArrivesDuringRetries(): void
     {
         $destination = TestDestinationFactory::destination('luebeck');
