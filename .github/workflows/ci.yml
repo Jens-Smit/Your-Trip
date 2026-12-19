@@ -48,7 +48,9 @@ jobs:
         run: composer install --no-progress --prefer-dist --optimize-autoloader
 
       - name: Composer security audit
-        run: composer audit
+        run: |
+          set -o pipefail
+          composer audit 2>&1 | tee var/audit.log
 
       - name: PHPStan (Level 9)
         run: |
@@ -57,11 +59,14 @@ jobs:
 
       - name: Doctrine migrations against empty PostgreSQL database
         run: |
-          php bin/console doctrine:database:create --if-not-exists
-          php bin/console doctrine:migrations:migrate --no-interaction
+          set -o pipefail
+          php bin/console doctrine:database:create --if-not-exists 2>&1 | tee var/createdb.log
+          php bin/console doctrine:migrations:migrate --no-interaction 2>&1 | tee var/migrate.log
 
       - name: Doctrine mapping validation
-        run: php bin/console doctrine:schema:validate --skip-sync
+        run: |
+          set -o pipefail
+          php bin/console doctrine:schema:validate --skip-sync 2>&1 | tee var/validate.log
 
       - name: PHPUnit (Unit + Functional, SQLite)
         run: |
@@ -77,24 +82,17 @@ jobs:
         run: |
           {
             echo "## CI-Fehlerausgabe (Job: ${{ github.job }})"
-            echo
-            if [ -f var/phpstan.log ]; then
-              echo "### PHPStan"
-              echo
-              echo '```'
-              tail -c 5000 var/phpstan.log
-              echo
-              echo '```'
-              echo
-            fi
-            if [ -f var/phpunit.log ]; then
-              echo "### PHPUnit (SQLite)"
-              echo
-              echo '```'
-              tail -c 12000 var/phpunit.log
-              echo
-              echo '```'
-            fi
+            for log in audit phpstan createdb migrate validate phpunit; do
+              if [ -f "var/$log.log" ]; then
+                echo
+                echo "### $log"
+                echo
+                echo '```'
+                tail -c 10000 "var/$log.log"
+                echo
+                echo '```'
+              fi
+            done
           } > /tmp/ci-failure.md
           gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/ci-failure.md --repo "$GITHUB_REPOSITORY"
 

@@ -111,6 +111,11 @@ final class DestinationEnrichmentService
         // M3: only destinations with usable planning content count as fresh.
         // A run without any place or activity must be retried later (e.g. by
         // the scheduler backfill) instead of blocking for the whole TTL.
+        // The content check runs after the flush so the records of this very
+        // run are visible to the count queries.
+        $source->markRun($now);
+        $this->entityManager->flush();
+
         $hasUsableContent = $this->placeRepository->countForDestination($destination) > 0
             || $this->activityRepository->countForDestination($destination) > 0;
 
@@ -122,7 +127,6 @@ final class DestinationEnrichmentService
             ]);
         }
 
-        $source->markRun($now);
         $this->entityManager->flush();
 
         return [
