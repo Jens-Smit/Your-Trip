@@ -6,6 +6,7 @@ namespace App\Service\Planning;
 
 use App\AI\TripPlannerAgentInterface;
 use App\Dto\TripDraft;
+use App\Entity\Activity;
 use App\Entity\AiGenerationUsage;
 use App\Dto\TripPlanningRequest;
 use App\Entity\Destination;
@@ -32,11 +33,15 @@ final class TripPlanningService
     }
 
     /**
-     * @param list<Place> $places
+     * M2: places and enrichment activities form the two data pools the AI
+     * plan is built from.
+     *
+     * @param list<Place>     $places
+     * @param list<Activity> $activities
      *
      * @return array{draft: TripDraft, warnings: list<string>, usedAi: bool}
      */
-    public function createDraft(Destination $destination, TripPlanningRequest $request, array $places, bool $allowAi = true): array
+    public function createDraft(Destination $destination, TripPlanningRequest $request, array $places, bool $allowAi = true, array $activities = []): array
     {
         $startedAt = microtime(true);
 
@@ -49,7 +54,7 @@ final class TripPlanningService
         }
 
         try {
-            $draft = $this->aiGenerator->generate($destination, $request, $places);
+            $draft = $this->aiGenerator->generate($destination, $request, $places, $activities);
         } catch (\Throwable $exception) {
             $this->logger->warning('AI trip draft generation failed; planning fails because AI is mandatory.', [
                 'exception' => $exception->getMessage(),
@@ -62,7 +67,7 @@ final class TripPlanningService
         $this->usageGuard->consume(is_array($tokenUsage) && is_int($tokenUsage['total_tokens'] ?? null) ? $tokenUsage['total_tokens'] : 0);
         $this->recordUsage(true, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_SUCCESS, $startedAt);
 
-        $warnings = $this->validator->validate($draft, $places);
+        $warnings = $this->validator->validate($draft, $places, $activities);
 
         return [
             'draft' => $draft,

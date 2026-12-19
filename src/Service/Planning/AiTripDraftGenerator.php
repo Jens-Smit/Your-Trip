@@ -9,6 +9,7 @@ use App\Dto\TripDraft;
 use App\Dto\TripDraftActivity;
 use App\Dto\TripDraftDay;
 use App\Dto\TripPlanningRequest;
+use App\Entity\Activity;
 use App\Entity\Destination;
 use App\Entity\Place;
 
@@ -20,11 +21,12 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
     }
 
     /**
-     * @param list<Place> $places
+     * @param list<Place>     $places
+     * @param list<Activity> $activities
      */
-    public function generate(Destination $destination, TripPlanningRequest $request, array $places): TripDraft
+    public function generate(Destination $destination, TripPlanningRequest $request, array $places, array $activities = []): TripDraft
     {
-        $prompt = $this->buildPrompt($destination, $request, $places);
+        $prompt = $this->buildPrompt($destination, $request, $places, $activities);
         $raw = $this->agent->generatePlanJson($prompt);
         $data = $this->decodeJson($raw);
 
@@ -46,12 +48,12 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
                 throw new InvalidTripDraftException('AI response contains an invalid day structure.');
             }
 
-            $activities = [];
+            $draftActivities = [];
             foreach ($activitiesRaw as $activityRaw) {
-                $activities[] = $this->mapActivity($activityRaw);
+                $draftActivities[] = $this->mapActivity($activityRaw);
             }
 
-            $days[] = new TripDraftDay($dayIndex, $activities);
+            $days[] = new TripDraftDay($dayIndex, $draftActivities);
         }
 
         if ($days === []) {
@@ -62,9 +64,10 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
     }
 
     /**
-     * @param list<Place> $places
+     * @param list<Place>     $places
+     * @param list<Activity> $activities
      */
-    private function buildPrompt(Destination $destination, TripPlanningRequest $request, array $places): string
+    private function buildPrompt(Destination $destination, TripPlanningRequest $request, array $places, array $activities): string
     {
         $placeLines = [];
         foreach ($places as $place) {
@@ -80,6 +83,25 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
             );
         }
 
+        // M2: enrichment activities are the second data pool. Only
+        // activities with an external identifier can be referenced.
+        $activityLines = [];
+        foreach ($activities as $activity) {
+            $externalId = $activity->getExternalId();
+            if ($externalId === null) {
+                continue;
+            }
+
+            $activityLines[] = sprintf(
+                '- activityId: %s | name: %s | category: %s | lat: %.5f | lon: %.5f',
+                $externalId,
+                $activity->getName(),
+                $activity->getCategory(),
+                $activity->getLatitude(),
+                $activity->getLongitude(),
+            );
+        }
+
         $lines = [
             'Create a trip plan with the following requirements:',
             sprintf('Destination: %s (%s)', $destination->getName(), $destination->getCountry()),
@@ -90,7 +112,10 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
             sprintf('Budget: %s', $request->budgetTotalMinor !== null ? sprintf('%d %s (minor units)', $request->budgetTotalMinor, $request->currency) : 'not specified'),
             sprintf('Notes: %s', $request->notes ?? 'none'),
             'Available places (use only these):',
-            ...$placeLines,
+            ...($placeLines === [] ? ['- none'] : $placeLines),
+            'Available activities (use only these; reference them via activityId):',
+            ...($activityLines === [] ? ['- none'] : $activityLines),
+            'Each plan activity references either a place via "placeSlug" or an activity via "activityId"; never invent values.',
             'Respond with the JSON structure defined in your instructions.',
         ];
 
@@ -136,6 +161,7 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
         $description = $activityRaw['description'] ?? null;
         $placeSlug = $activityRaw['placeSlug'] ?? null;
         $cost = $activityRaw['estimatedCostMinor'] ?? null;
+        $activityId = $activityRaw['activityId'] ?? null;
 
         return new TripDraftActivity(
             $title,
@@ -144,6 +170,7 @@ final class AiTripDraftGenerator implements TripDraftGeneratorInterface
             max(0, $startMinutes),
             max(0, $durationMinutes),
             is_int($cost) ? max(0, $cost) : null,
+            is_string($activityId) && $activityId !== '' ? $activityId : null,
         );
     }
 }

@@ -6,6 +6,7 @@ namespace App\Service\Planning;
 
 use App\Dto\TripDraft;
 use App\Dto\TripDraftActivity;
+use App\Entity\Activity;
 use App\Entity\Place;
 use App\Service\Geo\DistanceCalculator;
 
@@ -27,16 +28,29 @@ final class TripDraftValidator
     }
 
     /**
-     * @param list<Place> $places
+     * M2: draft activities may reference a place (by slug) or an enrichment
+     * activity (by externalId); both are validated and used for travel time
+     * plausibility.
+     *
+     * @param list<Place>     $places
+     * @param list<Activity> $activities
      *
      * @return list<string> warnings, empty when the draft is plausible
      */
-    public function validate(TripDraft $draft, array $places): array
+    public function validate(TripDraft $draft, array $places, array $activities = []): array
     {
         $warnings = [];
         $placesBySlug = [];
         foreach ($places as $place) {
             $placesBySlug[$place->getSlug()] = $place;
+        }
+
+        $activitiesById = [];
+        foreach ($activities as $activity) {
+            $externalId = $activity->getExternalId();
+            if ($externalId !== null) {
+                $activitiesById[$externalId] = $activity;
+            }
         }
 
         $seenDayIndexes = [];
@@ -64,8 +78,8 @@ final class TripDraftValidator
             $warnings = array_merge(
                 $warnings,
                 $this->validateDayTimes($day->dayIndex, $day->activities),
-                $this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug),
-                $this->validatePlaceReferences($day->dayIndex, $day->activities, $placesBySlug),
+                $this->validateTravelTimes($day->dayIndex, $day->activities, $placesBySlug, $activitiesById),
+                $this->validatePlaceReferences($day->dayIndex, $day->activities, $placesBySlug, $activitiesById),
                 $this->validateDuplicateActivities($day->dayIndex, $day->activities),
             );
 
@@ -80,11 +94,6 @@ final class TripDraftValidator
         return $warnings;
     }
 
-    /**
-     * @param list<int> $seenDayIndexes
-     *
-     * @return list<string>
-     */
     /**
      * @param list<int> $seenDayIndexes
      *
@@ -140,10 +149,11 @@ final class TripDraftValidator
     /**
      * @param list<TripDraftActivity> $activities
      * @param array<string, Place>    $placesBySlug
+     * @param array<string, Activity> $activitiesById
      *
      * @return list<string>
      */
-    private function validatePlaceReferences(int $dayIndex, array $activities, array $placesBySlug): array
+    private function validatePlaceReferences(int $dayIndex, array $activities, array $placesBySlug, array $activitiesById): array
     {
         $warnings = [];
 
@@ -154,6 +164,15 @@ final class TripDraftValidator
                     $activity->title,
                     $dayIndex,
                     $activity->placeSlug,
+                );
+            }
+
+            if ($activity->activityId !== null && !isset($activitiesById[$activity->activityId])) {
+                $warnings[] = sprintf(
+                    'Aktivitaet "%s" an Tag %d referenziert eine unbekannte Aktivitaet ("%s").',
+                    $activity->title,
+                    $dayIndex,
+                    $activity->activityId,
                 );
             }
         }
@@ -172,7 +191,7 @@ final class TripDraftValidator
         $seenActivityKeys = [];
 
         foreach ($activities as $activity) {
-            $key = mb_strtolower(trim($activity->title)).'|'.($activity->placeSlug ?? '');
+            $key = mb_strtolower(trim($activity->title)).'|'.($activity->placeSlug ?? '').'|'.($activity->activityId ?? '');
             if (in_array($key, $seenActivityKeys, true)) {
                 $warnings[] = sprintf(
                     'Aktivitaet "%s" kommt an Tag %d mehrfach vor.',
@@ -223,22 +242,27 @@ final class TripDraftValidator
     }
 
     /**
-     * @param list<TripDraftActivity> $activities
-     * @param array<string, Place>    $placesBySlug
+     * @param list<TripDraftActivity>  $activities
+     * @param array<string, Place>     $placesBySlug
+     * @param array<string, Activity>  $activitiesById
      *
      * @return list<string>
      */
-    private function validateTravelTimes(int $dayIndex, array $activities, array $placesBySlug): array
+    private function validateTravelTimes(int $dayIndex, array $activities, array $placesBySlug, array $activitiesById): array
     {
         $warnings = [];
-        $previousPlace = null;
+        $previousLocation = null;
         $previousEnd = self::DEFAULT_ACTIVITY_END;
         $unlocatedActivityTitle = null;
 
         foreach ($activities as $activity) {
-            $currentPlace = $activity->placeSlug !== null ? ($placesBySlug[$activity->placeSlug] ?? null) : null;
+            $currentLocation = $this->resolveLocation($activity, $placesBySlug, $activitiesById);
 
-            if ($currentPlace === null && $activity->placeSlug === null && $unlocatedActivityTitle === null) {
+            if ($currentLocation === null
+                && $activity->placeSlug === null
+                && $activity->activityId === null
+                && $unlocatedActivityTitle === null
+            ) {
                 // AP-4: without geodata the travel time cannot be checked at
                 // all; this must be surfaced as a warning, never silently.
                 $unlocatedActivityTitle = $activity->title;
@@ -249,26 +273,67 @@ final class TripDraftValidator
                 );
             }
 
-            if ($currentPlace !== null && $previousPlace !== null && $currentPlace !== $previousPlace) {
-                $distanceKm = $this->distanceCalculator->distanceBetweenPlaces($previousPlace, $currentPlace);
+            if ($currentLocation !== null && $previousLocation !== null && $currentLocation['key'] !== $previousLocation['key']) {
+                $distanceKm = $this->distanceCalculator->distance(
+                    $previousLocation['lat'],
+                    $previousLocation['lon'],
+                    $currentLocation['lat'],
+                    $currentLocation['lon'],
+                );
                 $travelMinutes = $this->distanceCalculator->estimatedTravelMinutes($distanceKm);
                 $gapMinutes = max(0, $activity->startMinutes - $previousEnd);
 
                 if ($distanceKm > 1.0 && $gapMinutes < $travelMinutes) {
                     $warnings[] = sprintf(
                         'Die Reisezeit zwischen "%s" und "%s" an Tag %d erscheint zu kurz (ca. %d km Luftlinie).',
-                        $previousPlace->getName(),
-                        $currentPlace->getName(),
+                        $previousLocation['name'],
+                        $currentLocation['name'],
                         $dayIndex,
                         (int) round($distanceKm),
                     );
                 }
             }
 
-            $previousPlace = $currentPlace;
+            $previousLocation = $currentLocation;
             $previousEnd = $activity->startMinutes + $activity->durationMinutes;
         }
 
         return $warnings;
+    }
+
+    /**
+     * M2: a draft activity is located either via a place slug or via an
+     * enrichment activity externalId.
+     *
+     * @param array<string, Place>    $placesBySlug
+     * @param array<string, Activity> $activitiesById
+     *
+     * @return array{key: string, lat: float, lon: float, name: string}|null
+     */
+    private function resolveLocation(TripDraftActivity $activity, array $placesBySlug, array $activitiesById): ?array
+    {
+        if ($activity->placeSlug !== null) {
+            $place = $placesBySlug[$activity->placeSlug] ?? null;
+
+            return $place !== null
+                ? ['key' => 'place:'.$place->getSlug(), 'lat' => $place->getLatitude(), 'lon' => $place->getLongitude(), 'name' => $place->getName()]
+                : null;
+        }
+
+        if ($activity->activityId !== null) {
+            $referenced = $activitiesById[$activity->activityId] ?? null;
+
+            if ($referenced === null) {
+                return null;
+            }
+
+            $externalId = $referenced->getExternalId();
+
+            return $externalId !== null
+                ? ['key' => 'activity:'.$externalId, 'lat' => $referenced->getLatitude(), 'lon' => $referenced->getLongitude(), 'name' => $referenced->getName()]
+                : null;
+        }
+
+        return null;
     }
 }

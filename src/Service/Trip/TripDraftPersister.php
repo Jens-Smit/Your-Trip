@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Trip;
 
 use App\Dto\TripDraft;
+use App\Entity\Activity;
 use App\Entity\Place;
 use App\Entity\Trip;
 use App\Entity\TripActivity;
@@ -19,10 +20,14 @@ final class TripDraftPersister
     }
 
     /**
+     * M2: draft entries may reference a place (slug) or an enrichment
+     * activity (externalId); both links are persisted on the trip.
+     *
      * @param list<Place>          $places
+     * @param list<Activity>       $activities
      * @param array<string, mixed> $payload
      */
-    public function persistDraft(TripDraft $draft, string $title, array $payload, array $places): Trip
+    public function persistDraft(TripDraft $draft, string $title, array $payload, array $places, array $activities = []): Trip
     {
         $adults = is_int($payload['adults'] ?? null) ? $payload['adults'] : 2;
         $children = is_int($payload['children'] ?? null) ? $payload['children'] : 0;
@@ -46,6 +51,14 @@ final class TripDraftPersister
             $placesBySlug[$place->getSlug()] = $place;
         }
 
+        $activitiesByExternalId = [];
+        foreach ($activities as $activity) {
+            $externalId = $activity->getExternalId();
+            if ($externalId !== null) {
+                $activitiesByExternalId[$externalId] = $activity;
+            }
+        }
+
         foreach ($draft->days as $draftDay) {
             $day = new TripDay($trip, $draftDay->dayIndex);
             $day->setDate($startDate !== null ? $startDate->modify(sprintf('+%d day', $draftDay->dayIndex - 1)) : null);
@@ -61,6 +74,7 @@ final class TripDraftPersister
                 $activity->setDescription($draftActivity->description);
                 $activity->setEstimatedCostMinor($draftActivity->estimatedCostMinor);
                 $activity->setPlace($draftActivity->placeSlug !== null ? ($placesBySlug[$draftActivity->placeSlug] ?? null) : null);
+                $activity->setActivity($draftActivity->activityId !== null ? ($activitiesByExternalId[$draftActivity->activityId] ?? null) : null);
                 $day->addActivity($activity);
             }
         }

@@ -28,6 +28,9 @@ use Symfony\Component\String\Slugger\SluggerInterface;
  * stored idempotently (deduplicated by source and external identifier) and
  * matched with affiliate offers. A freshness window prevents unnecessary
  * API calls on repeated requests; manual records are never overwritten.
+ * The freshness window is only started when the destination actually has
+ * usable planning content (places or activities, M3), so empty runs are
+ * retried instead of blocking further enrichments.
  */
 final class DestinationEnrichmentService
 {
@@ -105,8 +108,25 @@ final class DestinationEnrichmentService
             $this->upsertPlace($destination, $record, $source, $now, $counts, $run);
         }
 
-        $destination->setLastEnrichedAt($now);
+        // M3: only destinations with usable planning content count as fresh.
+        // A run without any place or activity must be retried later (e.g. by
+        // the scheduler backfill) instead of blocking for the whole TTL.
+        // The content check runs after the flush so the records of this very
+        // run are visible to the count queries.
         $source->markRun($now);
+        $this->entityManager->flush();
+
+        $hasUsableContent = $this->placeRepository->countForDestination($destination) > 0
+            || $this->activityRepository->countForDestination($destination) > 0;
+
+        if ($hasUsableContent) {
+            $destination->setLastEnrichedAt($now);
+        } else {
+            $this->logger->warning('Enrichment yielded no usable places or activities; destination stays stale for the next run.', [
+                'slug' => $destination->getSlug(),
+            ]);
+        }
+
         $this->entityManager->flush();
 
         return [

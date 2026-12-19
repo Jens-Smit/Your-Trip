@@ -47,6 +47,17 @@ Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
 - Freitext-Ziele im Wizard und in der Destination-Suche werden on demand über
   GeoNames gefunden/angelegt; bei einem GeoNames-Fehler übernimmt Photon.
   Eine manuelle CSV-Pflege ist nicht erforderlich (Admin-CSV bleibt optional).
+- Die Reiseplanung nutzt Orte und Aktivitäten als Datenbasis: Liegt für ein
+  frisch angelegtes Ziel noch kein Inhalt vor, wartet die Planung mit
+  wiederholten Versuchen (60/120/240 s) auf die Anreicherung und scheitert
+  erst danach mit transparenter Meldung; der Status-Endpunkt
+  (`/plan/{token}/status`) meldet den Zwischenstand.
+- Ziele ohne verwertbaren Inhalt gelten nicht als frisch: Anreicherungsläufe
+  ohne Ort oder Aktivität werden wiederholt (täglich
+  `app:destinations:enrich-empty --limit=25` über den Scheduler). Dünn
+  bestückte Ziele (unter `app.enrich.min_activities`, Default 3) erhalten
+  zusätzlich KI-generierte Aktivitätsvorschläge (Agent `activity_seeder`,
+  Env `AI_SEEDER_MODEL`, transparent als „KI-Vorschlag“ gekennzeichnet).
 - Konfiguration: `GEONAMES_USERNAME`, `OVERPASS_ENDPOINT`, `PHOTON_BASE_URL`;
   Details, Lizenzen und Datenmodell: `docs/DESTINATIONS.md`.
 
@@ -67,7 +78,8 @@ Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
   und sind über `messenger:failed:show` administrierbar) sowie einen
   Scheduler-Container (`docker/scheduler/scheduler.sh`): stündlich
   `app:planning-sessions:purge`, täglich `app:ai-usage:purge`,
-  `app:affiliate:link-check --limit=50` und `app:billing:sync`.
+  `app:affiliate:link-check --limit=50`, `app:billing:sync` und
+  `app:destinations:enrich-empty --limit=25`.
 
 ## Admin-Logs und Admin-Freigabe
 
@@ -120,7 +132,8 @@ PostgreSQL-Datenbank aus.
 - Aufräumarbeiten und Billing-Sync laufen produktiv automatisch über den
   Scheduler-Container (compose-Service `scheduler`). Bei Betrieb ohne Docker
   sind `app:planning-sessions:purge` (stündlich), `app:ai-usage:purge`,
-  `app:affiliate:link-check` und `app:billing:sync` (täglich) per Cron
+  `app:affiliate:link-check`, `app:billing:sync` und
+  `app:destinations:enrich-empty` (täglich) per Cron
   einzuplanen.
 - Health-Checks: `GET /health` (Liveness) und `GET /health/ready` (Readiness,
   prüft die Datenbankverbindung).
@@ -196,3 +209,4 @@ fertige DSN mit Sonderzeichen konfiguriert.
 - [ROADMAP.md](ROADMAP.md) – Phasen und Prioritäten
 - [AGENT_GUIDELINES.md](AGENT_GUIDELINES.md) – Regeln für Coding-Agenten
 - [feature-status.md](feature-status.md) – Umsetzungsstatus
+

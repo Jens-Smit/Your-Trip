@@ -25,13 +25,21 @@
     <div class="card py-12 text-center" role="status">
         <div class="w-14 h-14 mx-auto rounded-full border-4 border-secondary border-t-accent spinner mb-5"></div>
         <h2 class="font-display font-bold text-xl text-primary">Die KI erstellt gerade deinen Reiseentwurf …</h2>
-        <p class="text-sm text-muted mt-2 max-w-md mx-auto">Diese Seite zeigt den echten Verarbeitungsstatus, sobald du sie aktualisierst.</p>
+        {% if session.message %}
+            <p class="text-sm text-muted mt-2 max-w-md mx-auto">{{ session.message }}</p>
+        {% else %}
+            <p class="text-sm text-muted mt-2 max-w-md mx-auto">Diese Seite zeigt den echten Verarbeitungsstatus, sobald du sie aktualisierst.</p>
+        {% endif %}
     </div>
 {% elseif session.status == 'failed' %}
     <div class="flash flash-error">
-        Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung möglich war
-        (Anbieter nicht erreichbar oder Limit erreicht). Du kannst die Planung
-        <a href="{{ path('app_plan_new') }}" class="font-semibold underline">hier</a> neu starten.
+        {% if session.message %}
+            {{ session.message }}
+        {% else %}
+            Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung möglich war
+            (Anbieter nicht erreichbar oder Limit erreicht).
+        {% endif %}
+        Du kannst die Planung <a href="{{ path('app_plan_new') }}" class="font-semibold underline">hier</a> neu starten.
     </div>
 {% endif %}
 
@@ -79,7 +87,7 @@
                                 <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
                                 <h4 class="activity-title">{{ activity.title }}</h4>
                                 <p class="text-xs text-muted">
-                                    {% if activity.place %}<a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>{% else %}Vor Ort{% endif %}
+                                    {% if activity.place %}<a href="{{ path('app_place_show', { slug: activity.place.slug }) }}">{{ activity.place.name }}</a>{% elseif activity.activity %}{{ activity.activity.name }}{% else %}Vor Ort{% endif %}
                                     {% if activity.estimatedCostMinor is not null %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ session.trip.currency }} (Schätzung){% else %} · Kostenlos{% endif %}
                                 </p>
                             </article>

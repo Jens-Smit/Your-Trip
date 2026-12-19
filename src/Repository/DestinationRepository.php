@@ -37,6 +37,29 @@ final class DestinationRepository extends ServiceEntityRepository
     }
 
     /**
+     * M3: published destinations with coordinates but without any usable
+     * planning content (no published place, no activity). These stay stale
+     * on purpose and are re-enriched by the scheduler backfill.
+     *
+     * @return list<Destination>
+     */
+    public function findPublishedWithoutTouristData(int $limit = 25): array
+    {
+        $queryBuilder = $this->createQueryBuilder('d')
+            ->where('d.published = true')
+            ->andWhere('d.latitude IS NOT NULL')
+            ->andWhere('d.id NOT IN (SELECT IDENTITY(p.destination) FROM App\Entity\Place p WHERE p.published = true)')
+            ->andWhere('d.id NOT IN (SELECT IDENTITY(a.destination) FROM App\Entity\Activity a)')
+            ->orderBy('d.name', 'ASC')
+            ->setMaxResults($limit);
+
+        /** @var list<Destination> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
+    /**
      * KI-freie Volltextsuche für die öffentliche Reiseziel-Übersicht:
      * Teilstring-Treffer in Name, Slug, Tagline und Land, optional nach
      * Land gefiltert. Ohne Suchbegriff entspricht das Ergebnis findPublished().

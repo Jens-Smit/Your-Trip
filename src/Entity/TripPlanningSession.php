@@ -37,6 +37,12 @@ class TripPlanningSession
     #[ORM\Column(type: Types::JSON)]
     private array $warnings = [];
 
+    /** M1: user-facing progress or failure message, e.g. while the
+     *  destination enrichment is still catching up. Null when the session
+     *  needs no explanation. */
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $message = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
@@ -122,6 +128,16 @@ class TripPlanningSession
     public function setWarnings(array $warnings): void
     {
         $this->warnings = $warnings;
+    }
+
+    public function getMessage(): ?string
+    {
+        return $this->message;
+    }
+
+    public function setMessage(?string $message): void
+    {
+        $this->message = $message;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

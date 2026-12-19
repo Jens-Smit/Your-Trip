@@ -55,6 +55,7 @@
         <article class="card flex flex-col justify-between">
             <div>
                 <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
+                {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
                 <h3 class="text-base">{{ activity.name }}</h3>
             </div>
             <a href="{{ path('app_destination_show', { slug: activity.destination.slug }) }}" class="mt-4 text-xs font-semibold text-accent-hover hover:underline">
@@ -71,6 +72,7 @@
         </div>
     {% endfor %}
 </div>
+<p class="text-xs text-muted mt-4">Als „KI-Vorschlag“ markierte Einträge wurden von der KI (Mistral AI) für dünn bestückte Reiseziele ergänzt und sollten vor Ort geprüft werden.</p>
 {% endblock %}
 
 {% block javascripts %}

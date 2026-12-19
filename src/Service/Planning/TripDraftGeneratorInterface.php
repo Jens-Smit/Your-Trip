@@ -11,7 +11,8 @@ use App\Entity\Destination;
 interface TripDraftGeneratorInterface
 {
     /**
-     * @param list<\App\Entity\Place> $places
+     * @param list<\App\Entity\Place>     $places
+     * @param list<\App\Entity\Activity> $activities
      */
-    public function generate(Destination $destination, TripPlanningRequest $request, array $places): TripDraft;
+    public function generate(Destination $destination, TripPlanningRequest $request, array $places, array $activities = []): TripDraft;
 }

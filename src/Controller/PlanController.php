@@ -171,6 +171,9 @@ final class PlanController extends AbstractController
         $response = new JsonResponse([
             'status' => $session->getStatus(),
             'warnings' => $session->getWarnings(),
+            // M5: progress or failure message, e.g. the enrichment
+            // intermediate state while the generation waits for data.
+            'message' => $session->getMessage(),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
         $response->headers->set('Referrer-Policy', 'no-referrer');

@@ -69,6 +69,10 @@ final class OsmCategoryCatalog
         'playground' => ActivityCategories::OTHER,
         'dog_park' => ActivityCategories::OTHER,
         'sauna' => ActivityCategories::OTHER,
+        // M4: weitere dokumentierte OSM-leisure-Werte mit touristischem Bezug
+        'escape_game' => ActivityCategories::OTHER,
+        'trampoline_park' => ActivityCategories::SPORTS,
+        'dance' => ActivityCategories::OTHER,
     ];
 
     /**
@@ -117,6 +121,10 @@ final class OsmCategoryCatalog
             'skateboard' => ActivityCategories::SPORTS,
             'archery' => ActivityCategories::SPORTS,
             'shooting' => ActivityCategories::SPORTS,
+            // M4: weitere dokumentierte sport=-Werte
+            'squash' => ActivityCategories::SPORTS,
+            'curling' => ActivityCategories::SPORTS,
+            'netball' => ActivityCategories::SPORTS,
         ],
     ];
 }

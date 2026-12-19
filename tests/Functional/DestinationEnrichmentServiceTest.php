@@ -98,6 +98,24 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $this->enrichmentService->enrich($destination, $run);
     }
 
+    /**
+     * M3: ein Lauf ohne nutzbaren Inhalt darf das Ziel nicht als frisch
+     * markieren, damit die Anreicherung wiederholt wird, statt das Ziel
+     * für die gesamte TTL zu blockieren.
+     */
+    public function testEmptyEnrichmentDoesNotMarkDestinationFresh(): void
+    {
+        $destination = $this->seedDestinationWithCoords();
+        // Gateway liefert keine Daten (Reset in setUp).
+
+        $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+        $result = $this->enrichmentService->enrich($destination, $run);
+
+        self::assertSame(['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'skipped' => false], $result);
+        self::assertNull($destination->getLastEnrichedAt());
+        self::assertFalse($this->enrichmentService->isFresh($destination));
+    }
+
     private function seedDestinationWithCoords(): Destination
     {
         $destination = TestDestinationFactory::destination('luebeck');
