@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\Accommodation;
 use App\Entity\Place;
 use App\Entity\Trip;
 use App\Entity\TripActivity;
@@ -11,6 +12,7 @@ use App\Entity\TripDay;
 use App\Entity\TripLodging;
 use App\Repository\TripLodgingRepository;
 use App\Service\Trip\PlannedPlaceValidator;
+use App\Tests\Support\TestDestinationFactory;
 
 /**
  * RI-1: data model for the recommendation takeover: trip_activity.kind and
@@ -40,7 +42,9 @@ final class TripLodgingTest extends FunctionalTestCase
         $entityManager->clear();
         $reloadedTrip = $entityManager->find(Trip::class, $trip->getId());
         self::assertNotNull($reloadedTrip);
-        $activities = $reloadedTrip->getDays()->first()->getActivities();
+        $firstDay = $reloadedTrip->getDays()->first();
+        self::assertInstanceOf(TripDay::class, $firstDay);
+        $activities = $firstDay->getActivities();
         $firstActivity = $activities->first();
         self::assertInstanceOf(TripActivity::class, $firstActivity);
         self::assertSame(TripActivity::KIND_MEAL, $firstActivity->getKind());
@@ -49,10 +53,10 @@ final class TripLodgingTest extends FunctionalTestCase
     public function testLodgingPersistsWithStayPeriodAndOptionalCost(): void
     {
         $entityManager = $this->entityManager();
-        $destination = \App\Tests\Support\TestDestinationFactory::destination();
+        $destination = TestDestinationFactory::destination();
         $entityManager->persist($destination);
-        $lodgingPlace = new Place($destination, 'hotel-aurora', 'Hotel Aurora', 'hotel', 'Kleines Hotel.', 38.72, -9.14);
-        $entityManager->persist($lodgingPlace);
+        $accommodation = new Accommodation($destination, 'Hotel Aurora', 'hotel', 38.72, -9.14, 'osm/way/123');
+        $entityManager->persist($accommodation);
         $entityManager->flush();
 
         $owner = $this->createUser('ri1b@example.com');
@@ -60,7 +64,7 @@ final class TripLodgingTest extends FunctionalTestCase
         $trip->setUser($owner);
         $trip->setDestination($destination);
 
-        $lodging = new TripLodging($trip, $lodgingPlace, 1, 4);
+        $lodging = new TripLodging($trip, $accommodation, 1, 4);
         $lodging->setEstimatedCostMinor(24000);
         $trip->addLodging($lodging);
 
@@ -74,7 +78,7 @@ final class TripLodgingTest extends FunctionalTestCase
         \assert($reloadedTrip instanceof Trip);
         $reloaded = $repository->findOneByTrip($reloadedTrip);
         self::assertNotNull($reloaded);
-        self::assertSame('Hotel Aurora', $reloaded->getPlace()->getName());
+        self::assertSame('Hotel Aurora', $reloaded->getAccommodation()->getName());
         self::assertSame(1, $reloaded->getCheckInDayIndex());
         self::assertSame(4, $reloaded->getCheckOutDayIndex());
         self::assertSame(24000, $reloaded->getEstimatedCostMinor());
@@ -85,23 +89,22 @@ final class TripLodgingTest extends FunctionalTestCase
         $entityManager = $this->entityManager();
         $validator = new PlannedPlaceValidator();
 
-        $destination = \App\Tests\Support\TestDestinationFactory::destination();
+        $destination = TestDestinationFactory::destination();
         $entityManager->persist($destination);
-        $sight = \App\Tests\Support\TestDestinationFactory::places($destination)[0];
+        $sight = TestDestinationFactory::places($destination)[0];
         $entityManager->persist($sight);
         $restaurant = new Place($destination, 'taberna-x', 'Taberna X', 'restaurant', 'Gasthaus.', 38.71, -9.13);
         $entityManager->persist($restaurant);
-        $hotel = new Place($destination, 'hotel-b', 'Hotel B', 'hotel', 'Hotel.', 38.72, -9.14);
-        $entityManager->persist($hotel);
-        $unpublishedHotel = new Place($destination, 'hotel-c', 'Hotel C', 'hotel', 'Hotel.', 38.72, -9.15);
-        $unpublishedHotel->setPublished(false);
-        $entityManager->persist($unpublishedHotel);
-        $entityManager->flush();
+        $unpublishedRestaurant = new Place($destination, 'taberna-y', 'Taberna Y', 'restaurant', 'Gasthaus.', 38.71, -9.13);
+        $unpublishedRestaurant->setPublished(false);
+        $entityManager->persist($unpublishedRestaurant);
 
-        $otherDestination = \App\Tests\Support\TestDestinationFactory::destination('porto');
+        $otherDestination = TestDestinationFactory::destination('porto');
         $entityManager->persist($otherDestination);
-        $foreignHotel = new Place($otherDestination, 'hotel-p', 'Hotel P', 'hotel', 'Hotel.', 41.15, -8.61);
-        $entityManager->persist($foreignHotel);
+        $foreignAccommodation = new Accommodation($otherDestination, 'Hotel P', 'hotel', 41.15, -8.61);
+        $entityManager->persist($foreignAccommodation);
+        $foreignRestaurant = new Place($otherDestination, 'taberna-p', 'Taberna P', 'restaurant', 'Gasthaus.', 41.15, -8.61);
+        $entityManager->persist($foreignRestaurant);
         $entityManager->flush();
 
         $owner = $this->createUser('ri1c@example.com');
@@ -109,7 +112,11 @@ final class TripLodgingTest extends FunctionalTestCase
         $trip->setUser($owner);
         $trip->setDestination($destination);
 
-        $validator->assertValidLodgingPlace($trip, $hotel);
+        $hotel = new Accommodation($destination, 'Hotel B', 'hotel', 38.72, -9.14);
+        $entityManager->persist($hotel);
+        $entityManager->flush();
+
+        $validator->assertValidLodgingAccommodation($trip, $hotel);
         $validator->assertValidMealPlace($trip, $restaurant);
 
         try {
@@ -120,22 +127,22 @@ final class TripLodgingTest extends FunctionalTestCase
         }
 
         try {
-            $validator->assertValidLodgingPlace($trip, $sight);
-            self::fail('Sight darf nicht als Unterkunft uebernommen werden.');
-        } catch (\InvalidArgumentException $exception) {
-            self::assertStringContainsString('Unterkunft', $exception->getMessage());
-        }
-
-        try {
-            $validator->assertValidLodgingPlace($trip, $unpublishedHotel);
+            $validator->assertValidMealPlace($trip, $unpublishedRestaurant);
             self::fail('Unveroeffentlichter Ort darf nicht uebernommen werden.');
         } catch (\InvalidArgumentException $exception) {
             self::assertStringContainsString('nicht verfuegbar', $exception->getMessage());
         }
 
         try {
-            $validator->assertValidLodgingPlace($trip, $foreignHotel);
+            $validator->assertValidMealPlace($trip, $foreignRestaurant);
             self::fail('Ort eines anderen Reiseziels darf nicht uebernommen werden.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertStringContainsString('nicht zum Reiseziel', $exception->getMessage());
+        }
+
+        try {
+            $validator->assertValidLodgingAccommodation($trip, $foreignAccommodation);
+            self::fail('Unterkunft eines anderen Reiseziels darf nicht uebernommen werden.');
         } catch (\InvalidArgumentException $exception) {
             self::assertStringContainsString('nicht zum Reiseziel', $exception->getMessage());
         }

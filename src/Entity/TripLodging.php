@@ -10,7 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * RI-1: accommodation a user took over from the recommendations into the
- * trip plan. Costs are optional manual user input; nothing is invented.
+ * trip plan. References the destination's Accommodation record (OSM
+ * tourism import). Costs are optional manual user input; nothing is invented.
  */
 #[ORM\Entity(repositoryClass: TripLodgingRepository::class)]
 class TripLodging
@@ -26,7 +27,7 @@ class TripLodging
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private Place $place;
+    private Accommodation $accommodation;
 
     #[ORM\Column]
     private int $checkInDayIndex;
@@ -40,10 +41,10 @@ class TripLodging
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(Trip $trip, Place $place, int $checkInDayIndex, int $checkOutDayIndex)
+    public function __construct(Trip $trip, Accommodation $accommodation, int $checkInDayIndex, int $checkOutDayIndex)
     {
         $this->trip = $trip;
-        $this->place = $place;
+        $this->accommodation = $accommodation;
         $this->checkInDayIndex = $checkInDayIndex;
         $this->checkOutDayIndex = $checkOutDayIndex;
         $this->createdAt = new \DateTimeImmutable();
@@ -59,9 +60,9 @@ class TripLodging
         return $this->trip;
     }
 
-    public function getPlace(): Place
+    public function getAccommodation(): Accommodation
     {
-        return $this->place;
+        return $this->accommodation;
     }
 
     public function getCheckInDayIndex(): int
