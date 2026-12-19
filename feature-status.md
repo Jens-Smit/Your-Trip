@@ -17,6 +17,7 @@
 | Reise speichern nach Registrierung | tested | Erst nach Bestätigung (`/plan/{token}/save`) |
 | Trip-Zugriffsschutz | tested | `TripVoter`, 403 für fremde Reisen |
 | Tagesplanung bearbeiten | tested | Aktivitäten hinzufügen/entfernen, CSRF + serverseitige Validierung (DTO) |
+| Empfehlungs-Datenmodell (RI-1) | tested | `trip_activity.kind` (activity/meal, Default activity, Migration `Version20261001120000` inkl. Bestandsmigrationstest), Entität `TripLodging` (Trip-/Accommodation-Relation, Aufenthaltszeitraum, optionale manuelle Kosteneingabe; Unterkuenfte liegen als Accommodation-Entitaeten vor, nicht als Place), `PlannedPlaceValidator` (Reiseziel, Kategorie: Gastronomie-Place/Unterkunft-Typ, published), Katalog `AccommodationCategories` |
 | Travel Companion | implemented | F&A zum Plan; CSRF, Eingabelimits (4–500 Zeichen) und Rate Limit |
 | Affiliate-Redirect (kein Open Redirect) | tested | HTTPS + Host-Allowlist, 404 bei Verstoß; nur GET |
 | Affiliate-Klick-Tracking | tested | datensparsam, ohne IP/Referrer |

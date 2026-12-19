@@ -63,6 +63,10 @@ class Trip
     #[ORM\OrderBy(['dayIndex' => 'ASC'])]
     private Collection $days;
 
+    /** @var Collection<int, TripLodging> */
+    #[ORM\OneToMany(mappedBy: 'trip', targetEntity: TripLodging::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $lodgings;
+
     public function __construct(string $title, int $adults, int $children)
     {
         $this->title = $title;
@@ -70,6 +74,7 @@ class Trip
         $this->children = $children;
         $this->createdAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $this->days = new ArrayCollection();
+        $this->lodgings = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -198,6 +203,24 @@ class Trip
     public function removeDay(TripDay $day): void
     {
         $this->days->removeElement($day);
+    }
+
+    /** @return Collection<int, TripLodging> */
+    public function getLodgings(): Collection
+    {
+        return $this->lodgings;
+    }
+
+    public function addLodging(TripLodging $lodging): void
+    {
+        if (!$this->lodgings->contains($lodging)) {
+            $this->lodgings->add($lodging);
+        }
+    }
+
+    public function removeLodging(TripLodging $lodging): void
+    {
+        $this->lodgings->removeElement($lodging);
     }
 
     public function getPlannedCostMinor(): int

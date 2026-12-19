@@ -11,6 +11,12 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: TripActivityRepository::class)]
 class TripActivity
 {
+    public const string KIND_ACTIVITY = 'activity';
+    public const string KIND_MEAL = 'meal';
+
+    /** @var list<string> */
+    public const array KINDS = [self::KIND_ACTIVITY, self::KIND_MEAL];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -29,6 +35,9 @@ class TripActivity
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Activity $activity = null;
+
+    #[ORM\Column(length: 20, options: ['default' => 'activity'])]
+    private string $kind = self::KIND_ACTIVITY;
 
     #[ORM\Column(length: 150)]
     private string $title;
@@ -81,6 +90,16 @@ class TripActivity
     public function setActivity(?Activity $activity): void
     {
         $this->activity = $activity;
+    }
+
+    public function getKind(): string
+    {
+        return $this->kind;
+    }
+
+    public function setKind(string $kind): void
+    {
+        $this->kind = $kind;
     }
 
     public function getTitle(): string
