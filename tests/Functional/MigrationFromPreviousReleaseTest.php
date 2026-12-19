@@ -43,6 +43,17 @@ final class MigrationFromPreviousReleaseTest extends FunctionalTestCase
         $connection->executeStatement(
             "INSERT INTO \"user\" (email, password, roles) VALUES ('bestand@example.com', 'hash', '[]')",
         );
+        $connection->executeStatement(
+            "INSERT INTO trip (title, status, adults, children, currency, created_at)"
+            . " VALUES ('Bestandsreise', 'draft', 2, 0, 'EUR', '2026-01-01 00:00:00')",
+        );
+        $connection->executeStatement(
+            "INSERT INTO trip_day (trip_id, day_index) VALUES ((SELECT id FROM trip LIMIT 1), 1)",
+        );
+        $connection->executeStatement(
+            'INSERT INTO trip_activity (day_id, title, start_minutes, duration_minutes)'
+            . " VALUES ((SELECT id FROM trip_day LIMIT 1), 'Bestandsaktivitaet', 540, 60)",
+        );
 
         $this->runConsoleCommand('doctrine:migrations:migrate', []);
 
@@ -65,6 +76,14 @@ final class MigrationFromPreviousReleaseTest extends FunctionalTestCase
         self::assertArrayHasKey('key', $schemaManager->listTableColumns('plan'), 'Plantabelle fehlt.');
         self::assertArrayHasKey('mollie_subscription_id', $schemaManager->listTableColumns('subscription'), 'Subscriptiontabelle fehlt.');
         self::assertArrayHasKey('payment_id', $schemaManager->listTableColumns('invoice'), 'Belegtabelle fehlt.');
+
+        // RI-1: kind-Spalte und Unterkunfts-Tabelle muessen nach der Bestandsmigration vorhanden sein.
+        $activityColumns = $connection->createSchemaManager()->listTableColumns('trip_activity');
+        self::assertArrayHasKey('kind', $activityColumns, 'trip_activity.kind fehlt nach der Migration.');
+        self::assertTrue($activityColumns['kind']->getNotnull(), 'kind muss NOT NULL mit Default sein.');
+        $bestandKind = $connection->fetchOne('SELECT kind FROM trip_activity WHERE title = ?', ['Bestandsaktivitaet']);
+        self::assertSame('activity', $bestandKind, 'Bestandsaktivitaeten muessen auf activity gesetzt werden.');
+        self::assertArrayHasKey('check_in_day_index', $schemaManager->listTableColumns('trip_lodging'), 'Unterkunftstabelle fehlt.');
 
         // Aufräumen, damit nachfolgende Tests ihr Schema neu aufbauen koennen.
         $this->dropPublicSchema($connection);
