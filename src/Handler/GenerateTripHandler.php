@@ -19,7 +19,6 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 
@@ -50,10 +49,11 @@ final class GenerateTripHandler
         $attempt = max(1, $message->attempt);
         $tokenPrefix = substr($token, 0, 8);
 
-        $retryEnvelope = null;
-        $enrichEnvelope = null;
+        $retryMessage = null;
+        $enrichMessage = null;
+        $retryStamps = [];
 
-        $this->entityManager->wrapInTransaction(function () use ($token, $tokenPrefix, $attempt, &$retryEnvelope, &$enrichEnvelope): void {
+        $this->entityManager->wrapInTransaction(function () use ($token, $tokenPrefix, $attempt, &$retryMessage, &$retryStamps, &$enrichMessage): void {
             $session = $this->sessionRepository->findOneByToken($token);
             if ($session === null) {
                 $this->logger->warning('GenerateTripMessage for unknown session.', ['token_prefix' => $tokenPrefix]);
@@ -117,14 +117,12 @@ final class GenerateTripHandler
                     self::MAX_ENRICHMENT_RETRIES + 1,
                 ));
                 $delaySeconds = $this->retryDelaySeconds($attempt);
-                $retryEnvelope = new Envelope(
-                    new GenerateTripMessage($token, $attempt + 1),
-                    new DelayStamp($delaySeconds * 1000),
-                );
-                $enrichEnvelope = $destination->getId() !== null
+                $retryMessage = new GenerateTripMessage($token, $attempt + 1);
+                $retryStamps = [new DelayStamp($delaySeconds * 1000)];
+                $enrichMessage = $destination->getId() !== null
                     && $destination->getLatitude() !== null
                     && $destination->getLongitude() !== null
-                    ? new Envelope(new EnrichDestinationMessage((int) $destination->getId()))
+                    ? new EnrichDestinationMessage((int) $destination->getId())
                     : null;
 
                 return;
@@ -162,9 +160,9 @@ final class GenerateTripHandler
 
         // M1: dispatches happen strictly outside the database transaction so
         // the pessimistic session lock is not extended by messaging.
-        if ($enrichEnvelope !== null) {
+        if ($enrichMessage !== null) {
             try {
-                $this->messageBus->dispatch($enrichEnvelope);
+                $this->messageBus->dispatch($enrichMessage);
             } catch (\Throwable $exception) {
                 $this->logger->warning('Enrichment dispatch during trip generation retry failed.', [
                     'token_prefix' => $tokenPrefix,
@@ -173,9 +171,9 @@ final class GenerateTripHandler
             }
         }
 
-        if ($retryEnvelope !== null) {
+        if ($retryMessage !== null) {
             try {
-                $this->messageBus->dispatch($retryEnvelope);
+                $this->messageBus->dispatch($retryMessage, $retryStamps);
             } catch (\Throwable $exception) {
                 $this->logger->error('Re-dispatch of GenerateTripMessage failed.', [
                     'token_prefix' => $tokenPrefix,

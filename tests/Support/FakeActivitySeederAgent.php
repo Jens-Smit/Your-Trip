@@ -21,7 +21,7 @@ JSON;
     }
 
     /** @return array{prompt_tokens: int, completion_tokens: int, total_tokens: int} */
-    public function lastTokenUsage(): ?array
+    public function lastTokenUsage(): array
     {
         return ['prompt_tokens' => 20, 'completion_tokens' => 40, 'total_tokens' => 60];
     }
