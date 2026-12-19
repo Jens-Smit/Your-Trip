@@ -18,7 +18,8 @@
     Mollie als Sicherheitsnetz fuer verpasste Webhooks)
 - Metriken (aggregiert, datenschutzkonform):
   `php bin/console app:metrics:report` – Konten, Reisen, Sitzungen,
-  KI-Generierungen (Erfolg/Fallback), Affiliate-Klicks. Keine
+  KI-Generierungen (Erfolg/Fallback), Affiliate-Klicks sowie (RI-4) die
+  aggregierten Zaehler uebernommener Unterkuenfte und Mahlzeiten. Keine
   personenbezogenen Daten.
 - Strukturierte Anwendungslogs (Monolog, rotierend, `MONOLOG_MAX_FILES`);
   Meldungen ohne API-Schlüssel.

@@ -24,6 +24,12 @@ final class TripActivityRepository extends ServiceEntityRepository
         $this->getEntityManager()->flush();
     }
 
+    /** RI-4: aggregierter Zaehler je Planelement-Art (z. B. Mahlzeiten). */
+    public function countByKind(string $kind): int
+    {
+        return $this->count(['kind' => $kind]);
+    }
+
     public function remove(TripActivity $activity): void
     {
         $this->getEntityManager()->remove($activity);

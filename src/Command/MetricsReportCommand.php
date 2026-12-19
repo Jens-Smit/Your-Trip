@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Entity\TripActivity;
 use App\Repository\AiGenerationUsageRepository;
 use App\Repository\AffiliateClickRepository;
 use App\Repository\DestinationRepository;
+use App\Repository\TripActivityRepository;
+use App\Repository\TripLodgingRepository;
 use App\Repository\TripPlanningSessionRepository;
 use App\Repository\TripRepository;
 use App\Repository\UserRepository;
@@ -32,6 +35,8 @@ final class MetricsReportCommand extends Command
         private readonly AiGenerationUsageRepository $aiUsageRepository,
         private readonly AffiliateClickRepository $clickRepository,
         private readonly DestinationRepository $destinationRepository,
+        private readonly TripActivityRepository $activityRepository,
+        private readonly TripLodgingRepository $lodgingRepository,
     ) {
         parent::__construct();
     }
@@ -46,6 +51,10 @@ final class MetricsReportCommand extends Command
         $output->writeln(sprintf('- Gespeicherte Reisen gesamt: %d', $this->tripRepository->count([])));
         $output->writeln(sprintf('- Planungssitzungen gesamt: %d', $this->sessionRepository->count([])));
         $output->writeln(sprintf('- Veroeffentlichte Destinationen: %d', $this->destinationRepository->count(['published' => true])));
+        // RI-4: Wirkungsgrundlage fuer die Affiliate-Bewertung (Annahme:
+        // Uebernahmequote korreliert mit Klickwert). Nur Zaehler.
+        $output->writeln(sprintf('- Uebernommene Mahlzeiten gesamt: %d', $this->activityRepository->countByKind(TripActivity::KIND_MEAL)));
+        $output->writeln(sprintf('- Uebernommene Unterkuenfte gesamt: %d', $this->lodgingRepository->count([])));
         $output->writeln(sprintf('- Affiliate-Klicks gesamt: %d', $this->clickRepository->count([])));
         $output->writeln(sprintf('- Affiliate-Klicks (7 Tage): %d', $this->clickRepository->countSince($since7d)));
         $output->writeln(sprintf('- Planungssitzungen (24 h): %d', $this->sessionRepository->countSince($since24h)));
