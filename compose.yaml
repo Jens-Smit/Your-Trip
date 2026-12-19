@@ -46,6 +46,7 @@ services:
       MISTRAL_API_KEY: ${MISTRAL_API_KEY}
       AI_PLANNER_MODEL: ${AI_PLANNER_MODEL:-mistral-medium-latest}
       AI_COMPANION_MODEL: ${AI_COMPANION_MODEL:-mistral-small-latest}
+      AI_SEEDER_MODEL: ${AI_SEEDER_MODEL:-mistral-small-latest}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
       SENTRY_DSN: ${SENTRY_DSN:-}
@@ -81,6 +82,7 @@ services:
       MISTRAL_API_KEY: ${MISTRAL_API_KEY}
       AI_PLANNER_MODEL: ${AI_PLANNER_MODEL:-mistral-medium-latest}
       AI_COMPANION_MODEL: ${AI_COMPANION_MODEL:-mistral-small-latest}
+      AI_SEEDER_MODEL: ${AI_SEEDER_MODEL:-mistral-small-latest}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
       SENTRY_DSN: ${SENTRY_DSN:-}
@@ -119,6 +121,7 @@ services:
       MISTRAL_API_KEY: ${MISTRAL_API_KEY}
       AI_PLANNER_MODEL: ${AI_PLANNER_MODEL:-mistral-medium-latest}
       AI_COMPANION_MODEL: ${AI_COMPANION_MODEL:-mistral-small-latest}
+      AI_SEEDER_MODEL: ${AI_SEEDER_MODEL:-mistral-small-latest}
       AFFILIATE_ENCRYPTION_KEY: ${AFFILIATE_ENCRYPTION_KEY}
       DEFAULT_URI: ${DEFAULT_URI:-http://localhost}
       SENTRY_DSN: ${SENTRY_DSN:-}

@@ -20,6 +20,8 @@ class DataSource
     public final const OPENSTREETMAP = 'openstreetmap';
     public final const MANUAL = 'manual';
     public final const CSV = 'csv';
+    /** M4: KI-seeded activity suggestions (Mistral AI), transparently marked. */
+    public final const AI_SEEDED = 'ai_seeded';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

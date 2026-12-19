@@ -19,6 +19,8 @@ class AiGenerationUsage
 {
     public const string PURPOSE_TRIP_PLANNER = 'trip_planner';
     public const string PURPOSE_COMPANION = 'companion';
+    /** M4: AI activity suggestions for thin destinations. */
+    public const string PURPOSE_ACTIVITY_SEEDER = 'activity_seeder';
 
     public const string STATUS_SUCCESS = 'success';
     public const string STATUS_FALLBACK = 'fallback';

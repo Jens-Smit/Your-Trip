@@ -39,6 +39,12 @@ final class DataSourceRepository extends ServiceEntityRepository
             'attribution' => 'YourTrip',
             'termsUrl' => '',
         ],
+        DataSource::AI_SEEDED => [
+            'name' => 'KI-Vorschlaege (Mistral AI)',
+            'license' => 'Eigene Inhalte (KI-generierte Vorschlaege)',
+            'attribution' => 'YourTrip, Aktivitaetsvorschlaege generiert mit Mistral AI, https://mistral.ai/',
+            'termsUrl' => 'https://mistral.ai/',
+        ],
     ];
 
     public function __construct(ManagerRegistry $registry)
@@ -54,8 +60,8 @@ final class DataSourceRepository extends ServiceEntityRepository
 
     /**
      * Returns the data source for the given key, creating the well-known
-     * sources (GeoNames, OpenStreetMap, manual, CSV) on first use with their
-     * documented license and attribution information.
+     * sources (GeoNames, OpenStreetMap, manual, CSV, AI suggestions) on
+     * first use with their documented license and attribution information.
      */
     public function findOrCreate(string $key): DataSource
     {

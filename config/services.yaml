@@ -6,6 +6,8 @@ parameters:
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
     # AP-5: Registrierungen pro Stunde und IP (Default 5; E2E erhoeht darueber).
     env(REGISTRATION_LIMIT_PER_HOUR): 5
+    # M4: Modell des Aktivitaets-Seeders (KI-Vorschlaege fuer duenne Ziele).
+    env(AI_SEEDER_MODEL): 'mistral-small-latest'
     app.geonames.min_request_interval_ms: 1200
     app.overpass.min_request_interval_ms: 2000
     app.photon.min_request_interval_ms: 1200
@@ -14,6 +16,9 @@ parameters:
     app.enrich.ttl_days: 1
     app.enrich.max_items_per_type: 50
     app.enrich.search_radius_meters: 15000
+    # M4: ab dieser Aktivitaetszahl greift kein KI-Seeding mehr (Env-faehig).
+    app.enrich.min_activities: 3
+    app.ai.seeder_model: '%env(AI_SEEDER_MODEL)%'
     # AP-3: global daily AI token budget (provider cost cap). When the
     # budget is exhausted, generations use the deterministic fallback.
     app.ai.daily_token_budget: '%env(int:AI_DAILY_TOKEN_BUDGET)%'
@@ -126,7 +131,6 @@ services:
             $affiliateEncryptionKey: '%env(AFFILIATE_ENCRYPTION_KEY)%'
             $sentryDsn: '%env(SENTRY_DSN)%'
             $mistralApiKey: '%env(MISTRAL_API_KEY)%'
-
 
     App\Affiliate\Travelpayouts\TravelpayoutsAdapter:
         tags: ['app.affiliate.adapter']
