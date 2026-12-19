@@ -4,6 +4,7 @@ parameters:
     app.photon.min_request_interval_ms: 0
     app.enrich.ttl_days: 30
     app.enrich.max_items_per_type: 10
+    app.enrich.min_activities: 3
     app.geo.import_admin2: false
     env(GEONAMES_USERNAME): 'test'
     env(OVERPASS_ENDPOINT): 'https://overpass.test/api/interpreter'
@@ -20,13 +21,19 @@ services:
     App\Tests\Support\FakeDestinationImageGateway:
         public: true
 
+    App\Tests\Support\FakeActivitySeederAgent:
+        public: true
+
     App\Media\Contract\DestinationImageGatewayInterface: '@App\Tests\Support\FakeDestinationImageGateway'
 
     App\Geo\Contract\GeoDataGatewayInterface: '@App\Tests\Support\FakeGeoDataGateway'
+
     App\Tourism\Contract\TourismDataGatewayInterface: '@App\Tests\Support\FakeTourismDataGateway'
 
     App\AI\TripPlannerAgentInterface:
         class: App\Tests\Support\CannedTripPlannerAgent
+
+    App\AI\ActivitySeederAgentInterface: '@App\Tests\Support\FakeActivitySeederAgent'
 
     App\AI\CompanionAgentInterface:
         class: App\Tests\Support\FakeCompanionAgent

@@ -32,6 +32,11 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
 
     public static bool $fail = false;
 
+    /** Number of upcoming gateway calls that fail (across all find*
+     * methods), e.g. to simulate a temporarily unavailable Overpass
+     * endpoint during a planning retry. Decremented per failing call. */
+    public static int $failingCalls = 0;
+
     public static function reset(): void
     {
         self::$pois = [];
@@ -39,6 +44,7 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
         self::$activities = [];
         self::$gastronomy = [];
         self::$fail = false;
+        self::$failingCalls = 0;
     }
 
     /** @return list<PoiRecord> */
@@ -76,6 +82,11 @@ final class FakeTourismDataGateway implements TourismDataGatewayInterface
     private function assertHealthy(): void
     {
         if (self::$fail) {
+            throw new GeoImportException('Fake tourism gateway failure.');
+        }
+
+        if (self::$failingCalls > 0) {
+            --self::$failingCalls;
             throw new GeoImportException('Fake tourism gateway failure.');
         }
     }

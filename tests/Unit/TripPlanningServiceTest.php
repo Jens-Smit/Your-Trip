@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit;
 
+use App\AI\TripPlannerAgentInterface;
 use App\Dto\TripPlanningRequest;
+use App\Entity\Activity;
 use App\Entity\AiGenerationUsage;
 use App\Service\Geo\DistanceCalculator;
 use App\Service\Planning\AiTripDraftGenerator;
@@ -141,6 +143,26 @@ final class TripPlanningServiceTest extends TestCase
         self::assertIsInt($recorder->recordings[0]['runtimeMs']);
     }
 
+    /**
+     * M2: enrichment activities are passed into the planner prompt.
+     */
+    public function testActivitiesArePassedIntoThePlannerPrompt(): void
+    {
+        $agent = new PromptCapturingAgent('{"summary": "s", "days": [{"dayIndex": 1, "activities": []}]}');
+        $recorder = new AiUsageRecorderSpy();
+        $service = $this->createService($agent, $recorder);
+
+        $destination = TestDestinationFactory::destination();
+        $activities = [
+            new Activity($destination, 'Kajaktour auf der Trave', Activity::CATEGORY_WATER_SPORTS, 53.9, 10.9, 'node/4'),
+        ];
+
+        $service->createDraft($destination, new TripPlanningRequest(), [], true, $activities);
+
+        self::assertStringContainsString('node/4', $agent->prompt);
+        self::assertStringContainsString('Kajaktour auf der Trave', $agent->prompt);
+    }
+
     private function createService(\App\AI\TripPlannerAgentInterface $agent, AiUsageRecorderInterface $recorder, ?AiUsageGuard $guard = null): TripPlanningService
     {
         return new TripPlanningService(
@@ -201,5 +223,30 @@ final class AiUsageRecorderSpy implements AiUsageRecorderInterface
             'tokenUsage' => $tokenUsage,
             'runtimeMs' => $runtimeMs,
         ];
+    }
+}
+
+/**
+ * M2: captures the prompt so tests can assert what the AI receives.
+ */
+final class PromptCapturingAgent implements TripPlannerAgentInterface
+{
+    public string $prompt = '';
+
+    public function __construct(
+        private readonly string $response,
+    ) {
+    }
+
+    public function generatePlanJson(string $prompt): string
+    {
+        $this->prompt = $prompt;
+
+        return $this->response;
+    }
+
+    public function lastTokenUsage(): ?array
+    {
+        return null;
     }
 }
