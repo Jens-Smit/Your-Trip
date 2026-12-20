@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Media;
 
+use App\Entity\DataSource;
 use App\Entity\Destination;
+use App\Entity\DestinationImage;
 use App\Media\Contract\DestinationImageGatewayInterface;
+use App\Media\Dto\LicensedImage;
 use App\Message\FetchDestinationImagesMessage;
+use App\Repository\DestinationImageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -15,18 +19,30 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * Fills the destination image on demand (requirement 4): freely licensed
  * images from the configured gateway, stored together with attribution and
  * license. Lookups run off the critical rendering path via Messenger
- * (sync:// in tests); failures are negatively cached for one day and never
- * break the page.
+ * (sync:// in tests); failures are negatively cached with an escalating
+ * retry window (1, 7, then 30 days) and never break the page.
+ *
+ * Lookup chain (deterministic, text search only as last resort):
+ * 1. Wikidata P18 file title of the linked entity (most precise source),
+ * 2. Commons geo search around the destination coordinates,
+ * 3. Commons category (e.g. from Wikidata P373),
+ * 4. text search (previous behaviour).
+ *
+ * Found images are additionally persisted in the destination_image galerie
+ * (main image mirrored onto destination.imageUrl).
  */
 final class DestinationImageService
 {
     private const int TTL_DAYS = 30;
     private const int MAX_DISPATCHES_PER_REQUEST = 3;
+    /** Eskalierender Negativ-Cache: nach jedem Fehlschlag laenger warten. */
+    private const array FAILURE_RETRY_DAYS = [1, 7, 30];
 
     public function __construct(
         private readonly DestinationImageGatewayInterface $gateway,
         private readonly EntityManagerInterface $entityManager,
         private readonly MessageBusInterface $messageBus,
+        private readonly DestinationImageRepository $imageRepository,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -70,16 +86,13 @@ final class DestinationImageService
             }
 
             try {
-                $image = $this->gateway->findImage($destination->getName(), $destination->getCountry());
+                $image = $this->findImage($destination);
             } catch (\Throwable $exception) {
                 $this->logger->info('Destination image lookup failed (page continues without image).', [
                     'slug' => $destination->getSlug(),
                     'exception' => $exception->getMessage(),
                 ]);
-
-                $this->markFailedLookup($destination);
-
-                continue;
+                $image = null;
             }
 
             if ($image === null) {
@@ -88,8 +101,7 @@ final class DestinationImageService
                 continue;
             }
 
-            $destination->setImage($image->url, $image->attribution, $image->license);
-            $this->entityManager->persist($destination);
+            $this->persistImage($destination, $image);
         }
 
         try {
@@ -100,15 +112,78 @@ final class DestinationImageService
         }
     }
 
+    private function findImage(Destination $destination): ?LicensedImage
+    {
+        if ($destination->getImageFileTitle() !== null) {
+            $image = $this->gateway->findImageByFileTitle($destination->getImageFileTitle());
+
+            if ($image !== null) {
+                return $image;
+            }
+        }
+
+        if ($destination->getLatitude() !== null && $destination->getLongitude() !== null) {
+            $image = $this->gateway->findImageByCoordinates($destination->getLatitude(), $destination->getLongitude());
+
+            if ($image !== null) {
+                return $image;
+            }
+        }
+
+        if ($destination->getCommonsCategory() !== null) {
+            $image = $this->gateway->findImageByCommonsCategory($destination->getCommonsCategory());
+
+            if ($image !== null) {
+                return $image;
+            }
+        }
+
+        try {
+            return $this->gateway->findImage($destination->getName(), $destination->getCountry());
+        } catch (\Throwable $exception) {
+            $this->logger->info('Destination image lookup failed (page continues without image).', [
+                'slug' => $destination->getSlug(),
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    private function persistImage(Destination $destination, LicensedImage $image): void
+    {
+        $destination->setImage($image->url, $image->attribution, $image->license);
+        $destination->setImageLookupAttempts(0);
+
+        $existing = $this->imageRepository->findOneByUrl($destination, $image->url);
+
+        if ($existing === null) {
+            $existing = new DestinationImage(
+                $destination,
+                $image->url,
+                $image->attribution,
+                $image->license,
+                DataSource::WIKIMEDIA_COMMONS,
+                true,
+            );
+            $existing->markFetched(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+            $this->entityManager->persist($existing);
+        }
+
+        $this->entityManager->persist($destination);
+    }
+
     /**
-     * Negative cache: a failed or empty lookup is retried after one day,
-     * not on every page view (prevents request storms against the gateway).
+     * Negative cache: a failed or empty lookup is retried after an
+     * escalating window (1, 7, then 30 days), not on every page view
+     * (prevents request storms against the gateway).
      */
     private function markFailedLookup(Destination $destination): void
     {
-        // fetchedAt = now + fehlende Bild-URL = "frisch" fuer einen Tag;
-        // danach greift isFresh() nicht mehr und der naechste Lookup laeuft.
+        // fetchedAt = now + fehlende Bild-URL = "frisch" fuer das naechste
+        // Fenster; danach greift isFresh() nicht mehr und der Lookup laeuft.
         $destination->setImageFetchedAt(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $destination->setImageLookupAttempts($destination->getImageLookupAttempts() + 1);
 
         try {
             $this->entityManager->persist($destination);
@@ -132,6 +207,12 @@ final class DestinationImageService
             return $ageDays < self::TTL_DAYS;
         }
 
-        return $ageDays < 1;
+        $attemptIndex = min($destination->getImageLookupAttempts() - 1, count(self::FAILURE_RETRY_DAYS) - 1);
+
+        if ($attemptIndex < 0) {
+            return false;
+        }
+
+        return $ageDays < self::FAILURE_RETRY_DAYS[$attemptIndex];
     }
 }

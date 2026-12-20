@@ -202,7 +202,7 @@ final class DestinationEnrichmentService
                 return;
             }
 
-            $existing->setLastSyncedAt($now);
+            $this->applyPlaceRecord($existing, $record, $now);
 
             return;
         }
@@ -214,17 +214,41 @@ final class DestinationEnrichmentService
             $slug,
             $record->name,
             $record->category,
-            sprintf('Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort prüfen.'),
+            $record->description ?? sprintf('Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort prüfen.'),
             $record->latitude,
             $record->longitude,
         );
+        $this->applyPlaceRecord($place, $record, $now);
         $place->setExternalId($record->externalId);
         $place->setDataSource($source);
-        $place->setLastSyncedAt($now);
         $this->entityManager->persist($place);
         $takenSlugs[] = $slug;
         ++$counts['places'];
         $run->incrementPlaces();
+    }
+
+    /**
+     * Stufe 1 (OSM-Volltags): uebernimmt alle von OSM gelieferten Detail-Tags
+     * in die Place-Entity. Nur vorhandene Tags werden gesetzt; manuell
+     * gepflegte Datensaetze erreicht diese Methode nie.
+     */
+    private function applyPlaceRecord(Place $place, \App\Tourism\Dto\PoiRecord $record, \DateTimeImmutable $now): void
+    {
+        $place->setLastSyncedAt($now);
+        $place->setOpeningHours($record->openingHours);
+        $place->setWebsite($record->website);
+        $place->setPhone($record->phone);
+        $place->setWikidataId($record->wikidataId);
+        $place->setCuisine($record->cuisine);
+        $place->setPriceLevel($record->priceLevel);
+
+        if ($record->description !== null) {
+            $place->setDescription($record->description);
+        }
+
+        if ($record->imageUrl !== null) {
+            $place->setImage($record->imageUrl, 'OpenStreetMap-Mitwirkende, ODbL, https://www.openstreetmap.org/copyright', 'ODbL');
+        }
     }
 
     /**
@@ -279,17 +303,35 @@ final class DestinationEnrichmentService
                 return;
             }
 
-            $existing->setLastSyncedAt($now);
+            $this->applyActivityRecord($existing, $record, $now);
 
             return;
         }
 
         $activity = new Activity($destination, $record->name, $record->category, $record->latitude, $record->longitude, $record->externalId);
+        $this->applyActivityRecord($activity, $record, $now);
         $activity->setDataSource($source);
-        $activity->setLastSyncedAt($now);
         $this->entityManager->persist($activity);
         ++$counts['activities'];
         $run->incrementActivities();
+    }
+
+    /**
+     * Stufe 1 (OSM-Volltags): uebernimmt alle von OSM gelieferten Detail-Tags
+     * in die Activity-Entity. Nur vorhandene Tags werden gesetzt; manuell
+     * gepflegte Datensaetze erreicht diese Methode nie.
+     */
+    private function applyActivityRecord(Activity $activity, \App\Tourism\Dto\ActivityRecord $record, \DateTimeImmutable $now): void
+    {
+        $activity->setLastSyncedAt($now);
+        $activity->setDescription($record->description);
+        $activity->setOpeningHours($record->openingHours);
+        $activity->setWebsite($record->website);
+        $activity->setWikidataId($record->wikidataId);
+
+        if ($record->imageUrl !== null) {
+            $activity->setImage($record->imageUrl, 'OpenStreetMap-Mitwirkende, ODbL, https://www.openstreetmap.org/copyright', 'ODbL');
+        }
     }
 
     /**

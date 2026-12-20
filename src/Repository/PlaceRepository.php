@@ -97,4 +97,40 @@ final class PlaceRepository extends ServiceEntityRepository
     {
         return $this->count(['destination' => $destination]);
     }
+
+    /**
+     * Stufe 2/3: importierte Places mit Wikidata-Q-ID, deren Beschreibung
+     * noch der Platzhalter ist. Kandidaten fuer die Wiki-Textanreicherung.
+     *
+     * @return list<Place>
+     */
+    public function findImportedWithWikidataAndMissingDescription(Destination $destination, int $limit = 20): array
+    {
+        $queryBuilder = $this->createQueryBuilder('p')
+            ->where('p.destination = :destination')
+            ->andWhere('p.wikidataId IS NOT NULL')
+            ->andWhere('p.manualOverride = false')
+            ->andWhere(
+                'p.descriptionSourceKey IS NULL OR p.description LIKE :placeholder OR p.descriptionSourceKey = :wikipedia',
+            )
+            ->orderBy('p.name', 'ASC')
+            ->setMaxResults($limit)
+            ->setParameter('destination', $destination)
+            ->setParameter('placeholder', '%Aus OpenStreetMap importierter Ort%')
+            ->setParameter('wikipedia', DataSource::WIKIPEDIA);
+
+        /** @var list<Place> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
+    public function countWithImage(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.imageUrl IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

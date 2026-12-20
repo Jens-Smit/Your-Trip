@@ -89,6 +89,28 @@ class Destination
     #[ORM\Column]
     private bool $manualOverride = false;
 
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $wikidataId = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $website = null;
+
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $commonsCategory = null;
+
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $imageFileTitle = null;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $imageLookupAttempts = 0;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'description_data_source_id', nullable: true, onDelete: 'SET NULL')]
+    private ?DataSource $descriptionDataSource = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $descriptionFetchedAt = null;
+
     /** @var Collection<int, Place> */
     #[ORM\OneToMany(mappedBy: 'destination', targetEntity: Place::class, orphanRemoval: true)]
     private Collection $places;
@@ -323,5 +345,71 @@ class Destination
     public function getPlaces(): Collection
     {
         return $this->places;
+    }
+
+    public function getWikidataId(): ?string
+    {
+        return $this->wikidataId;
+    }
+
+    public function setWikidataId(?string $wikidataId): void
+    {
+        $this->wikidataId = $wikidataId;
+    }
+
+    public function getWebsite(): ?string
+    {
+        return $this->website;
+    }
+
+    public function setWebsite(?string $website): void
+    {
+        $this->website = $website;
+    }
+
+    public function getCommonsCategory(): ?string
+    {
+        return $this->commonsCategory;
+    }
+
+    public function setCommonsCategory(?string $commonsCategory): void
+    {
+        $this->commonsCategory = $commonsCategory;
+    }
+
+    public function getImageFileTitle(): ?string
+    {
+        return $this->imageFileTitle;
+    }
+
+    public function setImageFileTitle(?string $imageFileTitle): void
+    {
+        $this->imageFileTitle = $imageFileTitle;
+    }
+
+    public function getImageLookupAttempts(): int
+    {
+        return $this->imageLookupAttempts;
+    }
+
+    public function setImageLookupAttempts(int $attempts): void
+    {
+        $this->imageLookupAttempts = max(0, $attempts);
+    }
+
+    public function getDescriptionDataSource(): ?DataSource
+    {
+        return $this->descriptionDataSource;
+    }
+
+    public function getDescriptionFetchedAt(): ?\DateTimeImmutable
+    {
+        return $this->descriptionFetchedAt;
+    }
+
+    public function setDescriptionProvenance(?DataSource $source, ?\DateTimeImmutable $fetchedAt): void
+    {
+        $this->descriptionDataSource = $source;
+        $this->descriptionFetchedAt = $fetchedAt;
     }
 }

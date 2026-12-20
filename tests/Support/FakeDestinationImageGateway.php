@@ -10,6 +10,8 @@ use App\Media\Dto\LicensedImage;
 /**
  * Deterministic test double for the destination image gateway. Static
  * storage because the functional test kernel reboots between requests.
+ * The lookup chain can be simulated per strategy: byFileTitle, byGeo,
+ * byCategory and the text fallback.
  */
 final class FakeDestinationImageGateway implements DestinationImageGatewayInterface
 {
@@ -17,10 +19,19 @@ final class FakeDestinationImageGateway implements DestinationImageGatewayInterf
 
     public static ?LicensedImage $image = null;
 
+    public static ?LicensedImage $imageByFileTitle = null;
+
+    public static ?LicensedImage $imageByCoordinates = null;
+
+    public static ?LicensedImage $imageByCategory = null;
+
     public static function reset(): void
     {
         self::$fail = false;
         self::$image = null;
+        self::$imageByFileTitle = null;
+        self::$imageByCoordinates = null;
+        self::$imageByCategory = null;
     }
 
     public function findImage(string $destinationName, string $country): ?LicensedImage
@@ -30,5 +41,32 @@ final class FakeDestinationImageGateway implements DestinationImageGatewayInterf
         }
 
         return self::$image;
+    }
+
+    public function findImageByFileTitle(string $fileTitle): ?LicensedImage
+    {
+        if (self::$fail) {
+            throw new \RuntimeException('image gateway unavailable');
+        }
+
+        return self::$imageByFileTitle;
+    }
+
+    public function findImageByCoordinates(float $latitude, float $longitude): ?LicensedImage
+    {
+        if (self::$fail) {
+            throw new \RuntimeException('image gateway unavailable');
+        }
+
+        return self::$imageByCoordinates;
+    }
+
+    public function findImageByCommonsCategory(string $category): ?LicensedImage
+    {
+        if (self::$fail) {
+            throw new \RuntimeException('image gateway unavailable');
+        }
+
+        return self::$imageByCategory;
     }
 }

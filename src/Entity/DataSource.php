@@ -22,6 +22,12 @@ class DataSource
     public final const CSV = 'csv';
     /** M4: KI-seeded activity suggestions (Mistral AI), transparently marked. */
     public final const AI_SEEDED = 'ai_seeded';
+    /** Stufe 2: Wikidata als Faktenanker (Labels, Q-IDs, Bilder), Lizenz CC0. */
+    public final const WIKIDATA = 'wikidata';
+    /** Stufe 3: Wikipedia-Extrakte als Beschreibungstexte, Lizenz CC BY-SA 4.0. */
+    public final const WIKIPEDIA = 'wikipedia';
+    /** Bilder von Wikimedia Commons (Lizenz je Datei, Attribution wird je Bild gespeichert). */
+    public final const WIKIMEDIA_COMMONS = 'wikimedia_commons';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

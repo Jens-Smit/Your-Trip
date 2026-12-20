@@ -207,4 +207,33 @@ final class DestinationRepository extends ServiceEntityRepository
     {
         return $this->count([]);
     }
+
+    /**
+     * Kandidaten fuer den Bild-Backfill: Destinationen ohne Titelbild,
+     * laengst nicht nachgesehen zuerst.
+     *
+     * @return list<Destination>
+     */
+    public function findWithoutImage(int $limit = 25): array
+    {
+        $queryBuilder = $this->createQueryBuilder('d')
+            ->where('d.imageUrl IS NULL')
+            ->orderBy('d.imageFetchedAt', 'ASC')
+            ->setMaxResults($limit);
+
+        /** @var list<Destination> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
+    public function countPublishedWithImage(): int
+    {
+        return (int) $this->createQueryBuilder('d')
+            ->select('COUNT(d.id)')
+            ->where('d.published = true')
+            ->andWhere('d.imageUrl IS NOT NULL')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

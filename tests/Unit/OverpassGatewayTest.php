@@ -194,4 +194,130 @@ final class OverpassGatewayTest extends TestCase
         self::assertSame('bus_stop', $stops[1]->category);
         self::assertNull($stops[1]->lines, 'Ohne ref wird nichts erfunden.');
     }
+
+    /**
+     * Stufe 1 (OSM-Volltags): description, opening_hours, website, phone,
+     * wikidata, image, cuisine und fee/charge werden von Overpass
+     * geliefert und muessen vollstaendig in das Record gemappt werden.
+     */
+    public function testPoiRecordContainsAllOsmTags(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'elements' => [
+                    [
+                        'type' => 'node',
+                        'id' => 5,
+                        'lat' => 53.86,
+                        'lon' => 10.68,
+                        'tags' => [
+                            'tourism' => 'museum',
+                            'name' => 'Holstentor',
+                            'description' => 'Stadttor aus dem 15. Jahrhundert.',
+                            'opening_hours' => 'Mo-Su 10:00-18:00',
+                            'website' => 'https://holstentor.luebeck.de/',
+                            'phone' => '+49 451 122',
+                            'wikidata' => 'Q1350',
+                            'image' => 'Holstentor.jpg',
+                            'cuisine' => 'regional',
+                            'fee' => 'yes',
+                            'charge' => '8 EUR',
+                        ],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $pois = $gateway->findPointsOfInterest($this->destination(), 10);
+
+        self::assertCount(1, $pois);
+        $poi = $pois[0];
+        self::assertSame('Stadttor aus dem 15. Jahrhundert.', $poi->description);
+        self::assertSame('Mo-Su 10:00-18:00', $poi->openingHours);
+        self::assertSame('https://holstentor.luebeck.de/', $poi->website);
+        self::assertSame('+49 451 122', $poi->phone);
+        self::assertSame('Q1350', $poi->wikidataId);
+        self::assertSame('Holstentor.jpg', $poi->imageUrl);
+        self::assertSame('regional', $poi->cuisine);
+        self::assertSame('kostenpflichtig (8 EUR)', $poi->priceLevel, 'fee plus charge ergibt Kostenpflichtig mit Betrag.');
+    }
+
+    public function testPriceLevelMappingWithoutCharge(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 6, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['amenity' => 'restaurant', 'name' => 'Gratis-Imbiss', 'fee' => 'no']],
+                    ['type' => 'node', 'id' => 7, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['amenity' => 'restaurant', 'name' => 'Spenden-Imbiss', 'fee' => 'donation']],
+                    ['type' => 'node', 'id' => 8, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['amenity' => 'restaurant', 'name' => 'Unbekannt-Imbiss']],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $gastronomy = $gateway->findGastronomy($this->destination(), 10);
+
+        self::assertSame('kostenlos', $gastronomy[0]->priceLevel);
+        self::assertSame('Spende erbeten', $gastronomy[1]->priceLevel);
+        self::assertNull($gastronomy[2]->priceLevel, 'Ohne fee-Tag wird nichts erfunden.');
+    }
+
+    public function testActivityRecordContainsAllOsmTags(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'elements' => [
+                    [
+                        'type' => 'node',
+                        'id' => 9,
+                        'lat' => 53.86,
+                        'lon' => 10.68,
+                        'tags' => [
+                            'leisure' => 'park',
+                            'name' => 'Stadtpark',
+                            'description' => 'Grosser Park im Norden.',
+                            'opening_hours' => 'Mo-Su 00:00-24:00',
+                            'website' => 'https://park.example/',
+                            'contact:phone' => '+49 451 999',
+                            'wikidata' => 'Q9999',
+                            'image' => 'Park.jpg',
+                            'sport' => 'swimming',
+                            'fee' => 'yes',
+                        ],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $activities = $gateway->findActivities($this->destination(), 10);
+
+        self::assertCount(1, $activities);
+        $activity = $activities[0];
+        self::assertSame('Grosser Park im Norden.', $activity->description);
+        self::assertSame('Mo-Su 00:00-24:00', $activity->openingHours);
+        self::assertSame('https://park.example/', $activity->website);
+        self::assertSame('+49 451 999', $activity->phone, 'contact:phone wird als Alternative gelesen.');
+        self::assertSame('Q9999', $activity->wikidataId);
+        self::assertSame('Park.jpg', $activity->imageUrl);
+        self::assertSame('swimming', $activity->sport);
+        self::assertSame('kostenpflichtig', $activity->priceLevel);
+    }
+
+    public function testInvalidWikidataTagIsIgnored(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 10, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['tourism' => 'attraction', 'name' => 'Kaputt', 'wikidata' => 'keine-qid']],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $pois = $gateway->findPointsOfInterest($this->destination(), 10);
+
+        self::assertNull($pois[0]->wikidataId, 'Ungueltige Q-IDs werden verworfen.');
+    }
 }

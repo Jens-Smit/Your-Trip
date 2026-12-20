@@ -1,0 +1,261 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Wiki;
+
+use App\Entity\Activity;
+use App\Entity\DataSource;
+use App\Entity\Destination;
+use App\Entity\Place;
+use App\Repository\ActivityRepository;
+use App\Repository\DataSourceRepository;
+use App\Repository\PlaceRepository;
+use App\Wiki\Contract\WikipediaGatewayInterface;
+use App\Wiki\Contract\WikidataGatewayInterface;
+use App\Wiki\Dto\WikidataFacts;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Stufe 2 + 3 der Anreicherung ohne KI: Wikidata als Faktenanker (Q-ID via
+ * GeoNames P1566 oder OSM-Tag wikidata, CC0) und Wikipedia-Extrakte als
+ * Beschreibungstexte (CC BY-SA 4.0, Provenienz pro Feld gespeichert).
+ * Manuell gepflegte Datensaetze werden nie ueberschrieben; ein fehlender
+ * Extraktschlaegt den Lauf nie nieder.
+ */
+final class WikiEnrichmentService
+{
+    private const string PLACEHOLDER_TAGLINE = 'Automatisch angelegtes Reiseziel';
+    private const int PLACE_DESCRIPTION_MAX_LENGTH = 500;
+
+    public function __construct(
+        private readonly WikidataGatewayInterface $wikidataGateway,
+        private readonly WikipediaGatewayInterface $wikipediaGateway,
+        private readonly DataSourceRepository $dataSourceRepository,
+        private readonly PlaceRepository $placeRepository,
+        private readonly ActivityRepository $activityRepository,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly LoggerInterface $logger,
+        /** Obergrenze pro Lauf fuer Place-/Activity-Extrakte (API-Schonung). */
+        #[Autowire(param: 'app.wiki.max_item_lookups')]
+        private readonly int $maxItemLookups = 10,
+    ) {
+    }
+
+    /**
+     * Anreicherung einer Destination: Q-ID aufloesen, Fakten (Website,
+     * Commons-Kategorie, P18-Bild) speichern und - wenn die Destination
+     * nicht manuell gepflegt ist - Wikipedia-Extrakt als Beschreibung,
+     * ersten Satz als Tagline. Die Q-ID bleibt dauerhaft an der Entity und
+     * macht spaetere Laeufe idempotent.
+     *
+     * @return array{wikidata: bool, wikipedia: bool}
+     */
+    public function enrichDestination(Destination $destination): array
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $facts = $this->resolveFacts($destination);
+
+        if ($facts === null) {
+            return ['wikidata' => false, 'wikipedia' => false];
+        }
+
+        $wikidata = false;
+
+        if ($destination->getWikidataId() === null) {
+            $destination->setWikidataId($facts->qid);
+            $wikidata = true;
+        }
+
+        if ($facts->website !== null && $destination->getWebsite() === null) {
+            $destination->setWebsite($facts->website);
+            $wikidata = true;
+        }
+
+        if ($facts->commonsCategory !== null && $destination->getCommonsCategory() === null) {
+            $destination->setCommonsCategory($facts->commonsCategory);
+            $wikidata = true;
+        }
+
+        if ($facts->imageFileTitle !== null && $destination->getImageFileTitle() === null) {
+            $destination->setImageFileTitle($facts->imageFileTitle);
+            $wikidata = true;
+        }
+
+        if ($wikidata) {
+            $this->markSourceRun(DataSource::WIKIDATA, $now);
+        }
+
+        $wikipedia = $destination->isManualOverride() ? false : $this->applyDestinationExtract($destination, $facts, $now);
+
+        if ($wikidata || $wikipedia) {
+            $this->entityManager->flush();
+        }
+
+        return ['wikidata' => $wikidata, 'wikipedia' => $wikipedia];
+    }
+
+    /**
+     * Places und Activities mit OSM-wikidata-Tag, aber ohne echte
+     * Beschreibung, erhalten einen Wikipedia-Extrakt (auf 500 Zeichen
+     * gekuerzt) oder - ohne Sitelink - die Wikidata-Kurzbeschreibung (CC0).
+     * Pro Lauf begrenzt, damit ein Lauf die APIs nicht flutet.
+     *
+     * @return array{places: int, activities: int}
+     */
+    public function enrichItems(Destination $destination): array
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $counts = ['places' => 0, 'activities' => 0];
+        $lookups = 0;
+
+        foreach ($this->placeRepository->findImportedWithWikidataAndMissingDescription($destination) as $place) {
+            if ($lookups >= $this->maxItemLookups) {
+                break;
+            }
+
+            if ($this->applyItemExtract($place, $now)) {
+                ++$counts['places'];
+                ++$lookups;
+            }
+        }
+
+        foreach ($this->activityRepository->findImportedWithWikidataAndMissingDescription($destination) as $activity) {
+            if ($lookups >= $this->maxItemLookups) {
+                break;
+            }
+
+            if ($this->applyItemExtract($activity, $now)) {
+                ++$counts['activities'];
+                ++$lookups;
+            }
+        }
+
+        if ($counts['places'] > 0 || $counts['activities'] > 0) {
+            $this->entityManager->flush();
+        }
+
+        return $counts;
+    }
+
+    private function resolveFacts(Destination $destination): ?WikidataFacts
+    {
+        try {
+            $qid = $destination->getWikidataId();
+
+            if ($qid === null && $destination->getGeonamesId() !== null) {
+                $qid = $this->wikidataGateway->findQidByGeonamesId($destination->getGeonamesId());
+            }
+
+            if ($qid === null) {
+                return null;
+            }
+
+            return $this->wikidataGateway->findFacts($qid);
+        } catch (\Throwable $exception) {
+            $this->logger->info('Wikidata lookup failed (enrichment continues).', [
+                'slug' => $destination->getSlug(),
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    private function applyDestinationExtract(Destination $destination, WikidataFacts $facts, \DateTimeImmutable $now): bool
+    {
+        if ($facts->dewikiTitle === null) {
+            return false;
+        }
+
+        $extract = $this->wikipediaGateway->findExtract($facts->dewikiTitle);
+        if ($extract === null || trim($extract) === '') {
+            return false;
+        }
+
+        $destination->setDescription($extract);
+        $destination->setDescriptionProvenance($this->dataSourceRepository->findOrCreate(DataSource::WIKIPEDIA), $now);
+        $this->markSourceRun(DataSource::WIKIPEDIA, $now);
+
+        $firstSentence = $this->firstSentence($extract);
+        if ($firstSentence !== null && $destination->getTagline() === self::PLACEHOLDER_TAGLINE) {
+            $destination->setTagline($firstSentence);
+        }
+
+        return true;
+    }
+
+    private function applyItemExtract(Place|Activity $item, \DateTimeImmutable $now): bool
+    {
+        $qid = $item->getWikidataId();
+
+        if ($qid === null) {
+            return false;
+        }
+
+        $description = $item->getDescription();
+
+        $isPlaceholder = $item instanceof Place
+            && ($description === null || str_contains($description, 'Aus OpenStreetMap importierter Ort'));
+
+        if (!$isPlaceholder
+            && $description !== null && trim($description) !== ''
+            && $item->getDescriptionSourceKey() !== DataSource::WIKIPEDIA) {
+            return false;
+        }
+
+        try {
+            $facts = $this->wikidataGateway->findFacts($qid);
+        } catch (\Throwable $exception) {
+            $this->logger->info('Wikidata item lookup failed (enrichment continues).', ['exception' => $exception->getMessage()]);
+
+            return false;
+        }
+
+        if ($facts === null) {
+            return false;
+        }
+
+        $extract = null;
+
+        if ($facts->dewikiTitle !== null) {
+            $extract = $this->wikipediaGateway->findExtract($facts->dewikiTitle);
+        }
+
+        if ($extract !== null && trim($extract) !== '') {
+            $item->setDescription(mb_substr(trim($extract), 0, self::PLACE_DESCRIPTION_MAX_LENGTH));
+            $item->setDescriptionSourceKey(DataSource::WIKIPEDIA);
+            $this->markSourceRun(DataSource::WIKIPEDIA, $now);
+
+            return true;
+        }
+
+        if ($facts->description !== null && $facts->description !== '') {
+            $item->setDescription($facts->description);
+            $item->setDescriptionSourceKey(DataSource::WIKIDATA);
+            $this->markSourceRun(DataSource::WIKIDATA, $now);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private function firstSentence(string $extract): ?string
+    {
+        if (preg_match('/^(.{1,300}?(?:\.|!))(?:\s|$)/us', trim($extract), $matches) === 1) {
+            return $matches[1];
+        }
+
+        return null;
+    }
+
+    private function markSourceRun(string $sourceKey, \DateTimeImmutable $now): void
+    {
+        $source = $this->dataSourceRepository->findOrCreate($sourceKey);
+        $source->markRun($now);
+        $this->entityManager->persist($source);
+    }
+}

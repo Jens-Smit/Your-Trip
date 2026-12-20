@@ -8,6 +8,7 @@ use App\Entity\TripActivity;
 use App\Repository\AiGenerationUsageRepository;
 use App\Repository\AffiliateClickRepository;
 use App\Repository\DestinationRepository;
+use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
 use App\Repository\TripLodgingRepository;
 use App\Repository\TripPlanningSessionRepository;
@@ -35,6 +36,7 @@ final class MetricsReportCommand extends Command
         private readonly AiGenerationUsageRepository $aiUsageRepository,
         private readonly AffiliateClickRepository $clickRepository,
         private readonly DestinationRepository $destinationRepository,
+        private readonly PlaceRepository $placeRepository,
         private readonly TripActivityRepository $activityRepository,
         private readonly TripLodgingRepository $lodgingRepository,
     ) {
@@ -58,6 +60,14 @@ final class MetricsReportCommand extends Command
         $output->writeln(sprintf('- Affiliate-Klicks gesamt: %d', $this->clickRepository->count([])));
         $output->writeln(sprintf('- Affiliate-Klicks (7 Tage): %d', $this->clickRepository->countSince($since7d)));
         $output->writeln(sprintf('- Planungssitzungen (24 h): %d', $this->sessionRepository->countSince($since24h)));
+
+        // Bildversorgung mit Garantie statt Zufall: Coverage bleibt sichtbar
+        // messbar - eine Destination ohne Bild faellt hier auf.
+        $destinationsTotal = $this->destinationRepository->count(['published' => true]);
+        $destinationsWithImage = $this->destinationRepository->countPublishedWithImage();
+        $placesWithImage = $this->placeRepository->countWithImage();
+        $output->writeln(sprintf('- Destinationen mit Titelbild: %d/%d (%.1f%%)', $destinationsWithImage, $destinationsTotal, $destinationsTotal > 0 ? $destinationsWithImage / $destinationsTotal * 100 : 0.0));
+        $output->writeln(sprintf('- Places mit Bild: %d', $placesWithImage));
 
         $aiTotal = 0;
         foreach ($this->aiUsageRepository->countByResult($since7d) as $row) {

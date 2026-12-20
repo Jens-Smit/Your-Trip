@@ -112,13 +112,7 @@ final class OverpassGateway implements TourismDataGatewayInterface
                 continue;
             }
 
-            $records[] = new ActivityRecord(
-                $this->externalId($element),
-                $name,
-                $category,
-                $coordinates[0],
-                $coordinates[1],
-            );
+            $records[] = $this->activityRecord($element, $name, $category, $coordinates);
 
             if (count($records) >= $limit) {
                 break;
@@ -126,6 +120,35 @@ final class OverpassGateway implements TourismDataGatewayInterface
         }
 
         return $records;
+    }
+
+    /**
+     * Stufe 1 (OSM-Volltags): activity record mit allen von OSM gelieferten
+     * Detail-Tags. Es werden nur tatsaechlich vorhandene Tags uebernommen.
+     *
+     * @param array<string, mixed> $element
+     * @param array{float, float} $coordinates
+     */
+    private function activityRecord(array $element, string $name, string $category, array $coordinates): ActivityRecord
+    {
+        $tags = $this->tags($element);
+
+        return new ActivityRecord(
+            $this->externalId($element),
+            $name,
+            $category,
+            $coordinates[0],
+            $coordinates[1],
+            $this->nullableTag($tags, 'description'),
+            $this->nullableTag($tags, 'opening_hours'),
+            $this->nullableTag($tags, 'website', 'contact:website'),
+            $this->nullableTag($tags, 'phone', 'contact:phone'),
+            $this->wikidataId($tags),
+            $this->nullableTag($tags, 'image'),
+            $this->nullableTag($tags, 'sport'),
+            $this->nullableTag($tags, 'fee'),
+            $this->priceLevel($tags),
+        );
     }
 
     /** @return list<PoiRecord> */
@@ -367,7 +390,8 @@ final class OverpassGateway implements TourismDataGatewayInterface
     private function poiRecord(array $element, string $category): ?PoiRecord
     {
         $coordinates = $this->coordinates($element);
-        $name = trim($this->stringVal($this->tags($element)['name'] ?? ''));
+        $tags = $this->tags($element);
+        $name = trim($this->stringVal($tags['name'] ?? ''));
         if ($name === '' || $coordinates === null) {
             return null;
         }
@@ -378,6 +402,15 @@ final class OverpassGateway implements TourismDataGatewayInterface
             $category,
             $coordinates[0],
             $coordinates[1],
+            $this->nullableTag($tags, 'description'),
+            $this->nullableTag($tags, 'opening_hours'),
+            $this->nullableTag($tags, 'website', 'contact:website'),
+            $this->nullableTag($tags, 'phone', 'contact:phone'),
+            $this->wikidataId($tags),
+            $this->nullableTag($tags, 'image'),
+            $this->nullableTag($tags, 'cuisine'),
+            $this->nullableTag($tags, 'fee'),
+            $this->priceLevel($tags),
         );
     }
 
@@ -408,7 +441,70 @@ final class OverpassGateway implements TourismDataGatewayInterface
             $coordinates[0],
             $coordinates[1],
             $address,
+            $this->nullableTag($tags, 'phone', 'contact:phone'),
+            $this->nullableTag($tags, 'website', 'contact:website'),
+            $this->nullableTag($tags, 'opening_hours'),
+            $this->wikidataId($tags),
         );
+    }
+
+    /**
+     * Stufe 1 (OSM-Volltags): liefert den ersten vorhandenen Tag der Liste
+     * als getrimmten String oder null. Kein Tag, kein Wert.
+     *
+     * @param array<string, mixed> $tags
+     */
+    private function nullableTag(array $tags, string ...$keys): ?string
+    {
+        foreach ($keys as $key) {
+            $value = trim($this->stringVal($tags[$key] ?? ''));
+
+            if ($value !== '') {
+                return mb_substr($value, 0, 500);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $tags
+     */
+    private function wikidataId(array $tags): ?string
+    {
+        $value = $this->nullableTag($tags, 'wikidata');
+
+        if ($value !== null && preg_match('/^Q\d+$/', $value) !== 1) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Preisniveau aus den OSM-Tags fee/charge: nur die von OSM gelieferte
+     * Aussage wird uebersetzt, nichts wird geschaetzt.
+     *
+     * @param array<string, mixed> $tags
+     */
+    private function priceLevel(array $tags): ?string
+    {
+        $fee = $this->nullableTag($tags, 'fee');
+        $charge = $this->nullableTag($tags, 'charge');
+
+        if ($fee === 'yes' && $charge === null) {
+            return 'kostenpflichtig';
+        }
+
+        if ($fee === 'yes' && $charge !== null) {
+            return sprintf('kostenpflichtig (%s)', $charge);
+        }
+
+        return match ($fee) {
+            'no' => 'kostenlos',
+            'donation' => 'Spende erbeten',
+            default => null,
+        };
     }
 
     /**

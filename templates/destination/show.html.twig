@@ -25,6 +25,9 @@
     <div class="card lg:col-span-2">
         <h2 class="text-xl mb-3">Überblick</h2>
         <p class="text-sm text-content">{{ destination.description }}</p>
+        {% if destination.descriptionDataSource %}
+            <p class="destination-image-attribution mt-2">Beschreibung: {{ destination.descriptionDataSource.name }} · {{ destination.descriptionDataSource.attribution }}</p>
+        {% endif %}
         <p class="text-sm text-muted mt-4">Beste Reisezeit: {{ destination.bestSeason }}{% if destination.recommendedStayDays %} · Empfohlene Aufenthaltsdauer: {{ destination.recommendedStayDays }} Tage{% endif %}</p>
     </div>
     <div class="card bg-secondary-soft flex flex-col justify-center items-start">

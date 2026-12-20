@@ -84,4 +84,93 @@ final class WikimediaCommonsGatewayTest extends TestCase
 
         self::assertNull($gateway->findImage('Nirgendwo', 'Musterland'));
     }
+
+    public function testFindImageByFileTitleResolvesP18Value(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            $query = [];
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            self::assertSame('File:Kiel_hafen.jpg', $query['titles'] ?? null);
+
+            return new MockResponse(json_encode([
+                'query' => [
+                    'pages' => [
+                        1 => [
+                            'imageinfo' => [[
+                                'thumburl' => 'https://upload.wikimedia.org/kiel.jpg',
+                                'extmetadata' => [
+                                    'LicenseShortName' => ['value' => 'CC BY-SA 4.0'],
+                                    'Artist' => ['value' => 'Foto Ute'],
+                                ],
+                            ]],
+                        ],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikimediaCommonsGateway($client, new NullLogger(), 'https://commons.test/w/api.php');
+        $image = $gateway->findImageByFileTitle('Kiel_hafen.jpg');
+
+        self::assertNotNull($image);
+        self::assertSame('https://upload.wikimedia.org/kiel.jpg', $image->url);
+        self::assertSame('CC BY-SA 4.0', $image->license);
+    }
+
+    public function testFindImageByCoordinatesUsesGeosearch(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            self::assertStringContainsString('generator=geosearch', $url);
+            self::assertStringContainsString('ggscoord=54.321300%7C10.134900', $url);
+
+            return new MockResponse(json_encode([
+                'query' => [
+                    'pages' => [
+                        1 => [
+                            'imageinfo' => [[
+                                'thumburl' => 'https://upload.wikimedia.org/geo.jpg',
+                                'mime' => 'image/jpeg',
+                                'extmetadata' => ['LicenseShortName' => ['value' => 'CC BY-SA 4.0'], 'Artist' => ['value' => 'Foto Ems']],
+                            ]],
+                        ],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikimediaCommonsGateway($client, new NullLogger(), 'https://commons.test/w/api.php');
+        $image = $gateway->findImageByCoordinates(54.3213, 10.1349);
+
+        self::assertNotNull($image);
+        self::assertSame('https://upload.wikimedia.org/geo.jpg', $image->url);
+    }
+
+    public function testFindImageByCommonsCategoryStripsPrefix(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            $query = [];
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            self::assertSame('Category:Kiel', $query['gcmtitle'] ?? null);
+
+            return new MockResponse(json_encode([
+                'query' => [
+                    'pages' => [
+                        1 => [
+                            'imageinfo' => [[
+                                'thumburl' => 'https://upload.wikimedia.org/cat.jpg',
+                                'mime' => 'image/jpeg',
+                                'extmetadata' => ['LicenseShortName' => ['value' => 'CC BY-SA 4.0'], 'Artist' => ['value' => 'Foto Ada']],
+                            ]],
+                        ],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikimediaCommonsGateway($client, new NullLogger(), 'https://commons.test/w/api.php');
+        $image = $gateway->findImageByCommonsCategory('Category:Kiel');
+
+        self::assertNotNull($image);
+        self::assertSame('https://upload.wikimedia.org/cat.jpg', $image->url);
+    }
 }

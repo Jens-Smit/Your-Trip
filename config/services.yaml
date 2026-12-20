@@ -4,6 +4,10 @@ parameters:
     # Umgebungen ohne zusaetzliche Env-Variable funktionieren (kein 500 auf
     # der Startseite).
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.wikimedia.org/w/api.php'
+    # Stufe 2: Wikidata als Faktenanker (CC0) - GeoNames-Verknuepfung via P1566.
+    env(WIKIDATA_API_ENDPOINT): 'https://www.wikidata.org/w/api.php'
+    # Stufe 3: Wikipedia-Extrakte als Beschreibungstexte (CC BY-SA 4.0).
+    env(WIKIPEDIA_API_ENDPOINT): 'https://de.wikipedia.org/w/api.php'
     # RI-5: Routing ueber OpenRouteService (HeiGIT/GIScience, Universitaet
     # Heidelberg, Deutschland). Ohne Key bleibt der Luftlinien-Fallback
     # erhalten; es gehen nur Koordinatenpaare an ORS.
@@ -23,6 +27,8 @@ parameters:
     app.enrich.search_radius_meters: 15000
     # M4: ab dieser Aktivitaetszahl greift kein KI-Seeding mehr (Env-faehig).
     app.enrich.min_activities: 3
+    # Stufe 2/3: Obergrenze an Wiki-Item-Lookups pro Anreicherungslauf.
+    app.wiki.max_item_lookups: 10
     app.ai.seeder_model: '%env(AI_SEEDER_MODEL)%'
     # AP-3: global daily AI token budget (provider cost cap). When the
     # budget is exhausted, generations use the deterministic fallback.

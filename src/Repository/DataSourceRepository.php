@@ -45,6 +45,18 @@ final class DataSourceRepository extends ServiceEntityRepository
             'attribution' => 'YourTrip, Aktivitaetsvorschlaege generiert mit Mistral AI, https://mistral.ai/',
             'termsUrl' => 'https://mistral.ai/',
         ],
+        DataSource::WIKIDATA => [
+            'name' => 'Wikidata',
+            'license' => 'CC0 1.0 (Public Domain)',
+            'attribution' => 'Wikidata (https://www.wikidata.org), CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/',
+            'termsUrl' => 'https://www.wikidata.org/wiki/Wikidata:Licensing',
+        ],
+        DataSource::WIKIPEDIA => [
+            'name' => 'Wikipedia (de)',
+            'license' => 'Creative Commons Attribution-ShareAlike 4.0',
+            'attribution' => 'Wikipedia Autoren, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.de',
+            'termsUrl' => 'https://de.wikipedia.org/wiki/Wikipedia:Lizenzbestimmungen',
+        ],
     ];
 
     public function __construct(ManagerRegistry $registry)
@@ -60,8 +72,9 @@ final class DataSourceRepository extends ServiceEntityRepository
 
     /**
      * Returns the data source for the given key, creating the well-known
-     * sources (GeoNames, OpenStreetMap, manual, CSV, AI suggestions) on
-     * first use with their documented license and attribution information.
+     * sources (GeoNames, OpenStreetMap, manual, CSV, AI suggestions,
+     * Wikidata, Wikipedia) on first use with their documented license and
+     * attribution information.
      */
     public function findOrCreate(string $key): DataSource
     {

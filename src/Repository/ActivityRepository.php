@@ -76,6 +76,30 @@ final class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
+     * Stufe 2/3: importierte Activities mit Wikidata-Q-ID ohne echte
+     * Beschreibung. Kandidaten fuer die Wiki-Textanreicherung.
+     *
+     * @return list<Activity>
+     */
+    public function findImportedWithWikidataAndMissingDescription(Destination $destination, int $limit = 20): array
+    {
+        $queryBuilder = $this->createQueryBuilder('a')
+            ->where('a.destination = :destination')
+            ->andWhere('a.wikidataId IS NOT NULL')
+            ->andWhere('a.manualOverride = false')
+            ->andWhere('a.descriptionSourceKey IS NULL OR a.descriptionSourceKey = :wikipedia')
+            ->orderBy('a.name', 'ASC')
+            ->setMaxResults($limit)
+            ->setParameter('destination', $destination)
+            ->setParameter('wikipedia', DataSource::WIKIPEDIA);
+
+        /** @var list<Activity> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
+    /**
      * Distinct categories actually assigned to activities, optionally
      * limited to one destination. Used to build the category filter
      * dropdown with only relevant options.
