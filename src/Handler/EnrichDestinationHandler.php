@@ -26,6 +26,7 @@ final class EnrichDestinationHandler
     public function __construct(
         private readonly DestinationRepository $destinationRepository,
         private readonly DestinationEnrichmentService $enrichmentService,
+        private readonly \App\Wiki\WikiEnrichmentService $wikiEnrichmentService,
         private readonly GeoImportRunRepository $runRepository,
         private readonly ActivityRepository $activityRepository,
         private readonly AiActivitySeeder $activitySeeder,
@@ -86,6 +87,21 @@ final class EnrichDestinationHandler
                     $run->incrementActivities();
                 }
             }
+        }
+
+        // Stufe 2 + 3 (KI-freie Anreicherung): Wikidata als Faktenanker
+        // (Q-ID, Website, Commons-Kategorie, P18-Bildtitel) und Wikipedia-
+        // Extrakte als Beschreibungstexte. Best effort - ein fehlgeschlagener
+        // Wiki-Lookup laesst die Anreicherung nicht scheitern.
+        try {
+            $wikiResult = $this->wikiEnrichmentService->enrichDestination($destination);
+            $wikiItems = $this->wikiEnrichmentService->enrichItems($destination);
+            $result = array_merge($result, $wikiResult, $wikiItems);
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Wiki enrichment failed (enrichment continues).', [
+                'slug' => $destination->getSlug(),
+                'exception' => $exception->getMessage(),
+            ]);
         }
 
         // Jede Destination braucht ein lizenzfreies Titelbild: fehlt eines,

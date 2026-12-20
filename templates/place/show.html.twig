@@ -9,10 +9,17 @@
 <div class="card">
     <p>{{ place.description }}</p>
     <p class="muted">
+        {% if place.openingHours %}Öffnungszeiten: {{ place.openingHours }} · {% endif %}
+        {% if place.website %}<a href="{{ place.website }}" rel="noopener noreferrer" target="_blank">Website</a> · {% endif %}
+        {% if place.phone %}Telefon: {{ place.phone }} · {% endif %}
+        {% if place.cuisine %}Küche: {{ place.cuisine }} · {% endif %}
         Geokoordinaten: {{ place.latitude|round(4) }}, {{ place.longitude|round(4) }}
         {% if place.visitDurationMinutes %} · Empfohlene Dauer: ca. {{ place.visitDurationMinutes }} Minuten{% endif %}
         {% if place.priceLevel %} · Preisniveau: {{ place.priceLevel }}{% endif %}
     </p>
+    {% if place.descriptionSourceKey == 'wikipedia' %}
+        <p class="destination-image-attribution">Beschreibung: Wikipedia, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.de)</p>
+    {% endif %}
     <p class="muted">Hinweis: Angaben ohne separate Prüfung sind Schätzungen und keine gesicherten Fakten.</p>
 </div>
 

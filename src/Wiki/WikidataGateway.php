@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Wiki;
+
+use App\Wiki\Contract\WikidataGatewayInterface;
+use App\Wiki\Dto\WikidataFacts;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Adapter for the Wikidata API (https://www.wikidata.org/w/api.php).
+ *
+ * Wikidata facts are licensed CC0, so no attribution is required. Only
+ * properties actually present on the entity are read (P1566 reverse lookup,
+ * labels/descriptions, P856 website, P18 lead image, P373 Commons category,
+ * de.wikipedia sitelink); nothing is invented.
+ */
+final class WikidataGateway implements WikidataGatewayInterface
+{
+    private const string USER_AGENT = 'YourTrip/1.0 (contact: info@yourtrip.eu)';
+
+    public function __construct(
+        private readonly HttpClientInterface $httpClient,
+        private readonly LoggerInterface $logger,
+        #[Autowire(env: 'WIKIDATA_API_ENDPOINT')]
+        private readonly string $endpoint = 'https://www.wikidata.org/w/api.php',
+    ) {
+    }
+
+    public function findQidByGeonamesId(int $geonamesId): ?string
+    {
+        $decoded = $this->request([
+            'action' => 'query',
+            'format' => 'json',
+            'list' => 'search',
+            'srsearch' => sprintf('haswbstatement:P1566=%d', $geonamesId),
+            'srnamespace' => 0,
+            'srlimit' => 1,
+        ]);
+
+        $query = is_array($decoded) ? ($decoded['query'] ?? null) : null;
+        $search = is_array($query) ? ($query['search'] ?? null) : null;
+
+        if (!is_array($search) || $search === []) {
+            return null;
+        }
+
+        $title = is_array($search[0]) ? ($search[0]['title'] ?? null) : null;
+
+        return is_string($title) && preg_match('/^Q\d+$/', $title) === 1 ? $title : null;
+    }
+
+    public function findFacts(string $qid): ?WikidataFacts
+    {
+        if (preg_match('/^Q\d+$/', $qid) !== 1) {
+            return null;
+        }
+
+        $decoded = $this->request([
+            'action' => 'wbgetentities',
+            'format' => 'json',
+            'ids' => $qid,
+            'languages' => 'de',
+            'props' => 'labels|descriptions|claims|sitelinks',
+        ]);
+
+        $entities = is_array($decoded) ? ($decoded['entities'] ?? null) : null;
+        $entity = is_array($entities) ? ($entities[$qid] ?? null) : null;
+
+        if (!is_array($entity) || ($entity['missing'] ?? null) !== null) {
+            return null;
+        }
+
+        $labelValue = $this->languageValue($entity['labels'] ?? null);
+        $descriptionValue = $this->languageValue($entity['descriptions'] ?? null);
+        $claims = is_array($entity['claims'] ?? null) ? $entity['claims'] : [];
+
+        $sitelinks = is_array($entity['sitelinks'] ?? null) ? $entity['sitelinks'] : [];
+        $dewiki = is_array($sitelinks['dewiki'] ?? null) ? $sitelinks['dewiki'] : [];
+        $dewikiTitle = is_string($dewiki['title'] ?? null) ? $dewiki['title'] : null;
+
+        return new WikidataFacts(
+            $qid,
+            $labelValue,
+            $descriptionValue,
+            $this->claimString($claims, 'P856'),
+            $this->claimString($claims, 'P18'),
+            $this->claimString($claims, 'P373'),
+            $dewikiTitle,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>|null
+     */
+    private function request(array $params): ?array
+    {
+        try {
+            $response = $this->httpClient->request('GET', $this->endpoint, [
+                'query' => $params,
+                'timeout' => 10,
+                'headers' => ['User-Agent' => self::USER_AGENT],
+            ]);
+            $statusCode = $response->getStatusCode();
+            $raw = $response->getContent(throw: false);
+        } catch (\Throwable $exception) {
+            $this->logger->info('Wikidata request failed.', ['exception' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        if ($statusCode >= 400) {
+            $this->logger->info('Wikidata API error.', ['status' => $statusCode]);
+
+            return null;
+        }
+
+        try {
+            /** @var array<string, mixed>|null $decoded */
+            $decoded = json_decode((string) $raw, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            $this->logger->info('Wikidata returned invalid JSON.');
+
+            return null;
+        }
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    private function languageValue(mixed $languageMap): ?string
+    {
+        $entry = is_array($languageMap) ? ($languageMap['de'] ?? null) : null;
+        $value = is_array($entry) ? ($entry['value'] ?? null) : null;
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * @param array<string, mixed> $claims
+     */
+    private function claimString(array $claims, string $property): ?string
+    {
+        $propertyClaims = is_array($claims[$property] ?? null) ? $claims[$property] : null;
+        $first = is_array($propertyClaims) ? ($propertyClaims[0] ?? null) : null;
+
+        if (!is_array($first)) {
+            return null;
+        }
+
+        $mainsnak = is_array($first['mainsnak'] ?? null) ? $first['mainsnak'] : [];
+        $dataValue = is_array($mainsnak['datavalue'] ?? null) ? $mainsnak['datavalue'] : [];
+        $value = is_array($dataValue) ? ($dataValue['value'] ?? null) : null;
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+}
