@@ -87,8 +87,10 @@ final class DestinationEnrichmentService
             throw new GeoImportException(sprintf('Destination "%s" hat keine Koordinaten, Anreicherung nicht möglich.', $destination->getSlug()));
         }
 
+        $takenSlugs = [];
+
         foreach ($this->gateway->findPointsOfInterest($destination, $this->maxItemsPerType) as $record) {
-            $this->upsertPlace($destination, $record, $source, $now, $counts, $run);
+            $this->upsertPlace($destination, $record, $source, $now, $counts, $run, $takenSlugs);
         }
 
         foreach ($this->gateway->findAccommodations($destination, $this->maxItemsPerType) as $record) {
@@ -107,7 +109,7 @@ final class DestinationEnrichmentService
         }
 
         foreach ($this->gateway->findGastronomy($destination, $this->maxItemsPerType) as $record) {
-            $this->upsertPlace($destination, $record, $source, $now, $counts, $run);
+            $this->upsertPlace($destination, $record, $source, $now, $counts, $run, $takenSlugs);
         }
 
         // RI-6: Haltestellen-Katalog (OSM/Overpass mit Photon-Fallback,
@@ -190,6 +192,7 @@ final class DestinationEnrichmentService
         \DateTimeImmutable $now,
         array &$counts,
         GeoImportRun $run,
+        array &$takenSlugs,
     ): void {
         $existing = $this->placeRepository->findImported($destination, $source, $record->externalId);
 
@@ -203,9 +206,11 @@ final class DestinationEnrichmentService
             return;
         }
 
+        $slug = $this->placeSlug($destination, $record->name, $takenSlugs);
+
         $place = new Place(
             $destination,
-            $this->placeSlug($destination, $record->name),
+            $slug,
             $record->name,
             $record->category,
             sprintf('Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort prüfen.'),
@@ -216,6 +221,7 @@ final class DestinationEnrichmentService
         $place->setDataSource($source);
         $place->setLastSyncedAt($now);
         $this->entityManager->persist($place);
+        $takenSlugs[] = $slug;
         ++$counts['places'];
         $run->incrementPlaces();
     }
@@ -285,13 +291,19 @@ final class DestinationEnrichmentService
         $run->incrementActivities();
     }
 
-    private function placeSlug(Destination $destination, string $name): string
+    private function placeSlug(Destination $destination, string $name, array $takenSlugs): string
     {
-        $base = $this->slugger->slug($name)->lower()->toString();
+        $base = mb_substr($this->slugger->slug($name)->lower()->toString(), 0, 100);
         $candidate = $base;
         $suffix = 2;
 
-        while ($this->placeRepository->findOneBy(['slug' => $candidate]) !== null) {
+        // Lauf-lokale Slugs zuerst pruefen: persistierte, aber noch nicht
+        // geflushte Places desselben Laufs sieht findOneBy nicht. Bei
+        // Name-Dubletten im OSM-Datensatz (z. B. mehrere gleichnamige
+        // Spielplaetze) verstoesst der zweite Eintrag sonst gegen
+        // place_slug_idx und bricht den gesamten Lauf.
+        while (\in_array($candidate, $takenSlugs, true)
+            || $this->placeRepository->findOneBy(['slug' => $candidate]) !== null) {
             $candidate = sprintf('%s-%d', $base, $suffix);
             ++$suffix;
         }
