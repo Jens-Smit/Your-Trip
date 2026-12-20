@@ -28,5 +28,9 @@ security:
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/trips, roles: ROLE_USER }
         - { path: ^/plan, roles: ROLE_USER }
+        # SR-3/SR-6: Like, Kommentar und Melden erfordern ein Konto.
+        - { path: '^/activities/\d+/(like|comments)$', roles: ROLE_USER }
+        - { path: ^/comments/, roles: ROLE_USER }
+        - { path: ^/destinations/[^/]+/like$, roles: ROLE_USER }
     role_hierarchy:
         ROLE_ADMIN: ROLE_USER

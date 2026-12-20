@@ -81,6 +81,15 @@ class Activity
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $descriptionSourceKey = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $likeCount = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $infoScore = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $rankScore = 0;
+
     public function __construct(
         Destination $destination,
         string $name,
@@ -253,5 +262,45 @@ class Activity
     public function setDescriptionSourceKey(?string $sourceKey): void
     {
         $this->descriptionSourceKey = $sourceKey;
+    }
+
+    public function getLikeCount(): int
+    {
+        return $this->likeCount;
+    }
+
+    public function setLikeCount(int $likeCount): void
+    {
+        $this->likeCount = max(0, $likeCount);
+    }
+
+    public function incrementLikeCount(): void
+    {
+        ++$this->likeCount;
+    }
+
+    public function decrementLikeCount(): void
+    {
+        $this->likeCount = max(0, $this->likeCount - 1);
+    }
+
+    public function getInfoScore(): int
+    {
+        return $this->infoScore;
+    }
+
+    public function setInfoScore(int $infoScore): void
+    {
+        $this->infoScore = max(0, min(100, $infoScore));
+    }
+
+    public function getRankScore(): int
+    {
+        return $this->rankScore;
+    }
+
+    public function setRankScore(int $rankScore): void
+    {
+        $this->rankScore = $rankScore;
     }
 }

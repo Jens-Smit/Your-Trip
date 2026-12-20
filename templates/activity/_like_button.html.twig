@@ -1,0 +1,21 @@
+{# SR-3: Like button with fetch upgrade; falls back to a normal form submit. #}
+{% set like_route = like_route|default('app_activity_like') %}
+{% set like_params = like_params|default({ id: activity.id }) %}
+{% set token_id = token_id|default('activity_like_' ~ activity.id) %}
+{% set liked = liked|default(false) %}
+<div class="like-button" data-like-button data-url="{{ path(like_route, like_params) }}" data-token-name="_token">
+    {% if app.user %}
+        <form method="post" action="{{ path(like_route, like_params) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+            <button type="submit" class="btn btn-sm {{ liked ? 'btn-accent' : 'btn-secondary' }}"
+                    data-like-submit aria-pressed="{{ liked ? 'true' : 'false' }}">
+                {{ liked ? '♥' : '♡' }} <span data-like-count>{{ like_count|default(activity.likeCount) }}</span> Likes
+            </button>
+        </form>
+    {% else %}
+        <span class="text-sm text-muted">
+            ♥ <span data-like-count>{{ like_count|default(activity.likeCount) }}</span> Likes ·
+            <a href="{{ path('app_login') }}">Anmelden</a>, um zu liken
+        </span>
+    {% endif %}
+</div>

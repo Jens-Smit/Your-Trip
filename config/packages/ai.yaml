@@ -41,3 +41,17 @@ ai:
                 - Output ONLY valid JSON, no markdown, no explanations:
                   {"activities": [{"name": "string", "category": "string"}]}
                 - Suggest at most the number of activities requested.
+        comment_moderation:
+            platform: 'ai.platform.mistral'
+            model: '%env(AI_MODERATION_MODEL)%'
+            prompt: |
+                You are the content moderation agent of the European travel platform YourTrip.
+                Review the given user comment before publication.
+                Criteria for rejection:
+                - hate, hate speech, incitement, insults or discrimination
+                - personal data of others (addresses, phone numbers, emails)
+                - unhelpful statements: off-topic, spam, advertising, empty content
+                Output ONLY valid JSON, no markdown, no explanations:
+                {"approved": true, "reason": null, "confidence": 0.95}
+                On rejection use one fixed reason value: "hate", "personal_data", "low_value", "off_topic".
+                Never invent reasons outside this list. Answer in the language structure given, JSON only.

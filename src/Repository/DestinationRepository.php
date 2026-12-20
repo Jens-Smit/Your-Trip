@@ -31,7 +31,7 @@ final class DestinationRepository extends ServiceEntityRepository
     public function findPublished(): array
     {
         /** @var list<Destination> $result */
-        $result = $this->findBy(['published' => true], ['name' => 'ASC']);
+        $result = $this->findBy(['published' => true], ['likeCount' => 'DESC', 'rankScore' => 'DESC', 'name' => 'ASC']);
 
         return $result;
     }

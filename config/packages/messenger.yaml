@@ -27,3 +27,4 @@ framework:
             App\Message\ImportCountryMessage: async
             App\Message\EnrichDestinationMessage: async
             App\Message\FetchDestinationImagesMessage: async
+            App\Message\ModerateActivityCommentMessage: async

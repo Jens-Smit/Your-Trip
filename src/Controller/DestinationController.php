@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\User;
 use App\Exception\GeoImportException;
 use App\Geo\DestinationResolver;
 use App\Media\DestinationImageService;
 use App\Repository\ActivityRepository;
 use App\Repository\AffiliateOfferRepository;
+use App\Repository\DestinationLikeRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use App\Security\RateLimiter;
+use App\Service\Map\ActivityMapService;
+use App\Service\Social\LikeService;
 use App\Tourism\ActivityCategories;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class DestinationController extends AbstractController
 {
@@ -28,9 +33,12 @@ final class DestinationController extends AbstractController
         private readonly PlaceRepository $placeRepository,
         private readonly AffiliateOfferRepository $affiliateOfferRepository,
         private readonly ActivityRepository $activityRepository,
+        private readonly DestinationLikeRepository $destinationLikeRepository,
         private readonly DestinationImageService $imageService,
         private readonly DestinationResolver $destinationResolver,
         private readonly RateLimiter $rateLimiter,
+        private readonly ActivityMapService $activityMapService,
+        private readonly LikeService $likeService,
     ) {
     }
 
@@ -86,7 +94,7 @@ final class DestinationController extends AbstractController
     }
 
     #[Route('/destinations/{slug}', name: 'app_destination_show', requirements: ['slug' => '[a-z0-9-]+'], methods: ['GET'])]
-    public function show(string $slug): Response
+    public function show(string $slug, #[CurrentUser] ?User $user): Response
     {
         $destination = $this->destinationRepository->findOneBySlug($slug);
         if ($destination === null) {
@@ -96,13 +104,45 @@ final class DestinationController extends AbstractController
         $this->destinationResolver->ensureEnrichment($destination);
         $this->imageService->decorate([$destination]);
 
+        $activities = $this->activityRepository->findByDestinationRanked($destination);
+        $grouped = [];
+        foreach (ActivityCategories::all() as $category) {
+            $grouped[$category] = [];
+        }
+        foreach ($activities as $activity) {
+            if (isset($grouped[$activity->getCategory()])) {
+                $grouped[$activity->getCategory()][] = $activity;
+            }
+        }
+
         return $this->render('destination/show.html.twig', [
             'destination' => $destination,
             'places' => $this->placeRepository->findByDestination($destination),
-            'activities' => $this->activityRepository->findByDestinationOrderedByName($destination),
+            'activities' => $activities,
+            'activitiesByCategory' => array_filter($grouped, static fn (array $entries): bool => $entries !== []),
+            'mapMarkers' => $this->activityMapService->buildMarkers($activities, $user),
+            'likedDestination' => $user !== null && $this->destinationLikeRepository->findOneByDestinationAndUser($destination, $user) !== null,
             'affiliateOffers' => $this->affiliateOfferRepository->findAdvertisedForDestination($destination),
             'categoryLabels' => ActivityCategories::labels(),
             'usedCategories' => $this->activityRepository->findUsedCategories($destination),
         ]);
+    }
+
+    #[Route('/destinations/{slug}/like', name: 'app_destination_like', requirements: ['slug' => '[a-z0-9-]+'], methods: ['POST'])]
+    public function like(string $slug, Request $request, #[CurrentUser] User $user): Response
+    {
+        $destination = $this->destinationRepository->findOneBySlug($slug);
+        if ($destination === null) {
+            throw new NotFoundHttpException('Destination nicht gefunden.');
+        }
+
+        $this->assertCsrfTokenValid('destination_like_' . $slug, $request->request->getString('_token'));
+        $liked = $this->likeService->toggleDestinationLike($destination, $user);
+
+        if (str_contains((string) $request->headers->get('Accept'), 'application/json')) {
+            return $this->json(['liked' => $liked, 'likeCount' => $destination->getLikeCount()]);
+        }
+
+        return $this->redirectToRoute('app_destination_show', ['slug' => $slug]);
     }
 }

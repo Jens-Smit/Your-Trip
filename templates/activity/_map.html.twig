@@ -1,0 +1,22 @@
+{# SR-5: Leaflet activity map with one toggleable layer per category. #}
+{% if mapMarkers is defined and mapMarkers is not empty %}
+    <link rel="stylesheet" href="{{ asset('assets/vendor/leaflet/leaflet.css') }}">
+    <script src="{{ asset('assets/vendor/leaflet/leaflet.js') }}" defer></script>
+    <script src="{{ asset('js/activity-map.js') }}" defer></script>
+    <div class="card mb-10">
+        <div class="flex items-center justify-between gap-3 mb-3">
+            <h2 class="font-display font-bold text-base text-primary">Aktivitäten-Karte</h2>
+            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+        </div>
+        <div id="activity-map" class="trip-map-leaflet" role="img" aria-label="OpenStreetMap-Karte mit Aktivitäten"></div>
+        <script id="activity-map-data" type="application/json">{{ {
+            markers: mapMarkers,
+            centerLat: mapMarkers[0].lat,
+            centerLon: mapMarkers[0].lon,
+        }|json_encode|raw }}</script>
+        <p class="text-xs text-muted mt-2">
+            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+            Kategorien lassen sich einzeln ein- und ausblenden.
+        </p>
+    </div>
+{% endif %}

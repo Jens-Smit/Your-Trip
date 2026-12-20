@@ -12,7 +12,7 @@ set -u
 
 TICKS=24
 
-echo "[scheduler] started (hourly: planning-sessions:purge; daily: ai-usage:purge, affiliate:link-check, billing:sync, destinations:enrich-empty, images:backfill)"
+echo "[scheduler] started (hourly: planning-sessions:purge; daily: ai-usage:purge, affiliate:link-check, billing:sync, destinations:enrich-empty, images:backfill, comments:moderate)"
 
 while true; do
     php bin/console app:planning-sessions:purge || true
@@ -24,6 +24,7 @@ while true; do
         php bin/console app:billing:sync || true
         php bin/console app:destinations:enrich-empty --limit=25 || true
         php bin/console app:images:backfill --limit=25 || true
+        php bin/console app:comments:moderate --stale || true
     fi
 
     TICKS=$((TICKS + 1))

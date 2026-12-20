@@ -49,9 +49,32 @@ final class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
+     * SR-4: verbindliche Rangsortierung wie Likes (absteigend),
+     * danach rankScore (absteigend), zuletzt Name aufsteigend als
+     * stabiler Tie-Breaker.
+     *
+     * @return list<Activity>
+     */
+    public function findByDestinationRanked(Destination $destination): array
+    {
+        $queryBuilder = $this->createQueryBuilder('a')
+            ->where('a.destination = :destination')
+            ->orderBy('a.likeCount', 'DESC')
+            ->addOrderBy('a.rankScore', 'DESC')
+            ->addOrderBy('a.name', 'ASC')
+            ->setParameter('destination', $destination);
+
+        /** @var list<Activity> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
+    /**
      * M2: activities the AI planner can reference. Only activities with an
      * external identifier are usable as prompt references; manual records
-     * without a source id remain visible but not referencable.
+     * without a source id remain visible but not referencable. SR-4: the
+     * pool is ranked, so the AI receives the best activities first.
      *
      * @return list<Activity>
      */
@@ -60,7 +83,9 @@ final class ActivityRepository extends ServiceEntityRepository
         $queryBuilder = $this->createQueryBuilder('a')
             ->where('a.destination = :destination')
             ->andWhere('a.externalId IS NOT NULL')
-            ->orderBy('a.name', 'ASC')
+            ->orderBy('a.likeCount', 'DESC')
+            ->addOrderBy('a.rankScore', 'DESC')
+            ->addOrderBy('a.name', 'ASC')
             ->setMaxResults($limit)
             ->setParameter('destination', $destination);
 
@@ -140,7 +165,9 @@ final class ActivityRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('a')
             ->join('a.destination', 'd')
             ->where('d.published = true')
-            ->orderBy('a.name', 'ASC')
+            ->orderBy('a.likeCount', 'DESC')
+            ->addOrderBy('a.rankScore', 'DESC')
+            ->addOrderBy('a.name', 'ASC')
             ->setMaxResults($limit);
 
         if ($destination !== null) {

@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ activity.name }} – YourTrip{% endblock %}
+
+{% block body %}
+<div class="hero bg-gradient-to-br from-secondary/80 via-surface to-background">
+    <p class="claim">{{ categoryLabels[activity.category] ?? activity.category }} in {{ activity.destination.name }}</p>
+    <h1>{{ activity.name }}</h1>
+    <p class="text-muted mt-2 max-w-2xl">
+        <a href="{{ path('app_destination_show', { slug: activity.destination.slug }) }}">{{ activity.destination.name }}, {{ activity.destination.country }}</a>
+        {% if activity.openingHours %} · Öffnungszeiten: {{ activity.openingHours }}{% endif %}
+    </p>
+    <div class="mt-3">
+        {{ include('activity/_like_button.html.twig', { activity: activity, liked: liked }) }}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+    <div class="card lg:col-span-2">
+        <h2 class="text-xl mb-3">Beschreibung</h2>
+        {% if activity.description %}
+            <p class="text-sm text-content">{{ activity.description }}</p>
+        {% else %}
+            <p class="text-sm text-muted">Für diese Aktivität liegt noch keine Beschreibung vor.</p>
+        {% endif %}
+        {% if activity.website %}
+            <p class="text-sm mt-4"><a href="{{ activity.website }}" target="_blank" rel="noopener">Website ↗</a></p>
+        {% endif %}
+    </div>
+    <div class="card">
+        <h2 class="text-xl mb-3">Details</h2>
+        <ul class="text-sm text-muted list-disc list-inside">
+            <li>Kategorie: {{ categoryLabels[activity.category] ?? activity.category }}</li>
+            <li>Likes: {{ activity.likeCount }}</li>
+            {% if activity.imageUrl %}<li><img src="{{ activity.imageUrl }}" alt="Bild von {{ activity.name }}" loading="lazy" class="mt-2">{% endif %}
+        </ul>
+    </div>
+</div>
+
+<section class="mb-10">
+    <div class="section-header">
+        <div><p class="eyebrow">Community</p><h2 class="section-heading">Kommentare</h2></div>
+    </div>
+
+    {% if app.user %}
+        <div class="card mb-6">
+            {{ form_start(commentForm, { action: path('app_activity_comment_create', { id: activity.id }), attr: { class: 'comment-form' } }) }}
+                <input type="hidden" name="_token" value="{{ csrf_token('activity_comment') }}">
+                {{ form_row(commentForm.text) }}
+                <button type="submit" class="btn btn-accent mt-3">Kommentar absenden</button>
+                <p class="text-xs text-muted mt-2">Dein Kommentar wird vor der Veröffentlichung geprüft (Hassrede, personenbezogene Daten, Hilfsverhalten).</p>
+            {{ form_end(commentForm) }}
+        </div>
+    {% else %}
+        <p class="text-sm text-muted mb-6"><a href="{{ path('app_login') }}">Anmelden</a>, um zu kommentieren.</p>
+    {% endif %}
+
+    <div class="card-grid card-grid-2">
+        {% for comment in comments %}
+            <article class="card">
+                <p class="text-sm text-content">{{ comment.text }}</p>
+                <p class="text-xs text-muted mt-2">
+                    {{ app.user and comment.user.id == app.user.id ? 'Du' : 'Community-Mitglied' }} · {{ comment.createdAt|date('d.m.Y H:i') }}
+                    {% if app.user and comment.user.id != app.user.id %}
+                        · <form method="post" action="{{ path('app_activity_comment_report', { id: comment.id }) }}" class="inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('comment_report_' ~ comment.id) }}">
+                            <button type="submit" class="text-link">Melden</button>
+                        </form>
+                    {% endif %}
+                </p>
+                {% if comment.status == 'pending' %}
+                    <p class="text-xs text-warning mt-2">Dein Kommentar wird geprüft.</p>
+                {% elseif comment.status == 'rejected' %}
+                    <p class="text-xs text-error mt-2">Dein Kommentar wurde abgelehnt (Grund: {{ comment.moderationReason|replace({'hate': 'unangemessener Inhalt', 'low_value': 'wenig hilfreich', 'personal_data': 'personenbezogene Daten', 'off_topic': 'ohne Bezug'}) }}).</p>
+                {% endif %}
+            </article>
+        {% else %}
+            <p class="empty-state">Noch keine Kommentare.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/social.js') }}" defer></script>
+{% endblock %}
