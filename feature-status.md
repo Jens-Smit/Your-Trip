@@ -57,7 +57,7 @@
 | Affiliate-Angebote auf Destinationseiten | implemented | Kennzeichnung als Werbung/Partnerangebot, `rel="nofollow sponsored"` |
 | Messenger-Worker (Compose) | implemented | `messenger:consume async` + `failed`-Transport, `messenger_messages` via Migration |
 | Zeitgesteuerte Aufgaben (Scheduler-Container) | implemented | compose-Service `scheduler` (`docker/scheduler/scheduler.sh`): stündlich `app:planning-sessions:purge`, täglich `app:ai-usage:purge`, `app:affiliate:link-check --limit=50` und `app:billing:sync` (PB-H-5) |
-| Admin-Bereich (Destinationen/Places) | implemented | Destination-Manager `/admin/destinations`: Suche, Import-/Anreicherungslaeufe, Retry, Duplikate-Merge, CSV-Import/-Export (optional) |
+| Admin-Bereich (Destinationen/Places) | implemented | Destination-Manager `/admin/destinations`: Suche, Import-/Anreicherungslaeufe, Retry, Duplikate-Merge, Loeschen (Places/Unterkuenfte/Aktivitaeten mitgeloescht, Reisen/Angebote entkoppelt), CSV-Import/-Export (optional) |
 | Admin-Logbereich und Admin-Freigabe | tested | `/admin/logs` nur mit `ROLE_ADMIN`, max. 200 Zeilen/1 MB, Secret-Maskierung, HTML-Escaping und `no-store`; `app:user:promote <email>` für manuelle Freigabe bestehender Konten; Unit-/Functional-Tests sowie PHPStan und PHPUnit mit SQLite/PostgreSQL in CI grün |
 | Automatischer geografischer Basisimport (Europa) | implemented | GeoNames-Adapter (CC BY 4.0), idempotente Upserts, Messenger-Batches je Land, `app:geo:import`; siehe `docs/DESTINATIONS.md` |
 | Bedarfsgesteuerte Touristen-Anreicherung | implemented | OSM/Overpass-Adapter (ODbL) mit Photon-Fallback bei API-Fehlern, normalisierte OSM-IDs und kurzzeitiger Primärquellen-Sperre; Frische-Fenster, `app:destination:enrich`; POIs/Unterkuenfte/Aktivitaeten on demand |

@@ -131,6 +131,52 @@ final class AdminDestinationCrudTest extends FunctionalTestCase
         self::assertFalse($reloadedPlace->isPublished());
     }
 
+    public function testAdminCanDeleteDestinationWithRelatedPlaces(): void
+    {
+        $this->loginUser($this->createAdmin('crud-admin5@example.com'));
+        $destination = TestDestinationFactory::destination('oslo-loeschen');
+        $place = TestDestinationFactory::places($destination)[0];
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->persist($place);
+        $this->entityManager()->flush();
+        $destinationId = (int) $destination->getId();
+        $placeId = (int) $place->getId();
+
+        $crawler = $this->client->request('GET', '/admin/destinations/'.$destinationId);
+        $csrf = $crawler
+            ->filter('form[action*="'.$destinationId.'/delete"] input[name="_token"]')
+            ->first()
+            ->attr('value');
+        self::assertIsString($csrf);
+
+        $this->client->request('POST', '/admin/destinations/'.$destinationId.'/delete', ['_token' => $csrf]);
+        $this->client->followRedirect();
+
+        $this->entityManager()->clear();
+        $destinationRepository = self::getContainer()->get(DestinationRepository::class);
+        \assert($destinationRepository instanceof DestinationRepository);
+        self::assertNull($destinationRepository->find($destinationId));
+        $placeRepository = self::getContainer()->get(PlaceRepository::class);
+        \assert($placeRepository instanceof PlaceRepository);
+        self::assertNull($placeRepository->find($placeId));
+    }
+
+    public function testDeleteRequiresCsrfToken(): void
+    {
+        $this->loginUser($this->createAdmin('crud-admin6@example.com'));
+        $destination = TestDestinationFactory::destination('prag-loeschen');
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->flush();
+
+        $this->client->request('POST', '/admin/destinations/'.$destination->getId().'/delete', ['_token' => 'invalid']);
+
+        self::assertResponseStatusCodeSame(403);
+        $this->entityManager()->clear();
+        $destinationRepository = self::getContainer()->get(DestinationRepository::class);
+        \assert($destinationRepository instanceof DestinationRepository);
+        self::assertNotNull($destinationRepository->find((int) $destination->getId()));
+    }
+
     private function createAdmin(string $email): User
     {
         $admin = $this->createUser($email);
