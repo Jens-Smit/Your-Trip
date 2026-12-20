@@ -99,6 +99,66 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
     }
 
     /**
+     * Stufe 1 (OSM-Volltags): Places erhalten die von Overpass gelieferten
+     * Detail-Tags; nur der Platzhaltertext bleibt, wenn OSM keine
+     * Beschreibung liefert.
+     */
+    public function testPlaceReceivesOsmDetailTags(): void
+    {
+        $destination = $this->seedDestinationWithCoords();
+        FakeTourismDataGateway::$pois = [
+            new PoiRecord(
+                'node/42',
+                'Holstentor',
+                'sight',
+                53.8656,
+                10.6846,
+                'Stadttor aus dem 15. Jahrhundert.',
+                'Mo-Su 10:00-18:00',
+                'https://holstentor.luebeck.de/',
+                '+49 451 122',
+                'Q1350',
+                'Holstentor.jpg',
+                null,
+                'yes',
+                'kostenpflichtig',
+            ),
+            new PoiRecord('node/43', 'Ohne Tags', 'sight', 53.86, 10.68),
+        ];
+
+        $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
+        $this->enrichmentService->enrich($destination, $run);
+
+        $places = $this->placeRepository()->findByDestination($destination);
+        self::assertCount(2, $places);
+
+        $holstentor = null;
+        $plain = null;
+        foreach ($places as $place) {
+            if ($place->getName() === 'Holstentor') {
+                $holstentor = $place;
+            } else {
+                $plain = $place;
+            }
+        }
+
+        \assert($holstentor !== null && $plain !== null);
+
+        self::assertSame('Stadttor aus dem 15. Jahrhundert.', $holstentor->getDescription());
+        self::assertSame('Mo-Su 10:00-18:00', $holstentor->getOpeningHours());
+        self::assertSame('https://holstentor.luebeck.de/', $holstentor->getWebsite());
+        self::assertSame('+49 451 122', $holstentor->getPhone());
+        self::assertSame('Q1350', $holstentor->getWikidataId());
+        self::assertSame('Holstentor.jpg', $holstentor->getImageUrl());
+        self::assertSame('ODbL', $holstentor->getImageLicense());
+        self::assertSame('kostenpflichtig', $holstentor->getPriceLevel());
+
+        self::assertStringContainsString('Aus OpenStreetMap importierter Ort', $plain->getDescription(), 'Ohne OSM-Beschreibung bleibt der Platzhalter.');
+        self::assertNull($plain->getOpeningHours());
+        self::assertNull($plain->getWikidataId());
+    }
+
+    /**
      * M3: ein Lauf ohne nutzbaren Inhalt darf das Ziel nicht als frisch
      * markieren, damit die Anreicherung wiederholt wird, statt das Ziel
      * für die gesamte TTL zu blockieren.

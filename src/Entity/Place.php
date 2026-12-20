@@ -41,6 +41,33 @@ class Place
     #[ORM\Column(length: 30, nullable: true)]
     private ?string $priceLevel = null;
 
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $openingHours = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $website = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $phone = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $wikidataId = null;
+
+    #[ORM\Column(length: 512, nullable: true)]
+    private ?string $imageUrl = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $imageAttribution = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $imageLicense = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $cuisine = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $descriptionSourceKey = null;
+
     #[ORM\Column]
     private bool $published = true;
 
@@ -127,6 +154,78 @@ class Place
         $this->priceLevel = $priceLevel;
     }
 
+    public function getOpeningHours(): ?string
+    {
+        return $this->openingHours;
+    }
+
+    public function setOpeningHours(?string $openingHours): void
+    {
+        $this->openingHours = $openingHours;
+    }
+
+    public function getWebsite(): ?string
+    {
+        return $this->website;
+    }
+
+    public function setWebsite(?string $website): void
+    {
+        $this->website = $website;
+    }
+
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(?string $phone): void
+    {
+        $this->phone = $phone;
+    }
+
+    public function getWikidataId(): ?string
+    {
+        return $this->wikidataId;
+    }
+
+    public function setWikidataId(?string $wikidataId): void
+    {
+        $this->wikidataId = $wikidataId;
+    }
+
+    public function getImageUrl(): ?string
+    {
+        return $this->imageUrl;
+    }
+
+    public function getImageAttribution(): ?string
+    {
+        return $this->imageAttribution;
+    }
+
+    public function getImageLicense(): ?string
+    {
+        return $this->imageLicense;
+    }
+
+    public function setImage(string $url, string $attribution, string $license): void
+    {
+        $this->imageUrl = $url;
+        $this->imageAttribution = $attribution;
+        $this->imageLicense = $license;
+    }
+
+    public function getCuisine(): ?string
+    {
+        return $this->cuisine;
+    }
+
+    public function setCuisine(?string $cuisine): void
+    {
+        $this->cuisine = $cuisine;
+    }
+
     public function setPublished(bool $published): void
     {
         $this->published = $published;
@@ -190,5 +289,15 @@ class Place
     public function setDestination(Destination $destination): void
     {
         $this->destination = $destination;
+    }
+
+    public function getDescriptionSourceKey(): ?string
+    {
+        return $this->descriptionSourceKey;
+    }
+
+    public function setDescriptionSourceKey(?string $sourceKey): void
+    {
+        $this->descriptionSourceKey = $sourceKey;
     }
 }
