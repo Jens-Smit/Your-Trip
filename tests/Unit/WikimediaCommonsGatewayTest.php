@@ -87,8 +87,10 @@ final class WikimediaCommonsGatewayTest extends TestCase
 
     public function testFindImageByFileTitleResolvesP18Value(): void
     {
-        $client = new MockHttpClient(static function (string $method, string $url, array $options): MockResponse {
-            self::assertStringContainsString('titles=File%3AKiel_hafen.jpg', $url);
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            $query = [];
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            self::assertSame('File:Kiel_hafen.jpg', $query['titles'] ?? null);
 
             return new MockResponse(json_encode([
                 'query' => [
@@ -146,7 +148,9 @@ final class WikimediaCommonsGatewayTest extends TestCase
     public function testFindImageByCommonsCategoryStripsPrefix(): void
     {
         $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
-            self::assertStringContainsString('gcmtitle=Category%3AKiel', $url);
+            $query = [];
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            self::assertSame('Category:Kiel', $query['gcmtitle'] ?? null);
 
             return new MockResponse(json_encode([
                 'query' => [
