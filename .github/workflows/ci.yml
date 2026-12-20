@@ -349,6 +349,10 @@ jobs:
           app bin/console doctrine:migrations:migrate --no-interaction
           app bin/console messenger:setup-transports
           app bin/console app:fixtures:load destinations/luebeck.json
+          # Die Fixture hinterlegt nur Place-Koordinaten; Produktions-Destinationen
+          # erhalten ihre Koordinaten aus dem Geo-Import. Der CI-Lauf setzt sie
+          # direkt, damit die Anreicherung einen Mittelpunkt hat.
+          docker exec ci-database psql -U yourtrip -d yourtrip -c "UPDATE destination SET latitude = 53.86622, longitude = 10.68392 WHERE slug = 'luebeck' AND (latitude IS NULL OR longitude IS NULL)"
 
       - name: Enrichment asynchron verschicken (echte Doctrine-Queue, kein sync-Transport)
         run: |
@@ -368,10 +372,19 @@ jobs:
         run: |
           stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
           echo "$stats"
-          echo "$stats" | grep -q 'Alle Queues sind leer.' || { echo 'FEHLER: Die Queue ist nach dem Worker-Lauf nicht leer.'; exit 1; }
           activities="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c 'SELECT COUNT(*) FROM activity')"
-          echo "Aktivitaeten in der Datenbank: $activities"
-          [ "$activities" -ge 3 ] || { echo 'FEHLER: Der Worker hat keine Aktivitaeten angereichert.'; exit 1; }
           run_status="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c "SELECT status FROM geo_import_run ORDER BY id DESC LIMIT 1")"
-          echo "Letzter GeoImportRun-Status: $run_status"
-          [ "$run_status" = 'completed' ] || { echo 'FEHLER: Der letzte Enrichment-Lauf wurde nicht abgeschlossen.'; exit 1; }
+          run_error="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c "SELECT COALESCE(error, '') FROM geo_import_run ORDER BY id DESC LIMIT 1" 2>/dev/null | tr '\n' ' ' || echo unbekannt)"
+          echo "Aktivitaeten: $activities | Lauf-Status: $run_status | Fehlermeldung: $run_error"
+          if ! printf '%s' "$stats" | grep -q 'Alle Queues sind leer.'; then
+            echo "::error::Queue nach Worker-Lauf nicht leer. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
+            exit 1
+          fi
+          if [ "$activities" -lt 3 ]; then
+            echo "::error::Nur $activities Aktivitaeten geschrieben. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
+            exit 1
+          fi
+          if [ "$run_status" != 'completed' ]; then
+            echo "::error::Letzter Lauf nicht completed. Status: $run_status | Fehler: $run_error"
+            exit 1
+          fi
