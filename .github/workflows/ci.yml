@@ -344,7 +344,7 @@ jobs:
 
       - name: Schema, Messenger-Transport und Fixture vorbereiten
         run: |
-          app() { docker run --rm --network yourtrip-ci --env-file ci-app.env -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php "$@"; }
+          app() { docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php "$@"; }
           app bin/console doctrine:database:create --if-not-exists
           app bin/console doctrine:migrations:migrate --no-interaction
           app bin/console messenger:setup-transports
@@ -352,21 +352,21 @@ jobs:
 
       - name: Enrichment asynchron verschicken (echte Doctrine-Queue, kein sync-Transport)
         run: |
-          docker run --rm --network yourtrip-ci --env-file ci-app.env -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:destination:enrich luebeck --force
+          docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:destination:enrich luebeck --force
 
       - name: Nachricht liegt in der Queue
         run: |
-          stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
+          stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
           echo "$stats"
           echo "$stats" | grep -q 'Nachricht(en)' || { echo 'FEHLER: Die Nachricht ist nicht in der Doctrine-Queue gelandet (Transport falsch konfiguriert?).'; exit 1; }
 
       - name: Worker konsumiert die Queue (realer messenger:consume-Lauf)
         run: |
-          docker run --rm --network yourtrip-ci --env-file ci-app.env -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console messenger:consume async --limit=1 --time-limit=240 --sleep=1
+          docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console messenger:consume async --limit=1 --time-limit=240 --sleep=1
 
       - name: Queue leer und Enrichment-Daten geschrieben
         run: |
-          stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
+          stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
           echo "$stats"
           echo "$stats" | grep -q 'Alle Queues sind leer.' || { echo 'FEHLER: Die Queue ist nach dem Worker-Lauf nicht leer.'; exit 1; }
           activities="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c 'SELECT COUNT(*) FROM activity')"
