@@ -1,6 +1,14 @@
 framework:
     messenger:
         failure_transport: failed
+        buses:
+            messenger.bus.default:
+                middleware:
+                    - doctrine_ping_connection
+                    # Ein nach DBAL-Ausnahmen geschlossener EntityManager wird
+                    # vor der naechsten Nachricht zurueckgesetzt, sonst vergiftet
+                    # er alle Folgenachrichten des Workers.
+                    - 'App\\Messenger\\ResetEntityManagerMiddleware'
         transports:
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
