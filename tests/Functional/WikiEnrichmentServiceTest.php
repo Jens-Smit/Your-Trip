@@ -133,6 +133,7 @@ final class WikiEnrichmentServiceTest extends FunctionalTestCase
         self::assertSame('https://www.berlin.de/', $destination->getWebsite());
         self::assertStringContainsString('Hauptstadt und ein Land', $destination->getDescription());
         self::assertStringContainsString('Hauptstadt und ein Land', $destination->getTagline(), 'Platzhalter-Tagline wird ersetzt.');
+        self::assertNotNull($destination->getDescriptionDataSource());
         self::assertSame(DataSource::WIKIPEDIA, $destination->getDescriptionDataSource()->getKey());
     }
 
