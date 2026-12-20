@@ -370,7 +370,9 @@ jobs:
 
       - name: Worker konsumiert die Queue (realer messenger:consume-Lauf)
         run: |
-          docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console messenger:consume async --limit=1 --time-limit=240 --sleep=1
+          # --limit=2: die Anreicherung stoesst zusaetzlich die Titelbild-Suche
+          # (FetchDestinationImagesMessage) an, der Worker verarbeitet beide.
+          docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console messenger:consume async --limit=2 --time-limit=240 --sleep=1
 
       - name: Queue leer und Enrichment-Daten geschrieben
         run: |

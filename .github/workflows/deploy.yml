@@ -281,9 +281,6 @@ jobs:
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
             docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
-            for f in fixtures/destinations/*.json; do \
-              docker compose exec -T php php bin/console app:fixtures:load \"destinations/\${f##*/}\"; \
-            done && \
             docker compose exec -T php php bin/console app:user:promote 'j.smit@hotmail.de' || echo 'WARNUNG: Admin-Freigabe j.smit@hotmail.de fehlgeschlagen - Deploy laeuft weiter.' && \
             docker compose exec -T php php bin/console app:deployment:check && \
             curl -fsS 'http://127.0.0.1:18080/health' && curl -fsS 'http://127.0.0.1:18080/health/ready' && \

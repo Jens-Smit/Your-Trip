@@ -80,7 +80,7 @@
 | Deployment-Workflow (GitHub Secrets) | implemented | `.github/workflows/deploy.yml`: SSH-Deploy, einzelne Secrets (Mail/DB/KI), URL-encoded DSN-Zusammensetzung, Backup vor Migration, Deployment-Check + Smoke-Test; Code-Transfer entfernt veraltete Host-Dateien, ohne `.env*` und `var/` anzufassen (Transfer-Simulation und YAML-Lint grün, produktiver Re-run ausstehend) |
 | Messenger-Restpunkte | tested | Retry-Strategie bewusst konfiguriert (3 Versuche, exponentieller Backoff), Doppelzustellungs-/Idempotenztest, Queue-Ueberwachung `app:messenger:stats` (AP-11) |
 | Retention/Datenminimierung | tested | Rotierende Logs (14 Tage, `MONOLOG_MAX_FILES`), `app:ai-usage:purge` (365 Tage), Sitzungen 48 h; Prompt-Datenminimierung dokumentiert (AP-7) |
-| Fixtures + redaktioneller Admin-Bereich | tested | `app:fixtures:load` (idempotent, Luebeck-Fixture), Admin-CRUD fuer Destinationen/Places (anlegen, bearbeiten, veröffentlichen/deaktivieren, CSRF) (AP-10) |
+| Fixtures + redaktioneller Admin-Bereich | tested | `app:fixtures:load` (idempotent, Luebeck-Fixture; nur noch CI/lokale Umgebungen, Deploy legt keine Destination-Fixtures mehr an), Admin-CRUD fuer Destinationen/Places (anlegen, bearbeiten, löschen, veröffentlichen/deaktivieren, CSRF) (AP-10) |
 | SEO-Grundlagen | tested | Meta-Description, Canonical, Open Graph, robots.txt, Sitemap, saubere 404-Seite (AP-11) |
 | Accessibility-Basics | implemented | Skip-Link, ARIA-Label/Alert, `lang`; vollständiges Audit bleibt Betreiber (AP-11) |
 | Produkt-/KI-Metriken | tested | `app:metrics:report`, nur aggregierte Zähler ohne personenbezogene Daten (AP-11) |
