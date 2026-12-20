@@ -143,4 +143,13 @@
         <p class="muted">Keine möglichen Duplikate gefunden.</p>
     {% endif %}
 </div>
+
+<div class="card">
+    <h2>Destination löschen</h2>
+    <form method="post" action="{{ path('app_admin_destinations_delete', { id: destination.id }) }}" onsubmit="return confirm('Destination {{ destination.name|e('js') }} wirklich löschen? Zugehörige Orte, Unterkünfte und Aktivitäten werden mitgelöscht.');">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_destination_delete') }}">
+        <button type="submit" class="btn btn-danger">Destination endgültig löschen</button>
+    </form>
+    <p class="muted">Alle Orte, Unterkünfte und Aktivitäten werden mitgelöscht; Reisen und Affiliate-Angebote werden entkoppelt.</p>
+</div>
 {% endblock %}

@@ -319,6 +319,45 @@ final class DestinationAdminController extends AbstractController
         return $this->redirectToRoute('app_admin_destinations_show', ['id' => (string) $destination->getId()]);
     }
 
+    #[Route('/{id}/delete', name: 'app_admin_destinations_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(int $id, Request $request): Response
+    {
+        $destination = $this->destination($id);
+        $this->assertCsrfTokenValid('admin_destination_delete', (string) $request->request->get('_token', ''));
+
+        foreach ($this->placeRepository->findBy(['destination' => $destination]) as $place) {
+            \assert($place instanceof Place);
+            $this->entityManager->remove($place);
+        }
+
+        foreach ($this->accommodationRepository->findBy(['destination' => $destination]) as $accommodation) {
+            \assert($accommodation instanceof Accommodation);
+            $this->entityManager->remove($accommodation);
+        }
+
+        foreach ($this->activityRepository->findBy(['destination' => $destination]) as $activity) {
+            \assert($activity instanceof Activity);
+            $this->entityManager->remove($activity);
+        }
+
+        foreach ($this->offerRepository->findBy(['destination' => $destination]) as $offer) {
+            \assert($offer instanceof AffiliateOffer);
+            $offer->setDestination(null);
+        }
+
+        foreach ($this->entityManager->getRepository(\App\Entity\Trip::class)->findBy(['destination' => $destination]) as $trip) {
+            \assert($trip instanceof \App\Entity\Trip);
+            $trip->setDestination(null);
+        }
+
+        $name = $destination->getName();
+        $this->entityManager->remove($destination);
+        $this->entityManager->flush();
+        $this->addFlash('success', sprintf('Destination %s geloescht.', $name));
+
+        return $this->redirectToRoute('app_admin_destinations_index');
+    }
+
     #[Route('/{id}/merge', name: 'app_admin_destinations_merge', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function merge(int $id, Request $request): Response
     {
