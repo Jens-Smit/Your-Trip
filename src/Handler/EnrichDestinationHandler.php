@@ -8,6 +8,7 @@ use App\Entity\DataSource;
 use App\Entity\Destination;
 use App\Entity\GeoImportRun;
 use App\Message\EnrichDestinationMessage;
+use App\Message\FetchDestinationImagesMessage;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\GeoImportRunRepository;
@@ -17,6 +18,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsMessageHandler]
 final class EnrichDestinationHandler
@@ -28,6 +30,7 @@ final class EnrichDestinationHandler
         private readonly ActivityRepository $activityRepository,
         private readonly AiActivitySeeder $activitySeeder,
         private readonly Connection $connection,
+        private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
         /** M4: minimum activity count a destination should reach before AI seeding kicks in. */
         #[Autowire(param: 'app.enrich.min_activities')]
@@ -82,6 +85,20 @@ final class EnrichDestinationHandler
                 for ($i = 0; $i < $seeded; ++$i) {
                     $run->incrementActivities();
                 }
+            }
+        }
+
+        // Jede Destination braucht ein lizenzfreies Titelbild: fehlt eines,
+        // wird die Bildsuche (Wikimedia Commons) asynchron nachgezogen.
+        // Best effort - ein fehlendes Bild laesst die Anreicherung nicht scheitern.
+        if ($destination->getImageUrl() === null && $destination->getId() !== null) {
+            try {
+                $this->messageBus->dispatch(new FetchDestinationImagesMessage((int) $destination->getId()));
+            } catch (\Throwable $exception) {
+                $this->logger->warning('Dispatching destination image lookup failed (enrichment continues).', [
+                    'slug' => $destination->getSlug(),
+                    'exception' => $exception->getMessage(),
+                ]);
             }
         }
 
