@@ -8,7 +8,7 @@ framework:
                     # Ein nach DBAL-Ausnahmen geschlossener EntityManager wird
                     # vor der naechsten Nachricht zurueckgesetzt, sonst vergiftet
                     # er alle Folgenachrichten des Workers.
-                    - 'App\\Messenger\\ResetEntityManagerMiddleware'
+                    - 'App\Messenger\ResetEntityManagerMiddleware'
         transports:
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
