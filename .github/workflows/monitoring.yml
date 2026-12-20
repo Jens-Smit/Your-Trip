@@ -5,7 +5,7 @@ name: Monitoring (Produktion)
 # Enrichment-Laeufe der letzten 24 Stunden nicht haeufig fehlgeschlagen sind.
 # Schedule-Workflows laufen nur auf dem default branch; bei Fehlschlag
 # benachrichtigt GitHub per E-Mail (Repo-Watch aktiv halten).
-# Stand: 19.12.2026, CI-Neustart nach Actions-Billing-Sperre.
+# Stand: 19.12.2026, CI-Neustart nach Public-Wechsel des Repos (Standard-Runner kostenlos).
 # Benoetigt dieselben Secrets wie deploy.yml:
 #   SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH
 
