@@ -13,6 +13,7 @@ use App\Repository\DestinationRepository;
 use App\Repository\GeoImportRunRepository;
 use App\Tourism\AiActivitySeeder;
 use App\Tourism\DestinationEnrichmentService;
+use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -26,6 +27,7 @@ final class EnrichDestinationHandler
         private readonly GeoImportRunRepository $runRepository,
         private readonly ActivityRepository $activityRepository,
         private readonly AiActivitySeeder $activitySeeder,
+        private readonly Connection $connection,
         private readonly LoggerInterface $logger,
         /** M4: minimum activity count a destination should reach before AI seeding kicks in. */
         #[Autowire(param: 'app.enrich.min_activities')]
@@ -49,9 +51,14 @@ final class EnrichDestinationHandler
         try {
             $result = $this->enrichmentService->enrich($destination, $run, $message->force);
         } catch (\Throwable $exception) {
-            $run->markFailed($exception->getMessage());
-            $this->runRepository->save($run);
+            // Reihenfolge bewusst: erst die Ursache protokollieren, dann den
+            // Lauf markieren. Nach einer DBAL-Ausnahme ist der EntityManager
+            // geschlossen; ein fehlgeschlagenes Speichern darf die Ursache
+            // nie verdraengen (war Ursache der 210 verdeckten Fehler).
             $this->logger->error('Destination enrichment failed.', ['slug' => $destination->getSlug(), 'exception' => $exception->getMessage()]);
+
+            $run->markFailed($exception->getMessage());
+            $this->markRunFailed($run, $exception->getMessage());
 
             throw $exception;
         }
@@ -81,5 +88,29 @@ final class EnrichDestinationHandler
         $run->setDetail($result);
         $run->markCompleted();
         $this->runRepository->save($run);
+    }
+    /**
+     * Markiert den Lauf als failed, unabhaengig vom Zustand des EntityManagers.
+     * Best effort: schlaegt auch die DBAL-Ebene fehl (z. B. Datenbank nicht
+     * erreichbar), verdeckt das nie die Ursachenausnahme.
+     */
+    private function markRunFailed(GeoImportRun $run, string $error): void
+    {
+        try {
+            $this->runRepository->save($run);
+        } catch (\Throwable) {
+            try {
+                $this->connection->update('geo_import_run', [
+                    'status' => GeoImportRun::STATUS_FAILED,
+                    'error' => mb_substr($error, 0, 2000),
+                    'finished_at' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s'),
+                ], ['id' => $run->getId()]);
+            } catch (\Throwable $updateException) {
+                $this->logger->warning('GeoImportRun konnte nicht als failed markiert werden.', [
+                    'runId' => $run->getId(),
+                    'exception' => $updateException->getMessage(),
+                ]);
+            }
+        }
     }
 }
