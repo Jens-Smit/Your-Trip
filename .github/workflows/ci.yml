@@ -1,8 +1,11 @@
 name: CI
 
+# Push-Trigger nur auf main: pull_request deckt die Branches ab,
+# andernfalls laeuft jeder Commit doppelt und verdoppelt die
+# Actions-Minuten des Kontos (GastroOS und YourTrip teilen das Budget).
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 jobs:
@@ -248,3 +251,140 @@ jobs:
           docker exec yourtrip-smoke cat /var/www/app/var/log/prod.log 2>/dev/null | tail -20 || true
           docker rm -f yourtrip-smoke
           exit 1
+
+  messenger-integration:
+    name: Messenger-Integration (Doctrine-Queue, Worker, Overpass-Stub)
+    # Die bisherigen Jobs laufen mit MESSENGER_TRANSPORT_DSN=sync:// und
+    # koennen deshalb die asynchrone Kette (Dispatch in die Doctrine-Queue,
+    # Konsum durch den Worker) nicht pruefen. Dieser Job durchlaeuft die
+    # komplette Kette mit echten Containern und einem lokalen Overpass-Stub.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Docker-Image bauen (mit Retry gegen Docker-Hub-Ratelimit 429)
+        run: |
+          for i in 1 2 3 4 5; do
+            if docker build -t yourtrip:ci-messenger .; then
+              exit 0
+            fi
+            echo "Docker build attempt $i failed, retrying after backoff..."
+            sleep $((i * 60))
+          done
+          echo "Docker build failed after 5 attempts"
+          exit 1
+
+      - name: Overpass-/Photon-Stub schreiben
+        run: |
+          mkdir -p ci-stub
+          cat > ci-stub/overpass-stub.php <<'EOF'
+          <?php
+          header('Content-Type: application/json');
+          echo json_encode(['elements' => [
+              ['type' => 'n', 'id' => 9000001, 'lat' => 53.8655, 'lon' => 10.6866, 'tags' => ['leisure' => 'sports_centre', 'name' => 'CI Sportzentrum']],
+              ['type' => 'n', 'id' => 9000002, 'lat' => 53.8660, 'lon' => 10.6870, 'tags' => ['leisure' => 'playground', 'name' => 'CI Spielplatz']],
+              ['type' => 'n', 'id' => 9000003, 'lat' => 53.8700, 'lon' => 10.6900, 'tags' => ['leisure' => 'swimming_pool', 'name' => 'CI Schwimmbad']],
+              ['type' => 'n', 'id' => 9000004, 'lat' => 53.8800, 'lon' => 10.7000, 'tags' => ['tourism' => 'museum', 'name' => 'CI Museum']],
+          ]]);
+          EOF
+
+      - name: Test-Stack starten (Postgres und Stub im gemeinsamen Netzwerk)
+        run: |
+          docker network create yourtrip-ci
+          docker run -d --name ci-database --network yourtrip-ci -e POSTGRES_USER=yourtrip -e POSTGRES_PASSWORD=yourtrip -e POSTGRES_DB=yourtrip mirror.gcr.io/library/postgres:16-alpine
+          docker run -d --name ci-overpass-stub --network yourtrip-ci -v "$PWD/ci-stub/overpass-stub.php:/stub.php:ro" yourtrip:ci-messenger php -S 0.0.0.0:8011 /stub.php
+          for i in $(seq 1 60); do
+            if docker exec ci-database pg_isready -U yourtrip -d yourtrip >/dev/null 2>&1; then
+              echo 'Postgres bereit.'
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'Postgres nicht rechtzeitig bereit.'
+          docker logs ci-database
+          exit 1
+
+      - name: Env-Datei fuer die App-Container schreiben
+        run: |
+          cat > ci-app.env <<'EOF'
+          APP_ENV=prod
+          APP_DEBUG=0
+          APP_SECRET=ci-example-secret-32-chars-minimum-000
+          DATABASE_URL=postgresql://yourtrip:yourtrip@ci-database:5432/yourtrip?serverVersion=16&charset=utf8
+          MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0
+          MISTRAL_API_KEY=ci-example-mistral-api-key-not-real
+          AI_PLANNER_MODEL=mistral-medium-latest
+          AI_COMPANION_MODEL=mistral-small-latest
+          AI_SEEDER_MODEL=mistral-small-latest
+          AI_DAILY_TOKEN_BUDGET=500000
+          AFFILIATE_ENCRYPTION_KEY=Y2ktZXhhbXBsZS0zMi1ieXRlLWtleS1ub3QtcHJvZCE=
+          SENTRY_DSN=https://examplePublicKey@glitchtip.example.com/1
+          DEFAULT_URI=http://localhost
+          TRUSTED_PROXIES=127.0.0.1,REMOTE_ADDR
+          MOLLIE_API_KEY=
+          MOLLIE_TESTMODE=true
+          PREMIUM_PRICE_MONTHLY_CENTS=399
+          PREMIUM_PRICE_ANNUAL_CENTS=3499
+          PREMIUM_FREE_MAX_TRIPS=3
+          PREMIUM_DAILY_AI_GENERATIONS=100
+          BILLING_TAX_NUMBER=
+          BILLING_OPERATOR_NAME=
+          BILLING_OPERATOR_ADDRESS=
+          MAILER_DSN=null://null
+          MAILER_FROM=no-reply@yourtrip.example
+          GEONAMES_USERNAME=
+          OVERPASS_ENDPOINT=http://ci-overpass-stub:8011/
+          PHOTON_BASE_URL=http://ci-overpass-stub:8011/
+          ORS_API_KEY=
+          WIKIMEDIA_API_ENDPOINT=https://commons.wikimedia.org/w/api.php
+          ORS_ENDPOINT=https://api.openrouteservice.org
+          REGISTRATION_LIMIT_PER_HOUR=20
+          EOF
+
+      - name: Schema, Messenger-Transport und Fixture vorbereiten
+        run: |
+          app() { docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php "$@"; }
+          app bin/console doctrine:database:create --if-not-exists
+          app bin/console doctrine:migrations:migrate --no-interaction
+          app bin/console messenger:setup-transports
+          app bin/console app:fixtures:load destinations/luebeck.json
+          # Die Fixture hinterlegt nur Place-Koordinaten; Produktions-Destinationen
+          # erhalten ihre Koordinaten aus dem Geo-Import. Der CI-Lauf setzt sie
+          # direkt, damit die Anreicherung einen Mittelpunkt hat.
+          docker exec ci-database psql -U yourtrip -d yourtrip -c "UPDATE destination SET latitude = 53.86622, longitude = 10.68392 WHERE slug = 'luebeck' AND (latitude IS NULL OR longitude IS NULL)"
+
+      - name: Enrichment asynchron verschicken (echte Doctrine-Queue, kein sync-Transport)
+        run: |
+          docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:destination:enrich luebeck --force
+
+      - name: Nachricht liegt in der Queue
+        run: |
+          stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
+          echo "$stats"
+          echo "$stats" | grep -q 'Nachricht(en)' || { echo 'FEHLER: Die Nachricht ist nicht in der Doctrine-Queue gelandet (Transport falsch konfiguriert?).'; exit 1; }
+
+      - name: Worker konsumiert die Queue (realer messenger:consume-Lauf)
+        run: |
+          docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console messenger:consume async --limit=1 --time-limit=240 --sleep=1
+
+      - name: Queue leer und Enrichment-Daten geschrieben
+        run: |
+          stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
+          echo "$stats"
+          activities="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c 'SELECT COUNT(*) FROM activity')"
+          run_status="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c "SELECT status FROM geo_import_run ORDER BY id DESC LIMIT 1")"
+          run_error="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c "SELECT COALESCE(error, '') FROM geo_import_run ORDER BY id DESC LIMIT 1" 2>/dev/null | tr '\n' ' ' || echo unbekannt)"
+          echo "Aktivitaeten: $activities | Lauf-Status: $run_status | Fehlermeldung: $run_error"
+          if ! printf '%s' "$stats" | grep -q 'Alle Queues sind leer.'; then
+            echo "::error::Queue nach Worker-Lauf nicht leer. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
+            exit 1
+          fi
+          if [ "$activities" -lt 3 ]; then
+            echo "::error::Nur $activities Aktivitaeten geschrieben. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
+            exit 1
+          fi
+          if [ "$run_status" != 'completed' ]; then
+            echo "::error::Letzter Lauf nicht completed. Status: $run_status | Fehler: $run_error"
+            exit 1
+          fi

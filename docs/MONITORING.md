@@ -51,3 +51,29 @@ ergebnis des Betreibers und im Code integriert:
      (Betreiber-Hinweis an den Nutzer erfolgt automatisch per E-Mail).
 - Correlation: jede Anfrage erhält im Sentry-SDK eine Trace-ID; Monolog-
   Meldungen bleiben rotierend auf dem Host (siehe oben).
+
+## CI/CD-Betriebschecks fuer die Messenger-Pipeline
+
+- Deploy-Pipeline (`.github/workflows/deploy.yml`): prueft nach jedem
+  Deployment per SSH, dass der Messenger-Worker-Container (`worker`)
+  laeuft, legt die Queue-Tabelle einmalig an (`messenger:setup-transports`,
+  da `auto_setup=0` konfiguriert ist), gibt `app:messenger:stats` aus und
+  laesst den Deploy fehlschlagen, wenn der Worker in den letzten zehn
+  Minuten `Destination enrichment failed` geloggt hat oder Nachrichten
+  aelter als eine Stunde in der Queue warten. Der Deploy-Tarball schliesst
+  `compose.override.yaml` aus, damit der Entwicklungs-Override den VPS
+  nicht erreicht (offener Punkt A1 im Soll-Ist-Abgleich).
+- Monitoring-Workflow (`.github/workflows/monitoring.yml`): taeglich
+  geplanter SSH-Check (04:35 UTC) mit denselben Kriterien plus einer
+  Liste der letzten zehn `geo_import_run`-Eintraege; schlaegt fehl bei
+  drei oder mehr fehlgeschlagenen Laeufen in 24 Stunden. GitHub
+  benachrichtigt bei Fehlschlag per E-Mail (Schedule laeuft nur auf dem
+  default branch, Secrets wie bei deploy.yml).
+- CI-Integration (`.github/workflows/ci.yml`, Job `messenger-integration`):
+  baut das Produktions-Image, startet Postgres und einen Overpass-Stub in
+  einem Docker-Netzwerk und durchlaeuft die komplette asynchrone Kette:
+  Dispatch ueber `app:destination:enrich` in die Doctrine-Queue, Konsum
+  durch einen echten `messenger:consume`-Lauf und Pruefung, dass der
+  Handler Aktivitaeten in die Datenbank geschrieben und den Lauf
+  abgeschlossen hat. Die bisherigen Test-Jobs laufen mit `sync://` und
+  koennen Fehler dieser Kette nicht finden.
