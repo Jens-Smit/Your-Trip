@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Messenger;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
@@ -27,7 +28,9 @@ final class ResetEntityManagerMiddleware implements MiddlewareInterface
         try {
             return $stack->next()->handle($envelope, $stack);
         } finally {
-            if (!$this->registry->getManager()->isOpen()) {
+            $manager = $this->registry->getManager();
+
+            if ($manager instanceof EntityManagerInterface && !$manager->isOpen()) {
                 $this->registry->resetManager();
             }
         }

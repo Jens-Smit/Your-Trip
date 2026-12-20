@@ -184,6 +184,7 @@ final class DestinationEnrichmentService
 
     /**
      * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
+     * @param list<string> $takenSlugs Slugs, die in diesem Lauf bereits vergeben sind
      */
     private function upsertPlace(
         Destination $destination,
@@ -291,6 +292,9 @@ final class DestinationEnrichmentService
         $run->incrementActivities();
     }
 
+    /**
+     * @param list<string> $takenSlugs Slugs, die in diesem Lauf bereits vergeben sind
+     */
     private function placeSlug(Destination $destination, string $name, array $takenSlugs): string
     {
         $base = mb_substr($this->slugger->slug($name)->lower()->toString(), 0, 100);
