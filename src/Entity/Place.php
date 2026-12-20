@@ -124,6 +124,11 @@ class Place
         return $this->description;
     }
 
+    public function setDescription(string $description): void
+    {
+        $this->description = $description;
+    }
+
     public function getLatitude(): float
     {
         return $this->latitude;

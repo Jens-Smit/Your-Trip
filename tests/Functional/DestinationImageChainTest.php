@@ -34,7 +34,7 @@ final class DestinationImageChainTest extends FunctionalTestCase
 
     public function testFileTitleWinsOverGeoCategoryAndTextFallback(): void
     {
-        $destination = $this->seedDestination();
+        $destination = $this->createDestination();
 
         FakeDestinationImageGateway::$imageByFileTitle = new LicensedImage('https://p18.example/kiel.jpg', 'Bild: P18 Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)', 'CC BY-SA 4.0');
         FakeDestinationImageGateway::$imageByCoordinates = new LicensedImage('https://geo.example/kiel.jpg', 'Bild: Geo Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)', 'CC BY-SA 4.0');
@@ -49,7 +49,7 @@ final class DestinationImageChainTest extends FunctionalTestCase
 
     public function testGeoSearchIsUsedWhenNoFileTitleExists(): void
     {
-        $destination = $this->seedDestination();
+        $destination = $this->createDestination();
 
         FakeDestinationImageGateway::$imageByCoordinates = new LicensedImage('https://geo.example/kiel.jpg', 'Bild: Geo Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)', 'CC BY-SA 4.0');
         FakeDestinationImageGateway::$imageByCategory = new LicensedImage('https://cat.example/kiel.jpg', 'Bild: Cat Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)', 'CC BY-SA 4.0');
@@ -61,7 +61,7 @@ final class DestinationImageChainTest extends FunctionalTestCase
 
     public function testTextSearchRemainsTheLastFallback(): void
     {
-        $destination = $this->seedDestination();
+        $destination = $this->createDestination();
 
         FakeDestinationImageGateway::$image = new LicensedImage('https://text.example/kiel.jpg', 'Bild: Text Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)', 'CC BY-SA 4.0');
 
@@ -72,7 +72,7 @@ final class DestinationImageChainTest extends FunctionalTestCase
 
     public function testFailedLookupEscalatesRetryWindow(): void
     {
-        $destination = $this->seedDestination();
+        $destination = $this->createDestination();
 
         $this->imageService->decorate([$destination]);
 
@@ -90,7 +90,7 @@ final class DestinationImageChainTest extends FunctionalTestCase
         self::assertSame(2, $destination->getImageLookupAttempts());
     }
 
-    private function seedDestination(): \App\Entity\Destination
+    private function createDestination(): \App\Entity\Destination
     {
         $destination = TestDestinationFactory::destination('kiel');
         $destination->setName('Kiel');

@@ -57,10 +57,9 @@ final class WikiEnrichmentServiceTest extends FunctionalTestCase
         self::assertSame(DataSource::WIKIPEDIA, $destination->getDescriptionDataSource()->getKey());
         self::assertNotNull($destination->getDescriptionFetchedAt());
 
-        // Idempotenz: ein zweiter Lauf ueberschreibt die bereits gesetzen
+        // Idempotenz: ein zweiter Lauf ueberschreibt die bereits gesetzten
         // Fakten nicht und bleibt erfolgreich.
-        $result2 = $this->service->enrichDestination($destination);
-        self::assertIsArray($result2);
+        $this->service->enrichDestination($destination);
         self::assertSame('Q1707', $destination->getWikidataId());
     }
 

@@ -6,7 +6,6 @@ namespace App\Command;
 
 use App\Media\DestinationImageService;
 use App\Repository\DestinationRepository;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -29,7 +28,6 @@ final class ImageBackfillCommand extends Command
     public function __construct(
         private readonly DestinationRepository $destinationRepository,
         private readonly DestinationImageService $imageService,
-        private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
     }
@@ -42,7 +40,8 @@ final class ImageBackfillCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $limit = max(1, (int) $input->getOption('limit'));
+        $limitOption = $input->getOption('limit');
+        $limit = is_string($limitOption) && ctype_digit($limitOption) ? max(1, (int) $limitOption) : 25;
 
         // Ueberlimit abfragen: Destinationen im Negativ-Cache-Fenster
         // ueberspringt decorate() selbst, frische Kandidaten nicht.

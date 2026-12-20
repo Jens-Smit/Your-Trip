@@ -154,7 +154,7 @@ final class WikidataGateway implements WikidataGatewayInterface
 
         $mainsnak = is_array($first['mainsnak'] ?? null) ? $first['mainsnak'] : [];
         $dataValue = is_array($mainsnak['datavalue'] ?? null) ? $mainsnak['datavalue'] : [];
-        $value = is_array($dataValue) ? ($dataValue['value'] ?? null) : null;
+        $value = $dataValue['value'] ?? null;
 
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
