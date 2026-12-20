@@ -137,4 +137,92 @@ final class WikiEnrichmentServiceTest extends FunctionalTestCase
         self::assertSame('Schokoladenmanufaktur', $activity->getDescription());
         self::assertSame(DataSource::WIKIDATA, $activity->getDescriptionSourceKey());
     }
+
+    /**
+     * Fallback, wenn OSM den wikidata-Tag nicht liefert (haeufige Ursache
+     * dafuer, dass Places dauerhaft den Platzhalter behalten): die Q-ID wird
+     * per Name plus Koordinaten-Proximitaet gesucht und dauerhaft an der
+     * Entity gespeichert - alle Folge-Laeufe sind idempotent.
+     */
+    public function testPlaceWithoutOsmWikidataTagIsResolvedByProximity(): void
+    {
+        $destination = TestDestinationFactory::destination('berlin');
+        $this->entityManager()->persist($destination);
+
+        $place = new \App\Entity\Place(
+            $destination,
+            'brandenburger-tor',
+            'Brandenburger Tor',
+            'sight',
+            'Aus OpenStreetMap importierter Ort (ODbL). Details bitte vor Ort prüfen.',
+            52.5163,
+            13.3777,
+        );
+        $place->setExternalId('node/777');
+        self::assertNull($place->getWikidataId(), 'OSM-Tag fehlt: keine Q-ID.');
+        $this->entityManager()->persist($place);
+        $this->entityManager()->flush();
+
+        FakeWikidataGateway::$facts['Q8244'] = new \App\Wiki\Dto\WikidataFacts(
+            'Q8244',
+            'Brandenburger Tor',
+            'Stadttor in Berlin',
+            null,
+            null,
+            null,
+            'Brandenburger Tor',
+        );
+        FakeWikidataGateway::$qidByNameNear['brandenburger tor'] = 'Q8244';
+        FakeWikipediaGateway::$extracts['Brandenburger Tor'] = 'Das Brandenburger Tor ist ein Stadttor in Berlin.';
+
+        $counts = $this->service->enrichItems($destination);
+
+        self::assertSame(['places' => 1, 'activities' => 0], $counts);
+        self::assertSame('Q8244', $place->getWikidataId(), 'Gefundene Q-ID bleibt dauerhaft an der Entity.');
+        self::assertSame('Das Brandenburger Tor ist ein Stadttor in Berlin.', $place->getDescription());
+        self::assertSame(DataSource::WIKIPEDIA, $place->getDescriptionSourceKey());
+    }
+
+    /**
+     * Upgrade-Pfad: ein Item mit nur der Wikidata-Kurzbeschreibung (CC0)
+     * wird beim naechsten Lauf auf den vollstaendigen Wikipedia-Extrakt
+     * hochgezogen, statt dauerhaft auf der Kurzfassung stehen zu bleiben.
+     */
+    public function testWikidataSourcedItemIsUpgradedToWikipediaExtract(): void
+    {
+        $destination = TestDestinationFactory::destination('luebeck');
+        $this->entityManager()->persist($destination);
+
+        $place = new \App\Entity\Place(
+            $destination,
+            'niederegger',
+            'Niederegger',
+            'sight',
+            'Schokoladenmanufaktur',
+            53.8678,
+            10.6869,
+        );
+        $place->setExternalId('node/888');
+        $place->setWikidataId('Q1351');
+        $place->setDescriptionSourceKey(DataSource::WIKIDATA);
+        $this->entityManager()->persist($place);
+        $this->entityManager()->flush();
+
+        FakeWikidataGateway::$facts['Q1351'] = new \App\Wiki\Dto\WikidataFacts(
+            'Q1351',
+            'Niederegger',
+            'Schokoladenmanufaktur',
+            null,
+            null,
+            null,
+            'Niederegger',
+        );
+        FakeWikipediaGateway::$extracts['Niederegger'] = 'Johann Georg Niederegger gruendete 1806 in Luebeck eine Marzipanmanufaktur.';
+
+        $counts = $this->service->enrichItems($destination);
+
+        self::assertSame(['places' => 1, 'activities' => 0], $counts);
+        self::assertStringContainsString('Marzipanmanufaktur', $place->getDescription());
+        self::assertSame(DataSource::WIKIPEDIA, $place->getDescriptionSourceKey());
+    }
 }

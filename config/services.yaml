@@ -28,7 +28,8 @@ parameters:
     # M4: ab dieser Aktivitaetszahl greift kein KI-Seeding mehr (Env-faehig).
     app.enrich.min_activities: 3
     # Stufe 2/3: Obergrenze an Wiki-Item-Lookups pro Anreicherungslauf.
-    app.wiki.max_item_lookups: 10
+    env(WIKI_MAX_ITEM_LOOKUPS): 10
+    app.wiki.max_item_lookups: '%env(int:WIKI_MAX_ITEM_LOOKUPS)%'
     app.ai.seeder_model: '%env(AI_SEEDER_MODEL)%'
     # AP-3: global daily AI token budget (provider cost cap). When the
     # budget is exhausted, generations use the deterministic fallback.

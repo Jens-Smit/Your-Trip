@@ -87,10 +87,11 @@ final class ActivityRepository extends ServiceEntityRepository
             ->where('a.destination = :destination')
             ->andWhere('a.wikidataId IS NOT NULL')
             ->andWhere('a.manualOverride = false')
-            ->andWhere('a.descriptionSourceKey IS NULL OR a.descriptionSourceKey = :wikipedia')
+            ->andWhere('a.descriptionSourceKey IS NULL OR a.descriptionSourceKey IN (:wiki, :wikipedia)')
             ->orderBy('a.name', 'ASC')
             ->setMaxResults($limit)
             ->setParameter('destination', $destination)
+            ->setParameter('wiki', DataSource::WIKIDATA)
             ->setParameter('wikipedia', DataSource::WIKIPEDIA);
 
         /** @var list<Activity> $result */

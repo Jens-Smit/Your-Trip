@@ -19,6 +19,8 @@ final readonly class WikidataFacts
         public ?string $imageFileTitle = null,
         public ?string $commonsCategory = null,
         public ?string $dewikiTitle = null,
+        public ?float $latitude = null,
+        public ?float $longitude = null,
     ) {
     }
 }
