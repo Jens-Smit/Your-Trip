@@ -149,6 +149,19 @@ final class WikiEnrichmentService
                 $qid = $this->wikidataGateway->findQidByGeonamesId($destination->getGeonamesId());
             }
 
+            // On-demand-Destinationen aus dem Photon-Fallback (OSM) haben
+            // keine GeoNames-ID und damit keinen P1566-Anker: Q-ID per Name
+            // plus Koordinaten-Proximitaet suchen und dauerhaft speichern.
+            if ($qid === null
+                && $destination->getLatitude() !== null
+                && $destination->getLongitude() !== null) {
+                $qid = $this->wikidataGateway->findQidByNameNear(
+                    $destination->getName(),
+                    $destination->getLatitude(),
+                    $destination->getLongitude(),
+                );
+            }
+
             if ($qid === null) {
                 return null;
             }

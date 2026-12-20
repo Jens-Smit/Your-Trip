@@ -97,6 +97,47 @@ final class WikiEnrichmentServiceTest extends FunctionalTestCase
     }
 
     /**
+     * On-demand-Destinationen aus dem Photon-Fallback (OSM) haben keine
+     * GeoNames-ID und damit keinen P1566-Anker: die Q-ID wird per Name plus
+     * Koordinaten-Proximitaet aufgeloest, Beschreibung und Tagline werden
+     * gesetzt (haeufige Ursache dafuer, dass Berlin & Co. dauerhaft den
+     * Platzhalter behalten haben).
+     */
+    public function testDestinationWithoutGeonamesIdIsResolvedByProximity(): void
+    {
+        $destination = TestDestinationFactory::destination('berlin');
+        $destination->setName('Berlin');
+        $destination->setCoordinates(52.5163, 13.3777);
+        $destination->setTagline('Automatisch angelegtes Reiseziel');
+        $destination->setDescription('Berlin ist ein automatisch aus offenen Geodaten (OpenStreetMap, Open Database License (ODbL)) angelegtes Reiseziel. Redaktionelle Beschreibungen folgen schrittweise.');
+        $this->entityManager()->persist($destination);
+        $this->entityManager()->flush();
+
+        FakeWikidataGateway::$facts['Q64'] = new \App\Wiki\Dto\WikidataFacts(
+            'Q64',
+            'Berlin',
+            'Hauptstadt Deutschlands',
+            'https://www.berlin.de/',
+            'Berlin Reichstag.jpg',
+            'Berlin',
+            'Berlin',
+        );
+        FakeWikidataGateway::$qidByNameNear['berlin'] = 'Q64';
+        FakeWikipediaGateway::$extracts['Berlin'] = 'Berlin ist die Hauptstadt und ein Land der Bundesrepublik Deutschland.';
+
+        $result = $this->service->enrichDestination($destination);
+
+        self::assertTrue($result['wikidata']);
+        self::assertTrue($result['wikipedia']);
+        self::assertSame('Q64', $destination->getWikidataId(), 'Q-ID bleibt dauerhaft an der Destination.');
+        self::assertSame('https://www.berlin.de/', $destination->getWebsite());
+        self::assertStringContainsString('Hauptstadt und ein Land', $destination->getDescription());
+        self::assertStringContainsString('Hauptstadt und ein Land', $destination->getTagline(), 'Platzhalter-Tagline wird ersetzt.');
+        self::assertNotNull($destination->getDescriptionDataSource());
+        self::assertSame(DataSource::WIKIPEDIA, $destination->getDescriptionDataSource()->getKey());
+    }
+
+    /**
      * Stufe 3 fuer Places/Activities: OSM-wikidata-Tag -> Wikipedia-Extrakt
      * (auf 500 Zeichen gekuerzt) bzw. Wikidata-Kurzbeschreibung als Fallback,
      * mit Provenienz-Schluessel fuer die CC BY-SA-Attribution.
