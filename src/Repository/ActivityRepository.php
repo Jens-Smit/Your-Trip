@@ -76,8 +76,9 @@ final class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * Stufe 2/3: importierte Activities mit Wikidata-Q-ID ohne echte
-     * Beschreibung. Kandidaten fuer die Wiki-Textanreicherung.
+     * Stufe 2/3: importierte Activities mit Platzhalter- oder Wiki-
+     * gesourced Beschreibung (ohne Q-ID wird der Proximitaets-Fallback
+     * versucht). Kandidaten fuer die Wiki-Textanreicherung.
      *
      * @return list<Activity>
      */
@@ -85,7 +86,6 @@ final class ActivityRepository extends ServiceEntityRepository
     {
         $queryBuilder = $this->createQueryBuilder('a')
             ->where('a.destination = :destination')
-            ->andWhere('a.wikidataId IS NOT NULL')
             ->andWhere('a.manualOverride = false')
             ->andWhere('a.descriptionSourceKey IS NULL OR a.descriptionSourceKey IN (:wiki, :wikipedia)')
             ->orderBy('a.name', 'ASC')
