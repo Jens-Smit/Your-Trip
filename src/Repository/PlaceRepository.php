@@ -99,8 +99,9 @@ final class PlaceRepository extends ServiceEntityRepository
     }
 
     /**
-     * Stufe 2/3: importierte Places mit Wikidata-Q-ID, deren Beschreibung
-     * noch der Platzhalter ist. Kandidaten fuer die Wiki-Textanreicherung.
+     * Stufe 2/3: importierte Places mit Platzhalter- oder Wiki-gesourced
+     * Beschreibung (ohne Q-ID wird der Proximitaets-Fallback versucht).
+     * Kandidaten fuer die Wiki-Textanreicherung.
      *
      * @return list<Place>
      */
@@ -108,15 +109,15 @@ final class PlaceRepository extends ServiceEntityRepository
     {
         $queryBuilder = $this->createQueryBuilder('p')
             ->where('p.destination = :destination')
-            ->andWhere('p.wikidataId IS NOT NULL')
             ->andWhere('p.manualOverride = false')
             ->andWhere(
-                'p.descriptionSourceKey IS NULL OR p.description LIKE :placeholder OR p.descriptionSourceKey = :wikipedia',
+                'p.descriptionSourceKey IS NULL OR p.description LIKE :placeholder OR p.descriptionSourceKey IN (:wiki, :wikipedia)',
             )
             ->orderBy('p.name', 'ASC')
             ->setMaxResults($limit)
             ->setParameter('destination', $destination)
             ->setParameter('placeholder', '%Aus OpenStreetMap importierter Ort%')
+            ->setParameter('wiki', DataSource::WIKIDATA)
             ->setParameter('wikipedia', DataSource::WIKIPEDIA);
 
         /** @var list<Place> $result */

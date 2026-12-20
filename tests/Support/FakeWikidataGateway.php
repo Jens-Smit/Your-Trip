@@ -19,12 +19,16 @@ final class FakeWikidataGateway implements WikidataGatewayInterface
     /** @var array<int, string> GeoNames-ID -> Q-ID */
     public static array $qidByGeonamesId = [];
 
+    /** @var array<string, string> lowercase name -> Q-ID (Proximitaets-Fallback) */
+    public static array $qidByNameNear = [];
+
     public static bool $fail = false;
 
     public static function reset(): void
     {
         self::$facts = [];
         self::$qidByGeonamesId = [];
+        self::$qidByNameNear = [];
         self::$fail = false;
     }
 
@@ -49,6 +53,15 @@ final class FakeWikidataGateway implements WikidataGatewayInterface
         }
 
         return self::$qidByGeonamesId[$geonamesId] ?? null;
+    }
+
+    public function findQidByNameNear(string $name, float $latitude, float $longitude): ?string
+    {
+        if (self::$fail) {
+            return null;
+        }
+
+        return self::$qidByNameNear[mb_strtolower(trim($name))] ?? null;
     }
 
     public function findFacts(string $qid): ?WikidataFacts

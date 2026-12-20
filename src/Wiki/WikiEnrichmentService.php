@@ -192,7 +192,16 @@ final class WikiEnrichmentService
         $qid = $item->getWikidataId();
 
         if ($qid === null) {
-            return false;
+            // Fallback, wenn OSM den wikidata-Tag nicht liefert: Q-ID per
+            // Name plus Koordinaten-Proximitaet suchen und dauerhaft
+            // speichern, damit spaetere Laeufe idempotent sind.
+            $qid = $this->wikidataGateway->findQidByNameNear($item->getName(), $item->getLatitude(), $item->getLongitude());
+
+            if ($qid === null) {
+                return false;
+            }
+
+            $item->setWikidataId($qid);
         }
 
         $description = $item->getDescription();
@@ -200,9 +209,13 @@ final class WikiEnrichmentService
         $isPlaceholder = $item instanceof Place
             && ($description === null || str_contains($description, 'Aus OpenStreetMap importierter Ort'));
 
-        if (!$isPlaceholder
-            && $description !== null && trim($description) !== ''
-            && $item->getDescriptionSourceKey() !== DataSource::WIKIPEDIA) {
+        // Nur Wiki-gesourced Beschreibungen (Wikipedia oder Wikidata) und
+        // Platzhalter werden (nach-)gepflegt; echte OSM-Beschreibungen und
+        // manuelle Texte bleiben unangetastet.
+        $wikiSourced = in_array($item->getDescriptionSourceKey(), [DataSource::WIKIPEDIA, DataSource::WIKIDATA], true);
+
+        if (!$isPlaceholder && !$wikiSourced
+            && $description !== null && trim($description) !== '') {
             return false;
         }
 

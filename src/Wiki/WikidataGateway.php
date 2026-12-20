@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Wiki;
 
+use App\Service\Geo\DistanceCalculator;
 use App\Wiki\Contract\WikidataGatewayInterface;
 use App\Wiki\Dto\WikidataFacts;
 use Psr\Log\LoggerInterface;
@@ -21,10 +22,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class WikidataGateway implements WikidataGatewayInterface
 {
     private const string USER_AGENT = 'YourTrip/1.0 (contact: info@yourtrip.eu)';
+    /** Maximaler Suchradius (km) fuer den Namens-Proximitaets-Fallback. */
+    private const float NAME_SEARCH_RADIUS_KM = 25.0;
+    private const int NAME_SEARCH_CANDIDATES = 5;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly LoggerInterface $logger,
+        private readonly DistanceCalculator $distanceCalculator,
         #[Autowire(env: 'WIKIDATA_API_ENDPOINT')]
         private readonly string $endpoint = 'https://www.wikidata.org/w/api.php',
     ) {
@@ -82,6 +87,8 @@ final class WikidataGateway implements WikidataGatewayInterface
         $dewiki = is_array($sitelinks['dewiki'] ?? null) ? $sitelinks['dewiki'] : [];
         $dewikiTitle = is_string($dewiki['title'] ?? null) ? $dewiki['title'] : null;
 
+        [$latitude, $longitude] = $this->claimCoordinates($claims);
+
         return new WikidataFacts(
             $qid,
             $labelValue,
@@ -90,7 +97,56 @@ final class WikidataGateway implements WikidataGatewayInterface
             $this->claimString($claims, 'P18'),
             $this->claimString($claims, 'P373'),
             $dewikiTitle,
+            $latitude,
+            $longitude,
         );
+    }
+
+    public function findQidByNameNear(string $name, float $latitude, float $longitude): ?string
+    {
+        $trimmed = trim($name);
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $decoded = $this->request([
+            'action' => 'query',
+            'format' => 'json',
+            'list' => 'search',
+            'srsearch' => $trimmed,
+            'srnamespace' => 0,
+            'srlimit' => self::NAME_SEARCH_CANDIDATES,
+        ]);
+
+        $query = is_array($decoded) ? ($decoded['query'] ?? null) : null;
+        $search = is_array($query) ? ($query['search'] ?? null) : null;
+
+        if (!is_array($search)) {
+            return null;
+        }
+
+        foreach ($search as $entry) {
+            $title = is_array($entry) ? ($entry['title'] ?? null) : null;
+
+            if (!is_string($title) || preg_match('/^Q\d+$/', $title) !== 1) {
+                continue;
+            }
+
+            $facts = $this->findFacts($title);
+
+            if ($facts?->latitude === null || $facts->longitude === null) {
+                continue;
+            }
+
+            $distanceKm = $this->distanceCalculator->distance($latitude, $longitude, $facts->latitude, $facts->longitude);
+
+            if ($distanceKm <= self::NAME_SEARCH_RADIUS_KM) {
+                return $facts->qid;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -157,5 +213,39 @@ final class WikidataGateway implements WikidataGatewayInterface
         $value = $dataValue['value'] ?? null;
 
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * P625 (Koordinate) eines Entities; Wikidata liefert den Wert als
+     * Objekt mit latitude/longitude.
+     *
+     * @param array<string, mixed> $claims
+     *
+     * @return array{?float, ?float}
+     */
+    private function claimCoordinates(array $claims): array
+    {
+        $propertyClaims = is_array($claims['P625'] ?? null) ? $claims['P625'] : null;
+        $first = is_array($propertyClaims) ? ($propertyClaims[0] ?? null) : null;
+
+        if (!is_array($first)) {
+            return [null, null];
+        }
+
+        $mainsnak = is_array($first['mainsnak'] ?? null) ? $first['mainsnak'] : [];
+        $dataValue = is_array($mainsnak['datavalue'] ?? null) ? $mainsnak['datavalue'] : [];
+        $value = $dataValue['value'] ?? null;
+
+        if (!is_array($value)) {
+            return [null, null];
+        }
+
+        $latitude = $value['latitude'] ?? null;
+        $longitude = $value['longitude'] ?? null;
+
+        return [
+            is_int($latitude) || is_float($latitude) ? (float) $latitude : null,
+            is_int($longitude) || is_float($longitude) ? (float) $longitude : null,
+        ];
     }
 }

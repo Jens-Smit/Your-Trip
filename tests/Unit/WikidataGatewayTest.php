@@ -22,7 +22,7 @@ final class WikidataGatewayTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new WikidataGateway($client, new NullLogger(), 'https://wikidata.test/w/api.php');
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
 
         self::assertSame('Q1707', $gateway->findQidByGeonamesId(28660));
     }
@@ -33,7 +33,7 @@ final class WikidataGatewayTest extends TestCase
             return new MockResponse(json_encode(['query' => ['search' => []]], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new WikidataGateway($client, new NullLogger(), 'https://wikidata.test/w/api.php');
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
 
         self::assertNull($gateway->findQidByGeonamesId(999999));
     }
@@ -59,7 +59,7 @@ final class WikidataGatewayTest extends TestCase
             ], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new WikidataGateway($client, new NullLogger(), 'https://wikidata.test/w/api.php');
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
         $facts = $gateway->findFacts('Q1707');
 
         self::assertNotNull($facts);
@@ -77,7 +77,7 @@ final class WikidataGatewayTest extends TestCase
             return new MockResponse(json_encode(['entities' => ['Q1' => ['missing' => '']]], JSON_THROW_ON_ERROR));
         });
 
-        $gateway = new WikidataGateway($client, new NullLogger(), 'https://wikidata.test/w/api.php');
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
 
         self::assertNull($gateway->findFacts('Q1'));
     }
@@ -88,7 +88,7 @@ final class WikidataGatewayTest extends TestCase
             self::fail('Bei ungueltiger Q-ID darf kein Request ausgehen.');
         });
 
-        $gateway = new WikidataGateway($client, new NullLogger(), 'https://wikidata.test/w/api.php');
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
 
         self::assertNull($gateway->findFacts('keine-qid'));
     }
@@ -99,8 +99,76 @@ final class WikidataGatewayTest extends TestCase
             return new MockResponse('', ['http_code' => 500]);
         });
 
-        $gateway = new WikidataGateway($client, new NullLogger(), 'https://wikidata.test/w/api.php');
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
 
         self::assertNull($gateway->findQidByGeonamesId(28660));
+    }
+
+    public function testFindQidByNameNearPicksNearestCandidateWithinRadius(): void
+    {
+        $requests = 0;
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+            ++$requests;
+
+            if (str_contains($url, 'list=search') && !str_contains($url, 'wbgetentities')) {
+                return new MockResponse(json_encode([
+                    'query' => ['search' => [['title' => 'Q100'], ['title' => 'Q101']]],
+                ], JSON_THROW_ON_ERROR));
+            }
+
+            // Erster Kandidat ohne Koordinaten, zweiter mit Treffer nahe der Suche.
+            $qid = str_contains($url, 'ids=Q100') ? 'Q100' : 'Q101';
+            $coordinates = $qid === 'Q101'
+                ? ['P625' => [['mainsnak' => ['datavalue' => ['value' => ['latitude' => 52.5163, 'longitude' => 13.3777]]]]]]
+                : [];
+
+            return new MockResponse(json_encode([
+                'entities' => [
+                    $qid => [
+                        'labels' => ['de' => ['value' => $qid]],
+                        'claims' => $coordinates,
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
+
+        self::assertSame('Q101', $gateway->findQidByNameNear('Brandenburger Tor', 52.5163, 13.3777));
+    }
+
+    public function testFindQidByNameNearRejectsDistantCandidates(): void
+    {
+        $client = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            if (str_contains($url, 'list=search') && !str_contains($url, 'wbgetentities')) {
+                return new MockResponse(json_encode([
+                    'query' => ['search' => [['title' => 'Q200']]],
+                ], JSON_THROW_ON_ERROR));
+            }
+
+            return new MockResponse(json_encode([
+                'entities' => [
+                    'Q200' => [
+                        'labels' => ['de' => ['value' => 'Gleicher Name anderswo']],
+                        'claims' => ['P625' => [['mainsnak' => ['datavalue' => ['value' => ['latitude' => 48.1351, 'longitude' => 11.5820]]]]]],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
+
+        self::assertNull($gateway->findQidByNameNear('Gleicher Name', 52.52, 13.405), 'Kandidaten weiter als 25 km werden verworfen.');
+    }
+
+    public function testFindQidByNameNearRejectsEmptyName(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            self::fail('Leerer Name darf keinen Request ausloesen.');
+        });
+
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
+
+        self::assertNull($gateway->findQidByNameNear('  ', 52.52, 13.405));
     }
 }
