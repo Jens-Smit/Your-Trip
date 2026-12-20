@@ -66,7 +66,10 @@ ergebnis des Betreibers und im Code integriert:
 - Monitoring-Workflow (`.github/workflows/monitoring.yml`): taeglich
   geplanter SSH-Check (04:35 UTC) mit denselben Kriterien plus einer
   Liste der letzten zehn `geo_import_run`-Eintraege; schlaegt fehl bei
-  drei oder mehr fehlgeschlagenen Laeufen in 24 Stunden. GitHub
+  drei oder mehr fehlgeschlagenen Laeufen in 24 Stunden sowie bei Laeufen,
+  die laenger als 30 Minuten im Status `running` haengen (Symptom des
+  Vorfalls vom 20.12.2026: 210 verdeckte `The EntityManager is closed.`-
+  Fehler, sichtbar erst per `messenger:failed:show`). GitHub
   benachrichtigt bei Fehlschlag per E-Mail (Schedule laeuft nur auf dem
   default branch, Secrets wie bei deploy.yml).
 - CI-Integration (`.github/workflows/ci.yml`, Job `messenger-integration`):

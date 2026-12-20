@@ -278,6 +278,9 @@ jobs:
       - name: Overpass-/Photon-Stub schreiben
         run: |
           mkdir -p ci-stub
+          # Zwei Museen mit identischem Namen decken die Slug-Kollision
+          # innerhalb eines Laufs ab (Regression zu den 210 Failed-Messages
+          # vom 19./20.12.2026, Ursache place_slug_idx).
           cat > ci-stub/overpass-stub.php <<'EOF'
           <?php
           header('Content-Type: application/json');
@@ -286,6 +289,7 @@ jobs:
               ['type' => 'n', 'id' => 9000002, 'lat' => 53.8660, 'lon' => 10.6870, 'tags' => ['leisure' => 'playground', 'name' => 'CI Spielplatz']],
               ['type' => 'n', 'id' => 9000003, 'lat' => 53.8700, 'lon' => 10.6900, 'tags' => ['leisure' => 'swimming_pool', 'name' => 'CI Schwimmbad']],
               ['type' => 'n', 'id' => 9000004, 'lat' => 53.8800, 'lon' => 10.7000, 'tags' => ['tourism' => 'museum', 'name' => 'CI Museum']],
+              ['type' => 'n', 'id' => 9000005, 'lat' => 53.8801, 'lon' => 10.7001, 'tags' => ['tourism' => 'museum', 'name' => 'CI Museum']],
           ]]);
           EOF
 
@@ -373,15 +377,20 @@ jobs:
           stats="$(docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php bin/console app:messenger:stats)"
           echo "$stats"
           activities="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c 'SELECT COUNT(*) FROM activity')"
+          places="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c 'SELECT COUNT(*) FROM place')"
           run_status="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c "SELECT status FROM geo_import_run ORDER BY id DESC LIMIT 1")"
           run_error="$(docker exec ci-database psql -U yourtrip -d yourtrip -t -A -c "SELECT COALESCE(error, '') FROM geo_import_run ORDER BY id DESC LIMIT 1" 2>/dev/null | tr '\n' ' ' || echo unbekannt)"
-          echo "Aktivitaeten: $activities | Lauf-Status: $run_status | Fehlermeldung: $run_error"
+          echo "Aktivitaeten: $activities | Places: $places | Lauf-Status: $run_status | Fehlermeldung: $run_error"
           if ! printf '%s' "$stats" | grep -q 'Alle Queues sind leer.'; then
             echo "::error::Queue nach Worker-Lauf nicht leer. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
             exit 1
           fi
           if [ "$activities" -lt 3 ]; then
             echo "::error::Nur $activities Aktivitaeten geschrieben. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
+            exit 1
+          fi
+          if [ "$places" -lt 2 ]; then
+            echo "::error::Nur $places Places geschrieben; die Namensdubletten (Slug-Kollision) wurden nicht verarbeitet. Stats: $stats | Lauf: $run_status | Fehler: $run_error"
             exit 1
           fi
           if [ "$run_status" != 'completed' ]; then

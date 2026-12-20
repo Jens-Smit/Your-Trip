@@ -75,5 +75,11 @@ jobs:
             echo 'FEHLER: Mindestens drei fehlgeschlagene Laeufe in 24 Stunden; die Anreicherung ist dauerhaft gestoert.' >&2
             exit 1
           fi
+          stuck="$(docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t -A -c "SELECT COUNT(*) FROM geo_import_run WHERE status = 'running' AND started_at < now() - interval '30 minutes'")"
+          echo "Haengende Laeufe im Status running (aelter als 30 Minuten): ${stuck:-unbekannt}"
+          if [ "${stuck:-1}" != "0" ]; then
+            echo 'FEHLER: Laeufe haengen im Status running fest; der Fehlerpfad des Enrichment-Handlers ist gestoert (siehe 20.12.2026: 210 verdeckte Fehler).' >&2
+            exit 1
+          fi
           echo 'Produktions-Checks in Ordnung.'
           REMOTE
