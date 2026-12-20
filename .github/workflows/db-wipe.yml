@@ -1,0 +1,109 @@
+name: DB-Wipe (Produktion)
+
+# Einmaliger, manueller Full-Wipe der Produktionsdatenbank: leert ALLE
+# Tabellen des Schemas public ausser "user" (Konten bleiben erhalten)
+# und "doctrine_migration_versions" (damit der naechste Deploy keine
+# Migrationen erneut anstoesst). Damit verschwinden auch places,
+# activities, accommodations, trips, plaene, Abos, Rechnungen,
+# Geo-Import-Laeufe und die Messenger-Queue inklusive der offenen
+# Failed-Messages. Referenzdaten (country, region, data_source) werden
+# beim naechsten Geo-Import per findOrCreate automatisch neu angelegt.
+#
+# Start nur manuell ueber den "Run workflow"-Button in der Actions-Ansicht
+# mit dem Bestaetigungswort RESET. Vor der Loeschung legt der Workflow ein
+# komprimiertes pg_dump-Backup unter backups/ (unterhalb des DEPLOY_PATH)
+# auf dem VPS ab.
+# Stand: 20.12.2026
+# Benoetigt dieselben Secrets wie deploy.yml:
+#   SSH_HOST, SSH_PORT, SSH_USER, SSH_PRIVATE_KEY, DEPLOY_PATH
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Bestaetigungswort RESET eingeben'
+        required: true
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  # Nie gleichzeitig mit einem Deployment (deploy.yml) ausfuehren
+  group: deployment-production
+  cancel-in-progress: false
+
+jobs:
+  db-wipe:
+    name: Backup anlegen, dann alle Tabellen ausser user leeren
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: SSH-Zugang einrichten
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Bestaetigungswort pruefen
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "RESET" ]; then
+            echo "::error::Bestaetigungswort fehlt oder ist falsch. Ohne die exakte Eingabe von RESET wird nichts geloescht." >&2
+            exit 1
+          fi
+          echo "Bestaetigung erhalten, fahre fort."
+
+      - name: Backup anlegen, dann alle Tabellen ausser user leeren
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          set -a
+          . ./.env
+          set +a
+          echo '--- Vorher: Zeilenzahlen je Tabelle (exakt) ---'
+          docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+          SELECT format('SELECT %L AS tabelle, COUNT(*) AS zeilen FROM public.%I;', tablename)
+          FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename
+          \gexec
+          SQL
+          echo '--- Backup (pg_dump, komprimiert) ---'
+          mkdir -p backups
+          backup="backups/pre-wipe-$(date +%F-%H%M).sql.gz"
+          docker compose exec -T database pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzip > "$backup"
+          ls -lh "$backup"
+          echo '--- Wipe: ein einziges TRUNCATE ueber alle Tabellen ausser user und doctrine_migration_versions ---'
+          docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT format('TRUNCATE TABLE %s RESTART IDENTITY',
+                        string_agg(format('public.%I', tablename), ', '))
+          FROM pg_tables
+          WHERE schemaname = 'public'
+            AND tablename NOT IN ('user', 'doctrine_migration_versions')
+          \gexec
+          SQL
+          echo '--- Nachher: Zeilenzahlen je Tabelle (exakt) ---'
+          docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<'SQL'
+          SELECT format('SELECT %L AS tabelle, COUNT(*) AS zeilen FROM public.%I;', tablename)
+          FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename
+          \gexec
+          SQL
+          users=$(docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t -A -c 'SELECT COUNT(*) FROM "user"')
+          echo "Konten in der Tabelle user nach dem Wipe: $users"
+          if [ "$users" -le 0 ]; then
+            echo 'FEHLER: Die Tabelle user ist leer; der Wipe hat sie unerwartet erreicht.' >&2
+            exit 1
+          fi
+          echo 'Wipe abgeschlossen: alle Tabellen ausser user geleert, Konten unveraendert.'
+          REMOTE
