@@ -14,9 +14,15 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * CC licensed or public domain; the concrete license is returned per file
  * and stored with the attribution). No invented metadata: license and
  * author come from the extmetadata of the file itself.
+ *
+ * Lookup strategies: concrete file title (e.g. Wikidata P18), geo search
+ * around the destination coordinates, category files (e.g. Wikidata P373)
+ * and the text search as last resort.
  */
 final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
 {
+    private const string USER_AGENT = 'YourTrip/1.0 (contact: info@yourtrip.eu)';
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly LoggerInterface $logger,
@@ -26,15 +32,76 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
 
     public function findImage(string $destinationName, string $country): ?LicensedImage
     {
-        $params = [
-            'action' => 'query',
-            'format' => 'json',
+        $pages = $this->query([
             'generator' => 'search',
             'gsrsearch' => sprintf('%s %s filetype:bitmap', $destinationName, $country),
             'gsrnamespace' => 6,
             'gsrlimit' => 10,
+        ]);
+
+        return $this->firstLicensedImage($pages);
+    }
+
+    public function findImageByFileTitle(string $fileTitle): ?LicensedImage
+    {
+        $title = trim($fileTitle);
+
+        if ($title === '') {
+            return null;
+        }
+
+        $pages = $this->query([
+            'titles' => str_starts_with($title, 'File:') ? $title : sprintf('File:%s', $title),
+        ]);
+
+        return $this->firstLicensedImage($pages);
+    }
+
+    public function findImageByCoordinates(float $latitude, float $longitude): ?LicensedImage
+    {
+        $pages = $this->query([
+            'generator' => 'geosearch',
+            'ggscoord' => sprintf('%.6f|%.6f', $latitude, $longitude),
+            'ggsradius' => 10000,
+            'ggsnamespace' => 6,
+            'ggslimit' => 50,
+            'ggsprimary' => 'primary',
+        ]);
+
+        return $this->firstLicensedImage($pages, requireBitmap: true);
+    }
+
+    public function findImageByCommonsCategory(string $category): ?LicensedImage
+    {
+        $categoryName = trim(trim($category), ':');
+        $categoryName = preg_replace('/^Category:/i', '', $categoryName) ?? $categoryName;
+
+        if ($categoryName === '') {
+            return null;
+        }
+
+        $pages = $this->query([
+            'generator' => 'categorymembers',
+            'gcmtitle' => sprintf('Category:%s', $categoryName),
+            'gcmtype' => 'file',
+            'gcmlimit' => 50,
+        ]);
+
+        return $this->firstLicensedImage($pages, requireBitmap: true);
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function query(array $params): array
+    {
+        $params += [
+            'action' => 'query',
+            'format' => 'json',
             'prop' => 'imageinfo',
-            'iiprop' => 'url|extmetadata',
+            'iiprop' => 'url|extmetadata|mime',
             'iiurlwidth' => 1200,
         ];
 
@@ -42,18 +109,18 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
             $response = $this->httpClient->request('GET', $this->endpoint, [
                 'query' => $params,
                 'timeout' => 5,
-                'headers' => ['User-Agent' => 'YourTrip/1.0 (contact: info@yourtrip.eu)'],
+                'headers' => ['User-Agent' => self::USER_AGENT],
             ]);
             $raw = $response->getContent(throw: false);
         } catch (\Throwable $exception) {
-            // Jede Transport-/Konfigurationsursache: Startseite läuft ohne Bild weiter.
+            // Jede Transport-/Konfigurationsursache: die Seite läuft ohne Bild weiter.
             $this->logger->info('Wikimedia Commons request failed.', ['exception' => $exception->getMessage()]);
 
-            return null;
+            return [];
         }
 
         if ($raw === '') {
-            return null;
+            return [];
         }
 
         try {
@@ -62,27 +129,43 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
         } catch (\JsonException) {
             $this->logger->info('Wikimedia Commons returned invalid JSON.');
 
-            return null;
+            return [];
         }
 
         $query = is_array($decoded) ? ($decoded['query'] ?? null) : null;
         $pages = is_array($query) ? ($query['pages'] ?? null) : null;
-        if (!is_array($pages) || $pages === []) {
-            return null;
+
+        if (!is_array($pages)) {
+            return [];
         }
 
-        foreach ($pages as $page) {
-            if (!is_array($page)) {
-                continue;
-            }
+        /** @var list<array<string, mixed>> $result */
+        $result = array_values(array_filter($pages, 'is_array'));
 
+        return $result;
+    }
+
+    /**
+     * Picks the first page with a usable, freely licensed image.
+     *
+     * @param list<array<string, mixed>> $pages
+     */
+    private function firstLicensedImage(array $pages, bool $requireBitmap = false): ?LicensedImage
+    {
+        foreach ($pages as $page) {
             $imageInfos = $page['imageinfo'] ?? null;
             $imageInfo = is_array($imageInfos) && isset($imageInfos[0]) && is_array($imageInfos[0]) ? $imageInfos[0] : null;
+
             if ($imageInfo === null) {
                 continue;
             }
 
+            if ($requireBitmap && is_string($imageInfo['mime'] ?? null) && !str_starts_with($imageInfo['mime'], 'image/')) {
+                continue;
+            }
+
             $thumbUrl = $imageInfo['thumburl'] ?? ($imageInfo['url'] ?? null);
+
             if (!is_string($thumbUrl) || $thumbUrl === '') {
                 continue;
             }
