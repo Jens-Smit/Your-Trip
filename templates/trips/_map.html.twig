@@ -8,7 +8,7 @@
             <div class="flex items-center gap-2">
                 <button type="button" id="trip-map-legend-toggle" class="btn btn-secondary btn-sm" aria-pressed="true" aria-controls="trip-map-legend">Legende ausblenden</button>
                 <button type="button" id="trip-map-transit-toggle" class="btn btn-secondary btn-sm" aria-pressed="false" hidden>Haltestellen anzeigen</button>
-                <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+                <span class="text-[11px] text-muted">© OpenStreetMap (ODbL) · Kartendarstellung © CARTO</span>
             </div>
         </div>
         <div id="trip-map" class="trip-map-leaflet" role="img" aria-label="OpenStreetMap-Karte von {{ map.destinationName }} mit Orten der Reise"></div>
@@ -41,7 +41,7 @@
             <span class="inline-flex items-center gap-1.5">🚏 Haltestellen (zuschaltbar)</span>
         </div>
         <p class="text-xs text-muted mt-2">
-            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL), Kartendarstellung © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>.
             {% if map.hasRoutedRoutes %}Verbindungen sind berechnete Strecken (OpenRouteService); ohne Routing-Daten gelten sie als Luftlinien.{% else %}Verbindungen sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.{% endif %}
             {% if route_mode is defined and route_mode %}<br>Verbindung gemäß Fortbewegung: {{ route_mode }}.{% endif %}
         </p>
