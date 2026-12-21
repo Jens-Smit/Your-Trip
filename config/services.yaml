@@ -17,6 +17,8 @@ parameters:
     env(REGISTRATION_LIMIT_PER_HOUR): 5
     # M4: Modell des Aktivitaets-Seeders (KI-Vorschlaege fuer duenne Ziele).
     env(AI_SEEDER_MODEL): 'mistral-small-latest'
+    # SR-6/7: Modell der Kommentar-Moderation (Mistral Small reicht, ~200-300 Tokens je Kommentar).
+    env(AI_MODERATION_MODEL): 'mistral-small-latest'
     app.geonames.min_request_interval_ms: 1200
     app.overpass.min_request_interval_ms: 2000
     app.photon.min_request_interval_ms: 1200

@@ -33,6 +33,16 @@
     <div class="card bg-secondary-soft flex flex-col justify-center items-start">
         <h2 class="text-xl mb-2">Deine Reise, dein Weg</h2>
         <p class="text-sm text-muted mb-5">Erstelle einen individuellen Entwurf mit deinen Terminen, Interessen und deinem Budget.</p>
+        <div class="mb-4">
+            {{ include('activity/_like_button.html.twig', {
+                activity: { id: destination.id, likeCount: destination.likeCount },
+                like_route: 'app_destination_like',
+                like_params: { slug: destination.slug },
+                token_id: 'destination_like_' ~ destination.slug,
+                liked: likedDestination,
+                like_count: destination.likeCount,
+            }) }}
+        </div>
         {% if app.user %}
             <a class="btn btn-accent" href="{{ path('app_plan_new', { destination: destination.name }) }}">Reise nach {{ destination.name }} planen</a>
         {% else %}
@@ -41,6 +51,8 @@
         {% endif %}
     </div>
 </div>
+
+{{ include('activity/_map.html.twig') }}
 
 <section class="mb-10">
     <div class="section-header">
@@ -72,18 +84,26 @@
             {% endfor %}
         </nav>
     {% endif %}
-    <div class="card-grid card-grid-3">
-        {% for activity in activities %}
-            <article class="card">
-                <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
-                {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
-                <h3>{{ activity.name }}</h3>
-            </article>
-        {% else %}
-            <p class="empty-state">Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
+    {% if activities is not empty %}
+        {% for categoryValue, categoryActivities in activitiesByCategory %}
+            <div class="mb-8">
+                <h3 class="text-lg font-semibold mb-3">{{ categoryLabels[categoryValue] ?? categoryValue }}</h3>
+                <div class="card-grid card-grid-3">
+                    {% for activity in categoryActivities %}
+                        <article class="card">
+                            <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
+                            {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
+                            <h3>{{ activity.name }}</h3>
+                            <a class="text-link mt-3" href="{{ path('app_activity_show', { id: activity.id }) }}">Details ansehen →</a>
+                        </article>
+                    {% endfor %}
+                </div>
+            </div>
         {% endfor %}
-    </div>
-    <p class="text-xs text-muted mt-4">Aktivitäten basieren auf OpenStreetMap-Daten (ODbL). Als „KI-Vorschlag“ markierte Einträge wurden von der KI (Mistral AI) ergänzt und sollten vor Ort geprüft werden.</p>
+    {% else %}
+        <p class="empty-state">Für diese Destination liegen noch keine Aktivitäten vor – sie werden automatisch über die OpenStreetMap-API nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
+    {% endif %}
+    <p class="text-xs text-muted mt-4">Aktivitäten basieren auf OpenStreetMap-Daten (ODbL) und werden nach Likes und Informationsumfang gerankt. Als „KI-Vorschlag“ markierte Einträge wurden von der KI (Mistral AI) ergänzt und sollten vor Ort geprüft werden.</p>
 </section>
 
 {% if affiliateOffers %}
@@ -101,4 +121,8 @@
         </div>
     </section>
 {% endif %}
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/social.js') }}" defer></script>
 {% endblock %}

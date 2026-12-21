@@ -50,31 +50,44 @@
     <a href="{{ path('app_destination_index') }}" class="text-link">Reiseziele entdecken →</a>
 </div>
 
-<div class="card-grid card-grid-3">
-    {% for activity in activities %}
-        <article class="card flex flex-col justify-between">
-            <div>
-                <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
-                {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
-                <h3 class="text-base">{{ activity.name }}</h3>
+{{ include('activity/_map.html.twig') }}
+
+{% if activities is not empty %}
+    {% for categoryValue, categoryActivities in activitiesByCategory %}
+        <section class="mb-10" id="category-{{ categoryValue }}">
+            <div class="section-header">
+                <div><p class="eyebrow">Kategorie</p><h2 class="section-heading">{{ categoryLabels[categoryValue] ?? categoryValue }}</h2></div>
             </div>
-            <a href="{{ path('app_destination_show', { slug: activity.destination.slug }) }}" class="mt-4 text-xs font-semibold text-accent-hover hover:underline">
-                {{ activity.destination.name }}, {{ activity.destination.country }} →
-            </a>
-        </article>
-    {% else %}
-        <div class="empty-state">
-            {% if enrichmentTriggered %}
-                <p>Für dieses Reiseziel liegen noch keine Aktivitäten vor – fehlende oder veraltete Daten werden automatisch über OpenStreetMap (Overpass/Photon) nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
-            {% else %}
-                <p>Keine Aktivitäten gefunden. Passe die Suche an oder <a href="{{ path('app_activity_index') }}" class="font-semibold underline">zeige alle Aktivitäten</a>.</p>
-            {% endif %}
-        </div>
+            <div class="card-grid card-grid-3">
+                {% for activity in categoryActivities %}
+                    <article class="card flex flex-col justify-between">
+                        <div>
+                            <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
+                            {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
+                            <h3 class="text-base">{{ activity.name }}</h3>
+                            {{ include('activity/_like_button.html.twig', { activity: activity, liked: likedActivityIds[activity.id] ?? false }) }}
+                        </div>
+                        <a href="{{ path('app_activity_show', { id: activity.id }) }}" class="mt-4 text-xs font-semibold text-accent-hover hover:underline">
+                            {{ activity.destination.name }}, {{ activity.destination.country }} →
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
     {% endfor %}
-</div>
-<p class="text-xs text-muted mt-4">Als „KI-Vorschlag“ markierte Einträge wurden von der KI (Mistral AI) für dünn bestückte Reiseziele ergänzt und sollten vor Ort geprüft werden.</p>
+{% else %}
+    <div class="empty-state">
+        {% if enrichmentTriggered %}
+            <p>Für dieses Reiseziel liegen noch keine Aktivitäten vor – fehlende oder veraltete Daten werden automatisch über OpenStreetMap (Overpass/Photon) nachgeladen. Lade die Seite in wenigen Augenblicken erneut.</p>
+        {% else %}
+            <p>Keine Aktivitäten gefunden. Passe die Suche an oder <a href="{{ path('app_activity_index') }}" class="font-semibold underline">zeige alle Aktivitäten</a>.</p>
+        {% endif %}
+    </div>
+{% endif %}
+<p class="text-xs text-muted mt-4">Ranking: zuerst Likes, dann Informationsumfang. Als „KI-Vorschlag“ markierte Einträge wurden von der KI (Mistral AI) für dünn bestückte Reiseziele ergänzt und sollten vor Ort geprüft werden.</p>
 {% endblock %}
 
 {% block javascripts %}
     <script src="{{ asset('js/live-search.js') }}" defer></script>
+    <script src="{{ asset('js/social.js') }}" defer></script>
 {% endblock %}

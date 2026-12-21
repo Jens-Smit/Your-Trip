@@ -81,5 +81,12 @@ jobs:
             echo 'FEHLER: Laeufe haengen im Status running fest; der Fehlerpfad des Enrichment-Handlers ist gestoert (siehe 20.12.2026: 210 verdeckte Fehler).' >&2
             exit 1
           fi
+          echo '--- Kommentar-Moderation ---'
+          stale_comments="$(docker compose exec -T database psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t -A -c "SELECT COUNT(*) FROM activity_comment WHERE status = 'pending' AND created_at < now() - interval '48 hours'")"
+          echo "Pending-Kommentare aelter als 48 Stunden: ${stale_comments:-unbekannt}"
+          if [ "${stale_comments:-1}" != "0" ]; then
+            echo 'FEHLER: Kommentar-Moderation hat einen Backlog; Kommentare bleiben unmoderiert unsichtbar.' >&2
+            exit 1
+          fi
           echo 'Produktions-Checks in Ordnung.'
           REMOTE

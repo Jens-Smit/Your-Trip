@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Kommentar-Moderation – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Kommentar-Moderation</h1>
+
+<p class="muted">
+    Warteschlange der Aktivitätskommentare mit Status, Moderationsgrund und
+    Meldungen. Ab drei Meldungen wird ein Kommentar hier hervorgehoben.
+    Einsprüche sollten zeitnah (Ziel: innerhalb von 72 Stunden) entschieden werden.
+</p>
+
+<div class="mb-6 flex gap-3">
+    <a class="{{ status == '' ? 'category-chip-active' : '' }}" href="{{ path('app_admin_comments_index') }}">Alle</a>
+    <a class="{{ status == 'pending' ? 'category-chip-active' : '' }}" href="{{ path('app_admin_comments_index', { status: 'pending' }) }}">Offen</a>
+    <a class="{{ status == 'approved' ? 'category-chip-active' : '' }}" href="{{ path('app_admin_comments_index', { status: 'approved' }) }}">Genehmigt</a>
+    <a class="{{ status == 'rejected' ? 'category-chip-active' : '' }}" href="{{ path('app_admin_comments_index', { status: 'rejected' }) }}">Abgelehnt</a>
+</div>
+
+{% for comment in comments %}
+    <div class="card mb-4 {{ comment.reportedCount >= 3 ? 'border-status-warning' : '' }}">
+        <p class="text-sm text-content">{{ comment.text }}</p>
+        <p class="text-xs text-muted mt-2">
+            Status: <strong>{{ comment.status }}</strong>
+            {% if comment.moderationReason %} · Grund: {{ comment.moderationReason }}{% endif %}
+            · Meldungen: {{ comment.reportedCount }}{% if comment.reportedCount >= 3 %} (Schwelle erreicht){% endif %}
+            · Aktivität: <a href="{{ path('app_activity_show', { id: comment.activity.id }) }}">{{ comment.activity.name }}</a>
+            · Autor: {{ comment.user.email }}
+            · {{ comment.createdAt|date('d.m.Y H:i') }}
+        </p>
+        {% if comment.reportedCount >= 3 %}<p class="text-xs text-warning mt-1">Mehrfach gemeldet – manuelle Prüfung erforderlich.</p>{% endif %}
+        <div class="flex gap-3 mt-3">
+            <form method="post" action="{{ path('app_admin_comments_approve', { id: comment.id }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin_comment_approve_' ~ comment.id) }}">
+                <button type="submit" class="btn btn-sm btn-accent">Veröffentlichen</button>
+            </form>
+            <form method="post" action="{{ path('app_admin_comments_reject', { id: comment.id }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin_comment_reject_' ~ comment.id) }}">
+                <input type="hidden" name="reason" value="{{ comment.moderationReason ?? 'low_value' }}">
+                <button type="submit" class="btn btn-sm btn-secondary">Ablehnen</button>
+            </form>
+            <form method="post" action="{{ path('app_admin_comments_delete', { id: comment.id }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin_comment_delete_' ~ comment.id) }}">
+                <button type="submit" class="btn btn-sm btn-secondary">Löschen</button>
+            </form>
+        </div>
+    </div>
+{% else %}
+    <p class="empty-state">Keine Kommentare in dieser Ansicht.</p>
+{% endfor %}
+
+<p><a href="{{ path('app_admin_destinations_index') }}">Zum Destination-Manager</a></p>
+{% endblock %}

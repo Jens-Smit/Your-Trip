@@ -12,6 +12,7 @@ use App\Message\FetchDestinationImagesMessage;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\GeoImportRunRepository;
+use App\Service\Ranking\RankingService;
 use App\Tourism\AiActivitySeeder;
 use App\Tourism\DestinationEnrichmentService;
 use Doctrine\DBAL\Connection;
@@ -32,6 +33,7 @@ final class EnrichDestinationHandler
         private readonly AiActivitySeeder $activitySeeder,
         private readonly Connection $connection,
         private readonly MessageBusInterface $messageBus,
+        private readonly RankingService $rankingService,
         private readonly LoggerInterface $logger,
         /** M4: minimum activity count a destination should reach before AI seeding kicks in. */
         #[Autowire(param: 'app.enrich.min_activities')]
@@ -121,6 +123,20 @@ final class EnrichDestinationHandler
         $run->setDetail($result);
         $run->markCompleted();
         $this->runRepository->save($run);
+
+        // SR-4: Ranking erst nach dem Flush der Anreicherung auffrischen,
+        // damit der Lauf selbst nicht blockiert wird.
+        try {
+            $this->rankingService->recomputeDestinationAndActivities(
+                $destination,
+                new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+            );
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Ranking recomputation after enrichment failed (non-blocking).', [
+                'slug' => $destination->getSlug(),
+                'exception' => $exception->getMessage(),
+            ]);
+        }
     }
     /**
      * Markiert den Lauf als failed, unabhaengig vom Zustand des EntityManagers.

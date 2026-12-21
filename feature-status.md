@@ -88,5 +88,6 @@
 | SEO-Grundlagen | tested | Meta-Description, Canonical, Open Graph, robots.txt, Sitemap, saubere 404-Seite (AP-11) |
 | Accessibility-Basics | implemented | Skip-Link, ARIA-Label/Alert, `lang`; vollständiges Audit bleibt Betreiber (AP-11) |
 | Produkt-/KI-Metriken | tested | `app:metrics:report`, nur aggregierte Zähler ohne personenbezogene Daten (AP-11) |
+| Social Ranking: Likes, Kategorien-Ranking, Karten und Kommentar-Moderation | tested | Likes (ActivityLike/DestinationLike, Unique je Nutzer, transaktionale Zaehler), Ranking likeCount > rankScore (infoScore + Kommentar-Bonus - Moderations-Penalty mit 30-Tage-Abbau) in allen Listen inkl. KI-Prompt-Pool (Limit 60), Kategorien-Gruppierung und Leaflet-Karte mit Kategorie-Layern (Marker-Cap 300), Kommentar-Pruefung ueber `CommentModerationAgent` (Mistral, striktes JSON, Fallback pending) mit Einzelpruefung per Messenger und taeglichem `app:comments:moderate --stale`, Admin-Queue unter /admin/comments, Melde-Schwelle 3, DSE-Abschnitt zu nutzergenerierten Inhalten, Loeschung abgelehnter Kommentare nach 90 Tagen; Migration `Version20261221120000`, Initialbefuellung `app:ranking:recompute` |
 | Dependency-Management | implemented | Update-/Security-Strategie dokumentiert (`docs/DEPENDENCY_MANAGEMENT.md`); `composer audit` in CI (AP-11) |
 

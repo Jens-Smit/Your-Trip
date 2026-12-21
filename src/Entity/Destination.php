@@ -111,6 +111,15 @@ class Destination
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $descriptionFetchedAt = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $likeCount = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $infoScore = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $rankScore = 0;
+
     /** @var Collection<int, Place> */
     #[ORM\OneToMany(mappedBy: 'destination', targetEntity: Place::class, orphanRemoval: true)]
     private Collection $places;
@@ -411,5 +420,45 @@ class Destination
     {
         $this->descriptionDataSource = $source;
         $this->descriptionFetchedAt = $fetchedAt;
+    }
+
+    public function getLikeCount(): int
+    {
+        return $this->likeCount;
+    }
+
+    public function setLikeCount(int $likeCount): void
+    {
+        $this->likeCount = max(0, $likeCount);
+    }
+
+    public function incrementLikeCount(): void
+    {
+        ++$this->likeCount;
+    }
+
+    public function decrementLikeCount(): void
+    {
+        $this->likeCount = max(0, $this->likeCount - 1);
+    }
+
+    public function getInfoScore(): int
+    {
+        return $this->infoScore;
+    }
+
+    public function setInfoScore(int $infoScore): void
+    {
+        $this->infoScore = max(0, min(100, $infoScore));
+    }
+
+    public function getRankScore(): int
+    {
+        return $this->rankScore;
+    }
+
+    public function setRankScore(int $rankScore): void
+    {
+        $this->rankScore = $rankScore;
     }
 }
