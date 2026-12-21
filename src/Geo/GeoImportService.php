@@ -29,7 +29,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
  * the external identifier when one is available; records with a manual
  * override are never updated by automated imports.
  */
-final class GeoImportService
+class GeoImportService
 {
     public function __construct(
         private readonly GeoDataGatewayInterface $gateway,
@@ -49,7 +49,7 @@ final class GeoImportService
     }
 
     /**
-     * @return array{countries: int}
+     * @return array{countries: int, isoCodes: list<string>}
      */
     public function importCountries(string $continentCode, GeoImportRun $run): array
     {
@@ -57,9 +57,11 @@ final class GeoImportService
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 
         $records = $this->gateway->findCountries($continentCode);
+        $isoCodes = [];
         foreach ($records as $record) {
             $country = $this->upsertCountry($record, $source, $now);
             $country->setLastSyncedAt($now);
+            $isoCodes[] = $country->getIsoCode();
             $run->incrementCountries();
             $this->logger->info('Imported country.', ['iso' => $country->getIsoCode()]);
         }
@@ -67,7 +69,7 @@ final class GeoImportService
         $source->markRun($now);
         $this->entityManager->flush();
 
-        return ['countries' => count($records)];
+        return ['countries' => count($records), 'isoCodes' => $isoCodes];
     }
 
     /**

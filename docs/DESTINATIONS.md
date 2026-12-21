@@ -86,10 +86,17 @@ erfundenen Beschreibungen.
 
 ### Umgebung
 
-- `GEONAMES_USERNAME` – kostenloser GeoNames-Account
-  (https://www.geonames.org/login); ohne Username schlägt der Geo-Import
-  mit einer klaren Fehlermeldung fehl (Gateway wirft `GeoImportException`).
-  Die einzelne On-Demand-Suche kann in diesem Fall über Photon laufen.
+- `GEONAMES_USERNAME` – Benutzername des vorhandenen kostenlosen
+  GeoNames-Accounts (https://www.geonames.org/login). Ohne Username wirft
+  der Gateway eine nicht-retrybare `GeoImportException` und Messenger
+  wiederholt die Anfrage nicht; die einzelne On-Demand-Suche läuft dann
+  über den Photon-Fallback. Ein Länder-/Regions-/Städte-Bulkimport ist
+  ohne GeoNames nicht möglich (Photon ist kein Bulk-Ersatz).
+- `GEONAMES_MAX_REQUESTS_PER_HOUR` – geteiltes Stundenbudget (Standard 900
+  von maximal 1.000 Credits/Stunde des kostenlosen Dienstes), das über den
+  cache-basierten `geonames_hourly_limiter` für alle Worker und Prozesse
+  gilt. Zusätzlich liegt zwischen zwei Requests ein Mindestintervall von
+  3.600 ms (`app.geonames.min_request_interval_ms`).
 - `OVERPASS_ENDPOINT` – Overpass-Endpoint (Standard:
   `https://overpass-api.de/api/interpreter`).
 - `PHOTON_BASE_URL` – optionaler Photon-Endpoint (Standard:
