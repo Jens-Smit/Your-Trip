@@ -7,6 +7,8 @@ namespace App\Wiki;
 use App\Wiki\Contract\WikipediaGatewayInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -23,15 +25,39 @@ final class WikipediaGateway implements WikipediaGatewayInterface
         private readonly LoggerInterface $logger,
         #[Autowire(env: 'WIKIPEDIA_API_ENDPOINT')]
         private readonly string $endpoint = 'https://de.wikipedia.org/w/api.php',
+        #[Autowire(service: 'cache.app')]
+        private readonly ?CacheInterface $cache = null,
     ) {
     }
 
     public function findExtract(string $articleTitle): ?string
     {
-        if (trim($articleTitle) === '') {
+        $title = trim($articleTitle);
+
+        if ($title === '') {
             return null;
         }
 
+        // Phase 3: identische Lookups cachen (24 h positive, 1 h negative
+        // Ergebnisse), damit wiederholte Anreicherungslaeufe die oeffentliche
+        // API nicht mit denselben Abfragen belasten.
+        if ($this->cache === null) {
+            return $this->fetchExtract($title);
+        }
+
+        $key = 'wikipedia.extract.'.hash('sha256', mb_strtolower($title));
+        $cached = $this->cache->get($key, function (ItemInterface $item) use ($title): string {
+            $extract = $this->fetchExtract($title);
+            $item->expiresAfter($extract !== null ? 86400 : 3600);
+
+            return $extract ?? '';
+        });
+
+        return $cached === '' ? null : $cached;
+    }
+
+    private function fetchExtract(string $articleTitle): ?string
+    {
         try {
             $response = $this->httpClient->request('GET', $this->endpoint, [
                 'query' => [

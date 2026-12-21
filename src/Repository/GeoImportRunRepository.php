@@ -18,6 +18,29 @@ class GeoImportRunRepository extends ServiceEntityRepository
         parent::__construct($registry, GeoImportRun::class);
     }
 
+    /**
+     * Phase 6: Laufstatistik je Datenquelle (Erfolg/Fehlschlag) fuer die
+     * Fehlerquote je Provider; nur aggregierte Zaehler.
+     *
+     * @return list<array{source: string, status: string, runs: int}>
+     */
+    public function countRunsByStatusPerSource(?\DateTimeImmutable $since = null): array
+    {
+        $queryBuilder = $this->createQueryBuilder('r')
+            ->select('r.sourceKey AS source, r.status AS status, COUNT(r.id) AS runs')
+            ->groupBy('r.sourceKey', 'r.status')
+            ->orderBy('r.sourceKey', 'ASC');
+
+        if ($since !== null) {
+            $queryBuilder->andWhere('r.startedAt >= :since')->setParameter('since', $since);
+        }
+
+        /** @var list<array{source: string, status: string, runs: int}> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
+
     public function save(GeoImportRun $run): void
     {
         $this->getEntityManager()->persist($run);

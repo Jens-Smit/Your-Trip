@@ -48,7 +48,17 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $result = $this->enrichmentService->enrich($destination, $run);
 
-        self::assertSame(['places' => 2, 'accommodations' => 1, 'activities' => 1, 'offers' => 0, 'transit_stops' => 0, 'skipped' => false], $result);
+        self::assertSame(2, $result['places']);
+        self::assertSame(1, $result['accommodations']);
+        self::assertSame(1, $result['activities']);
+        self::assertSame(0, $result['offers']);
+        self::assertSame(0, $result['transit_stops']);
+        self::assertFalse($result['skipped']);
+        self::assertSame(2, $result['found_pois']);
+        self::assertSame(1, $result['found_accommodations']);
+        self::assertSame(1, $result['found_activities']);
+        self::assertSame(5, $result['requests'], 'Ein Gateway-Abruf je Kategorie.');
+        self::assertSame(0, $result['updated_places']);
 
         $run2 = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $second = $this->enrichmentService->enrich($destination, $run2, force: true);
@@ -56,6 +66,10 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         self::assertSame(0, $second['places'], 'POIs dürfen nicht dupliziert werden.');
         self::assertSame(0, $second['accommodations'], 'Unterkuenfte dürfen nicht dupliziert werden.');
         self::assertSame(0, $second['activities'], 'Aktivitaeten dürfen nicht dupliziert werden.');
+        self::assertSame(2, $second['updated_places'], 'Bestehende Places werden aktualisiert, nicht neu angelegt.');
+        self::assertSame(1, $second['updated_accommodations']);
+        self::assertSame(1, $second['updated_activities']);
+        self::assertSame(5, $second['requests']);
 
         $this->entityManager()->clear();
         $reloaded = $this->destinationRepository()->findOneBySlugIncludingUnpublished($destination->getSlug());
@@ -171,7 +185,12 @@ final class DestinationEnrichmentServiceTest extends FunctionalTestCase
         $run = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, $destination->getSlug());
         $result = $this->enrichmentService->enrich($destination, $run);
 
-        self::assertSame(['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0, 'skipped' => false], $result);
+        self::assertSame(0, $result['places']);
+        self::assertSame(0, $result['accommodations']);
+        self::assertSame(0, $result['activities']);
+        self::assertSame(0, $result['offers']);
+        self::assertSame(0, $result['transit_stops']);
+        self::assertFalse($result['skipped']);
         self::assertNull($destination->getLastEnrichedAt());
         self::assertFalse($this->enrichmentService->isFresh($destination));
     }

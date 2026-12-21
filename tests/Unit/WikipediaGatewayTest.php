@@ -7,6 +7,7 @@ namespace App\Tests\Unit;
 use App\Wiki\WikipediaGateway;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -51,5 +52,43 @@ final class WikipediaGatewayTest extends TestCase
         $gateway = new WikipediaGateway($client, new NullLogger(), 'https://de.wikipedia.test/w/api.php');
 
         self::assertNull($gateway->findExtract('  '));
+    }
+
+
+    public function testRepeatedExtractLookupsAreServedFromCache(): void
+    {
+        $calls = 0;
+        $client = new MockHttpClient(static function () use (&$calls): MockResponse {
+            ++$calls;
+
+            return new MockResponse(json_encode([
+                'query' => ['pages' => [1 => ['extract' => 'Kiel ist die Landeshauptstadt.']]],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikipediaGateway($client, new NullLogger(), 'https://de.wikipedia.test/w/api.php', new ArrayAdapter());
+
+        $first = $gateway->findExtract('Kiel');
+        $second = $gateway->findExtract('Kiel');
+
+        self::assertSame('Kiel ist die Landeshauptstadt.', $first);
+        self::assertSame($first, $second);
+        self::assertSame(1, $calls, 'Phase 3: identische Lookups duerfen die API nicht erneut fragen.');
+    }
+
+    public function testMissingExtractIsNegativelyCached(): void
+    {
+        $calls = 0;
+        $client = new MockHttpClient(static function () use (&$calls): MockResponse {
+            ++$calls;
+
+            return new MockResponse(json_encode(['query' => ['pages' => []]], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikipediaGateway($client, new NullLogger(), 'https://de.wikipedia.test/w/api.php', new ArrayAdapter());
+
+        self::assertNull($gateway->findExtract('Nirgendwo'));
+        self::assertNull($gateway->findExtract('Nirgendwo'));
+        self::assertSame(1, $calls);
     }
 }

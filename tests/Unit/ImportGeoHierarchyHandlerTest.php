@@ -27,6 +27,7 @@ final class ImportGeoHierarchyHandlerTest extends TestCase
         $importService->expects(self::once())->method('importCountries')->willReturn([
             'countries' => 2,
             'isoCodes' => ['DE', 'FR'],
+            'requests' => 1,
         ]);
 
         $savedRuns = [];

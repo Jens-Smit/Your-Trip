@@ -173,4 +173,33 @@ final class WikimediaCommonsGatewayTest extends TestCase
         self::assertNotNull($image);
         self::assertSame('https://upload.wikimedia.org/cat.jpg', $image->url);
     }
+
+
+    public function testCarriesPageTitleForPlausibilityChecks(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'query' => [
+                    'pages' => [
+                        7 => [
+                            'title' => 'File:Luebeck Holstentor.jpg',
+                            'imageinfo' => [[
+                                'thumburl' => 'https://upload.wikimedia.org/holstentor.jpg',
+                                'extmetadata' => [
+                                    'LicenseShortName' => ['value' => 'CC BY-SA 4.0'],
+                                    'Artist' => ['value' => 'Max Mustermann'],
+                                ],
+                            ]],
+                        ],
+                    ],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikimediaCommonsGateway($client, new NullLogger(), 'https://commons.test/w/api.php');
+        $image = $gateway->findImage('Luebeck', 'Deutschland');
+
+        self::assertNotNull($image);
+        self::assertSame('File:Luebeck Holstentor.jpg', $image->title);
+    }
 }

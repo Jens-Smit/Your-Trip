@@ -6,6 +6,8 @@ namespace App\Tests\Functional;
 
 use App\Command\MetricsReportCommand;
 use App\Entity\Accommodation;
+use App\Entity\DataSource;
+use App\Entity\GeoImportRun;
 use App\Entity\Trip;
 use App\Entity\TripActivity;
 use App\Entity\TripDay;
@@ -51,5 +53,30 @@ final class MetricsReportTest extends FunctionalTestCase
         $output = $tester->getDisplay();
         self::assertStringContainsString('Uebernommene Mahlzeiten gesamt: 1', $output);
         self::assertStringContainsString('Uebernommene Unterkuenfte gesamt: 1', $output);
+    }
+
+
+    public function testReportContainsProviderRunStats(): void
+    {
+        $entityManager = $this->entityManager();
+
+        $completed = new GeoImportRun(GeoImportRun::SCOPE_COUNTRY, DataSource::GEONAMES, 'DE');
+        $completed->markCompleted();
+        $entityManager->persist($completed);
+
+        $failed = new GeoImportRun(GeoImportRun::SCOPE_ENRICH, DataSource::OPENSTREETMAP, 'lissabon');
+        $failed->markFailed('Overpass-Fehler (Code 22)');
+        $entityManager->persist($failed);
+
+        $entityManager->flush();
+
+        $command = self::getContainer()->get(MetricsReportCommand::class);
+        \assert($command instanceof MetricsReportCommand);
+        $tester = new CommandTester($command);
+        $tester->execute([]);
+
+        $output = $tester->getDisplay();
+        self::assertStringContainsString('Provider-Laeufe (7 Tage) geonames: 1 erfolgreich, 0 fehlgeschlagen (Fehlerquote 0.0%)', $output);
+        self::assertStringContainsString('Provider-Laeufe (7 Tage) openstreetmap: 0 erfolgreich, 1 fehlgeschlagen (Fehlerquote 100.0%)', $output);
     }
 }

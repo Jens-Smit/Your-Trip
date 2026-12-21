@@ -8,6 +8,7 @@ use App\Entity\TripActivity;
 use App\Repository\AiGenerationUsageRepository;
 use App\Repository\AffiliateClickRepository;
 use App\Repository\DestinationRepository;
+use App\Repository\GeoImportRunRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
 use App\Repository\TripLodgingRepository;
@@ -39,6 +40,7 @@ final class MetricsReportCommand extends Command
         private readonly PlaceRepository $placeRepository,
         private readonly TripActivityRepository $activityRepository,
         private readonly TripLodgingRepository $lodgingRepository,
+        private readonly GeoImportRunRepository $geoRunRepository,
     ) {
         parent::__construct();
     }
@@ -79,6 +81,26 @@ final class MetricsReportCommand extends Command
         $output->writeln(sprintf('- Destinationen mit Aktivitaeten: %d/%d (%.1f%%)', $coverage['with_activities'], $coverage['total'], $coverage['with_activities'] / $coverageTotal * 100));
         $output->writeln(sprintf('- Destinationen mit Wikipedia-Beschreibung: %d/%d (%.1f%%)', $coverage['with_wikipedia_description'], $coverage['total'], $coverage['with_wikipedia_description'] / $coverageTotal * 100));
         $output->writeln(sprintf('- Destinationen mit Koordinaten: %d/%d (%.1f%%)', $coverage['with_coordinates'], $coverage['total'], $coverage['with_coordinates'] / $coverageTotal * 100));
+
+        // Phase 6: Fehlerquote je Provider ueber Import-/Anreicherungslaeufe.
+        $runsPerSource = [];
+        foreach ($this->geoRunRepository->countRunsByStatusPerSource($since7d) as $row) {
+            $runsPerSource[$row['source']] ??= [];
+            $runsPerSource[$row['source']][$row['status']] = (int) $row['runs'];
+        }
+        foreach ($runsPerSource as $sourceKey => $statuses) {
+            $completed = $statuses['completed'] ?? 0;
+            $failed = $statuses['failed'] ?? 0;
+            $totalRuns = $completed + $failed;
+            $failureRate = $totalRuns > 0 ? $failed / $totalRuns * 100 : 0.0;
+            $output->writeln(sprintf(
+                '- Provider-Laeufe (7 Tage) %s: %d erfolgreich, %d fehlgeschlagen (Fehlerquote %.1f%%)',
+                $sourceKey,
+                $completed,
+                $failed,
+                $failureRate,
+            ));
+        }
 
         $aiTotal = 0;
         foreach ($this->aiUsageRepository->countByResult($since7d) as $row) {

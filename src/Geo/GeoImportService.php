@@ -49,7 +49,7 @@ class GeoImportService
     }
 
     /**
-     * @return array{countries: int, isoCodes: list<string>}
+     * @return array{countries: int, isoCodes: list<string>, requests: int}
      */
     public function importCountries(string $continentCode, GeoImportRun $run): array
     {
@@ -58,6 +58,7 @@ class GeoImportService
 
         $records = $this->gateway->findCountries($continentCode);
         $isoCodes = [];
+        $requests = 1;
         foreach ($records as $record) {
             $country = $this->upsertCountry($record, $source, $now);
             $country->setLastSyncedAt($now);
@@ -69,11 +70,11 @@ class GeoImportService
         $source->markRun($now);
         $this->entityManager->flush();
 
-        return ['countries' => count($records), 'isoCodes' => $isoCodes];
+        return ['countries' => count($records), 'isoCodes' => $isoCodes, 'requests' => $requests];
     }
 
     /**
-     * @return array{regions: int, cities: int}
+     * @return array{regions: int, cities: int, requests: int}
      */
     public function importCountry(string $countryIso, GeoImportRun $run): array
     {
@@ -81,9 +82,11 @@ class GeoImportService
         $source = $this->geonamesSource();
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
 
+        $requests = 0;
         $country = $this->countryRepository->findOneByIsoCode($iso);
         if ($country === null) {
             $records = $this->gateway->findCountries(Continent::forCountry($iso) ?? 'EU');
+            ++$requests;
             $found = null;
             foreach ($records as $record) {
                 if ($record->isoCode === $iso) {
@@ -101,6 +104,7 @@ class GeoImportService
         }
 
         $admin1 = $this->gateway->findRegions($iso);
+        ++$requests;
         $admin1ByGeonamesId = [];
         foreach ($admin1 as $record) {
             $region = $this->upsertRegion($country, $record, null, $source, $now);
@@ -114,10 +118,12 @@ class GeoImportService
                     $this->upsertRegion($country, $subRecord, $region, $source, $now);
                     $run->incrementRegions();
                 }
+                ++$requests;
             }
         }
 
         $cities = $this->gateway->findCities($iso, $this->defaultMinCityPopulation);
+        ++$requests;
         foreach ($cities as $record) {
             $this->upsertDestination($country, $admin1ByGeonamesId[$record->admin1GeonamesId ?? 0] ?? null, $record, $source, $now);
             $run->incrementCities();
@@ -126,7 +132,7 @@ class GeoImportService
         $source->markRun($now);
         $this->entityManager->flush();
 
-        return ['regions' => count($admin1), 'cities' => count($cities)];
+        return ['regions' => count($admin1), 'cities' => count($cities), 'requests' => $requests];
     }
 
     /**
