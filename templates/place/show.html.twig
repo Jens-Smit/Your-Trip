@@ -4,7 +4,7 @@
 
 {% block body %}
 <h1>{{ place.name }}</h1>
-<p class="muted">{{ place.category }} · {{ place.destination.name }}, {{ place.destination.country }}</p>
+<p class="muted">{{ place.category|place_label }} · {{ place.destination.name }}, {{ place.destination.country }}</p>
 
 <div class="card">
     <p>{{ place.description }}</p>
