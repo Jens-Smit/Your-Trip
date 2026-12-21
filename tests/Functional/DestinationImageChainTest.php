@@ -113,4 +113,38 @@ final class DestinationImageChainTest extends FunctionalTestCase
         self::assertTrue($image->isMainImage());
         self::assertNotNull($image->getFetchedAt());
     }
+
+
+    public function testImplausibleTextSearchResultIsDiscarded(): void
+    {
+        $destination = $this->createDestination();
+
+        FakeDestinationImageGateway::$image = new LicensedImage(
+            'https://text.example/falsch.jpg',
+            'Bild: Text Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)',
+            'CC BY-SA 4.0',
+            'File:Total Anderer Ort.jpg',
+        );
+
+        $this->imageService->decorate([$destination]);
+
+        self::assertNull($destination->getImageUrl(), 'Phase 4: Fehltreffer der Textsuche werden verworfen.');
+        self::assertSame(1, $destination->getImageLookupAttempts());
+    }
+
+    public function testPlausibleTextSearchResultIsKept(): void
+    {
+        $destination = $this->createDestination();
+
+        FakeDestinationImageGateway::$image = new LicensedImage(
+            'https://text.example/kiel.jpg',
+            'Bild: Text Autor, Lizenz: CC BY-SA 4.0 (via Wikimedia Commons)',
+            'CC BY-SA 4.0',
+            'File:Kiel Hafen.jpg',
+        );
+
+        $this->imageService->decorate([$destination]);
+
+        self::assertSame('https://text.example/kiel.jpg', $destination->getImageUrl());
+    }
 }

@@ -66,7 +66,12 @@ final class DestinationEnrichmentService
     }
 
     /**
-     * @return array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int, skipped: bool}
+     * @return array{
+     *     places: int, accommodations: int, activities: int, offers: int, transit_stops: int, skipped: bool,
+     *     found_pois: int, found_accommodations: int, found_activities: int, found_gastronomy: int, found_transit_stops: int,
+     *     updated_places: int, updated_accommodations: int, updated_activities: int, updated_transit_stops: int,
+     *     requests: int
+     * }
      */
     public function enrich(Destination $destination, GeoImportRun $run, bool $force = false): array
     {
@@ -75,13 +80,23 @@ final class DestinationEnrichmentService
             if ($ageDays < $this->ttlDays) {
                 $this->logger->info('Enrichment skipped: data is still fresh.', ['slug' => $destination->getSlug()]);
 
-                return ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0, 'skipped' => true];
+                return [
+                'places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0, 'skipped' => true,
+                'found_pois' => 0, 'found_accommodations' => 0, 'found_activities' => 0, 'found_gastronomy' => 0, 'found_transit_stops' => 0,
+                'updated_places' => 0, 'updated_accommodations' => 0, 'updated_activities' => 0, 'updated_transit_stops' => 0,
+                'requests' => 0,
+            ];
             }
         }
 
         $source = $this->dataSourceRepository->findOrCreate(DataSource::OPENSTREETMAP);
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $counts = ['places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0];
+        $counts = [
+            'places' => 0, 'accommodations' => 0, 'activities' => 0, 'offers' => 0, 'transit_stops' => 0,
+            'updated_places' => 0, 'updated_accommodations' => 0, 'updated_activities' => 0, 'updated_transit_stops' => 0,
+        ];
+        $found = ['pois' => 0, 'accommodations' => 0, 'activities' => 0, 'gastronomy' => 0, 'transit_stops' => 0];
+        $requests = 0;
 
         if ($destination->getLatitude() === null || $destination->getLongitude() === null) {
             throw new GeoImportException(sprintf('Destination "%s" hat keine Koordinaten, Anreicherung nicht möglich.', $destination->getSlug()));
@@ -90,10 +105,13 @@ final class DestinationEnrichmentService
         $takenSlugs = [];
 
         foreach ($this->gateway->findPointsOfInterest($destination, $this->maxItemsPerType) as $record) {
+            ++$found['pois'];
             $this->upsertPlace($destination, $record, $source, $now, $counts, $run, $takenSlugs);
         }
+        ++$requests;
 
         foreach ($this->gateway->findAccommodations($destination, $this->maxItemsPerType) as $record) {
+            ++$found['accommodations'];
             $accommodation = $this->upsertAccommodation($destination, $record, $source, $now, $counts, $run);
 
             if ($accommodation !== null) {
@@ -103,22 +121,29 @@ final class DestinationEnrichmentService
                 }
             }
         }
+        ++$requests;
 
         foreach ($this->gateway->findActivities($destination, $this->maxItemsPerType) as $record) {
+            ++$found['activities'];
             $this->upsertActivity($destination, $record, $source, $now, $counts, $run);
         }
+        ++$requests;
 
         foreach ($this->gateway->findGastronomy($destination, $this->maxItemsPerType) as $record) {
+            ++$found['gastronomy'];
             $this->upsertPlace($destination, $record, $source, $now, $counts, $run, $takenSlugs);
         }
+        ++$requests;
 
         // RI-6: Haltestellen-Katalog (OSM/Overpass mit Photon-Fallback,
         // Anreicherungs-TTL wie oben, produktiv ein Tag). Keine Fahrplandaten.
         foreach ($this->gateway->findTransitStops($destination, $this->maxItemsPerType) as $record) {
-            if ($this->upsertTransitStop($destination, $record, $source, $now)) {
+            ++$found['transit_stops'];
+            if ($this->upsertTransitStop($destination, $record, $source, $now, $counts)) {
                 ++$counts['transit_stops'];
             }
         }
+        ++$requests;
 
         // M3: only destinations with usable planning content count as fresh.
         // A run without any place or activity must be retried later (e.g. by
@@ -148,14 +173,28 @@ final class DestinationEnrichmentService
             'offers' => $counts['offers'],
             'transit_stops' => $counts['transit_stops'],
             'skipped' => false,
+            'found_pois' => $found['pois'],
+            'found_accommodations' => $found['accommodations'],
+            'found_activities' => $found['activities'],
+            'found_gastronomy' => $found['gastronomy'],
+            'found_transit_stops' => $found['transit_stops'],
+            'updated_places' => $counts['updated_places'],
+            'updated_accommodations' => $counts['updated_accommodations'],
+            'updated_activities' => $counts['updated_activities'],
+            'updated_transit_stops' => $counts['updated_transit_stops'],
+            'requests' => $requests,
         ];
     }
 
+    /**
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int, updated_places: int, updated_accommodations: int, updated_activities: int, updated_transit_stops: int} $counts
+     */
     private function upsertTransitStop(
         Destination $destination,
         \App\Tourism\Dto\TransitStopRecord $record,
         DataSource $source,
         \DateTimeImmutable $now,
+        array &$counts,
     ): bool {
         $stop = $this->transitStopRepository->findOneByDestinationAndExternalId($destination, $record->externalId);
 
@@ -179,11 +218,17 @@ final class DestinationEnrichmentService
         $stop->setDataSource($source);
         $stop->setLastSyncedAt($now);
 
-        return $created ?? false;
+        if ($created ?? false) {
+            return true;
+        }
+
+        ++$counts['updated_transit_stops'];
+
+        return false;
     }
 
     /**
-     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int, updated_places: int, updated_accommodations: int, updated_activities: int, updated_transit_stops: int} $counts
      * @param list<string> $takenSlugs Slugs, die in diesem Lauf bereits vergeben sind
      */
     private function upsertPlace(
@@ -203,6 +248,7 @@ final class DestinationEnrichmentService
             }
 
             $this->applyPlaceRecord($existing, $record, $now);
+            ++$counts['updated_places'];
 
             return;
         }
@@ -252,7 +298,7 @@ final class DestinationEnrichmentService
     }
 
     /**
-     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int, updated_places: int, updated_accommodations: int, updated_activities: int, updated_transit_stops: int} $counts
      */
     private function upsertAccommodation(
         Destination $destination,
@@ -270,6 +316,7 @@ final class DestinationEnrichmentService
             }
 
             $existing->setLastSyncedAt($now);
+            ++$counts['updated_accommodations'];
 
             return $existing;
         }
@@ -286,7 +333,7 @@ final class DestinationEnrichmentService
     }
 
     /**
-     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int} $counts
+     * @param array{places: int, accommodations: int, activities: int, offers: int, transit_stops: int, updated_places: int, updated_accommodations: int, updated_activities: int, updated_transit_stops: int} $counts
      */
     private function upsertActivity(
         Destination $destination,
@@ -304,6 +351,7 @@ final class DestinationEnrichmentService
             }
 
             $this->applyActivityRecord($existing, $record, $now);
+            ++$counts['updated_activities'];
 
             return;
         }

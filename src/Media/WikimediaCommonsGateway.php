@@ -179,10 +179,13 @@ final class WikimediaCommonsGateway implements DestinationImageGatewayInterface
                 continue;
             }
 
+            $pageTitle = is_string($page['title'] ?? null) ? $page['title'] : null;
+
             return new LicensedImage(
                 $thumbUrl,
                 trim(sprintf('Bild: %s, Lizenz: %s (via Wikimedia Commons)', $artist !== '' ? $artist : 'Unbekannter Autor', $license)),
                 $license,
+                $pageTitle,
             );
         }
 

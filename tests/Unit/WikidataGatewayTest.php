@@ -7,6 +7,7 @@ namespace App\Tests\Unit;
 use App\Wiki\WikidataGateway;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -170,5 +171,28 @@ final class WikidataGatewayTest extends TestCase
         $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php');
 
         self::assertNull($gateway->findQidByNameNear('  ', 52.52, 13.405));
+    }
+
+
+    public function testRepeatedGeonamesLookupsAreServedFromCache(): void
+    {
+        $calls = 0;
+        $client = new MockHttpClient(static function () use (&$calls): MockResponse {
+            ++$calls;
+
+            return new MockResponse(json_encode([
+                'query' => ['search' => [['title' => 'Q1707']]],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new WikidataGateway($client, new NullLogger(), new \App\Service\Geo\DistanceCalculator(), 'https://wikidata.test/w/api.php', new ArrayAdapter());
+
+        $first = $gateway->findQidByGeonamesId(2824457);
+        $second = $gateway->findQidByGeonamesId(2824457);
+
+        self::assertSame('Q1707', $first);
+        self::assertNotNull($second);
+        self::assertSame($first, $second, 'Phase 3: P1566-Lookups werden 24 h gecacht.');
+        self::assertSame(1, $calls);
     }
 }

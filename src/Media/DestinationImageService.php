@@ -139,7 +139,7 @@ final class DestinationImageService
         }
 
         try {
-            return $this->gateway->findImage($destination->getName(), $destination->getCountry());
+            $image = $this->gateway->findImage($destination->getName(), $destination->getCountry());
         } catch (\Throwable $exception) {
             $this->logger->info('Destination image lookup failed (page continues without image).', [
                 'slug' => $destination->getSlug(),
@@ -148,6 +148,49 @@ final class DestinationImageService
 
             return null;
         }
+
+        // Phase 4: Plausibilitaet fuer den letzten Fallback (Textsuche) -
+        // Titel-lose Treffer (Test-Fakes) bleiben zulässig, Titel-Treffer
+        // muessen einen normalisierten Namens-Token teilen, sonst wird der
+        // Fehltreffer verworfen und der Negativ-Cache uebernimmt.
+        if ($image !== null && !$this->plausibleForDestination($image, $destination)) {
+            $this->logger->info('Discarded implausible text-search image for destination.', [
+                'slug' => $destination->getSlug(),
+                'image_title' => $image->title,
+            ]);
+
+            return null;
+        }
+
+        return $image;
+    }
+
+    private function plausibleForDestination(LicensedImage $image, Destination $destination): bool
+    {
+        if ($image->title === null || trim($image->title) === '') {
+            return true;
+        }
+
+        $destinationTokens = $this->nameTokens($destination->getName());
+        $titleTokens = $this->nameTokens($image->title);
+
+        foreach ($destinationTokens as $token) {
+            if (\in_array($token, $titleTokens, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> */
+    private function nameTokens(string $value): array
+    {
+        $normalized = mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $value) ?? $value);
+        $tokens = array_values(array_unique(array_filter(explode(' ', trim($normalized)), static fn (string $token): bool => $token !== '')));
+        $stopWords = ['file', 'jpg', 'jpeg', 'png', 'the', 'der', 'die', 'das', 'von', 'und'];
+
+        return array_values(array_filter($tokens, static fn (string $token): bool => !\in_array($token, $stopWords, true) && mb_strlen($token) > 2));
     }
 
     private function persistImage(Destination $destination, LicensedImage $image): void

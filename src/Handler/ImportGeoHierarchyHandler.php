@@ -42,6 +42,7 @@ final class ImportGeoHierarchyHandler
             $run->setDetail([
                 'countries' => $result['countries'],
                 'dispatchedCountries' => count($result['isoCodes']),
+                'requests' => $result['requests'],
             ]);
             $run->markCompleted();
             $this->runRepository->save($run);

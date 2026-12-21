@@ -9,6 +9,8 @@ use App\Wiki\Contract\WikidataGatewayInterface;
 use App\Wiki\Dto\WikidataFacts;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -32,10 +34,30 @@ final class WikidataGateway implements WikidataGatewayInterface
         private readonly DistanceCalculator $distanceCalculator,
         #[Autowire(env: 'WIKIDATA_API_ENDPOINT')]
         private readonly string $endpoint = 'https://www.wikidata.org/w/api.php',
+        #[Autowire(service: 'cache.app')]
+        private readonly ?CacheInterface $cache = null,
     ) {
     }
 
     public function findQidByGeonamesId(int $geonamesId): ?string
+    {
+        // Phase 3: P1566-Anker sind stabil; identische Lookups 24 h cachen.
+        if ($this->cache === null) {
+            return $this->fetchQidByGeonamesId($geonamesId);
+        }
+
+        $key = 'wikidata.qid.geonames.'.$geonamesId;
+        $cached = $this->cache->get($key, function (ItemInterface $item) use ($geonamesId): string {
+            $qid = $this->fetchQidByGeonamesId($geonamesId);
+            $item->expiresAfter($qid !== null ? 86400 : 3600);
+
+            return $qid ?? '';
+        });
+
+        return $cached === '' ? null : $cached;
+    }
+
+    private function fetchQidByGeonamesId(int $geonamesId): ?string
     {
         $decoded = $this->request([
             'action' => 'query',
@@ -64,6 +86,20 @@ final class WikidataGateway implements WikidataGatewayInterface
             return null;
         }
 
+        // Phase 3: Fakten zu einer Q-ID aendern sich selten; 24 h cachen.
+        if ($this->cache !== null) {
+            return $this->cache->get('wikidata.facts.'.mb_strtolower($qid), function (ItemInterface $item) use ($qid): ?WikidataFacts {
+                $item->expiresAfter(86400);
+
+                return $this->fetchFacts($qid);
+            });
+        }
+
+        return $this->fetchFacts($qid);
+    }
+
+    private function fetchFacts(string $qid): ?WikidataFacts
+    {
         $decoded = $this->request([
             'action' => 'wbgetentities',
             'format' => 'json',

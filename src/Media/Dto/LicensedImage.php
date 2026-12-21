@@ -14,6 +14,7 @@ final class LicensedImage
         public readonly string $url,
         public readonly string $attribution,
         public readonly string $license,
+        public readonly ?string $title = null,
     ) {
     }
 }
