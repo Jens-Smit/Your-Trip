@@ -166,7 +166,6 @@ final class McpEndpointTest extends FunctionalTestCase
         self::assertSame('10:00-18:00', $reloaded->getOpeningHours());
         self::assertTrue($reloaded->isManualOverride());
         self::assertTrue($reloaded->isPublished());
-        self::assertNull($restaurant->getId() === null ? null : null); // Platzhalter, siehe unten
     }
 
     public function testCreatePlaceGeneratesUniqueSlugAndOverrides(): void
