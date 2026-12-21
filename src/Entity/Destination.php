@@ -327,6 +327,14 @@ class Destination
         $this->imageFetchedAt = $fetchedAt;
     }
 
+    public function clearImage(): void
+    {
+        $this->imageUrl = null;
+        $this->imageAttribution = null;
+        $this->imageLicense = null;
+        $this->imageFetchedAt = null;
+    }
+
     public function setImage(string $url, string $attribution, string $license): void
     {
         $this->imageUrl = $url;

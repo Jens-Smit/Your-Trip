@@ -6,12 +6,15 @@ namespace App\Tests\Functional;
 
 use App\Entity\Accommodation;
 use App\Entity\Activity;
+use App\Entity\DataSource;
 use App\Entity\Destination;
+use App\Entity\DestinationImage;
 use App\Entity\McpToken;
 use App\Entity\Place;
 use App\Entity\User;
 use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
+use App\Repository\DestinationImageRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\McpTokenRepository;
 use App\Repository\PlaceRepository;
@@ -175,6 +178,134 @@ final class McpEndpointTest extends FunctionalTestCase
         self::assertSame('Neue redaktionelle Beschreibung.', $destination->getDescription());
         self::assertTrue($destination->isManualOverride());
         self::assertTrue($destination->isPublished());
+    }
+
+    public function testUpdateDestinationCorrectsWikidataIdAndCountry(): void
+    {
+        $this->seedDestination();
+
+        $repository = self::getContainer()->get(DestinationRepository::class);
+        \assert($repository instanceof DestinationRepository);
+        $destination = $repository->findOneBySlugIncludingUnpublished('lissabon');
+        \assert($destination instanceof Destination);
+        $destination->setWikidataId('Q157808');
+        $destination->setWebsite('https://www.tum.de');
+        $destination->setCommonsCategory('Category:Technical University Munich');
+        $destination->setImageFileTitle('TUM Main Campus.jpg');
+        $this->entityManager()->flush();
+
+        $result = $this->tool('update_destination', [
+            'destination' => 'lissabon',
+            'wikidataId' => 'Q1726',
+            'website' => 'https://www.muenchen.de',
+            'country' => 'Deutschland',
+        ]);
+
+        self::assertSame(['country', 'wikidataId', 'website'], $result['updatedFields'] ?? null);
+
+        $destination = $repository->findOneBySlugIncludingUnpublished('lissabon');
+        \assert($destination instanceof Destination);
+        self::assertSame('Q1726', $destination->getWikidataId());
+        self::assertSame('https://www.muenchen.de', $destination->getWebsite());
+        self::assertSame('Deutschland', $destination->getCountry());
+        self::assertNull($destination->getCommonsCategory());
+        self::assertNull($destination->getImageFileTitle());
+        self::assertTrue($destination->isManualOverride());
+    }
+
+    public function testUpdateDestinationRejectsInvalidWikidataId(): void
+    {
+        $this->seedDestination();
+
+        $response = $this->rpc('tools/call', ['name' => 'update_destination', 'arguments' => [
+            'destination' => 'lissabon',
+            'wikidataId' => 'München',
+        ]]);
+
+        $result = $response['result'] ?? [];
+        self::assertIsArray($result);
+        self::assertTrue($result['isError'] ?? false);
+    }
+
+    public function testUpdateDestinationSetsManualImageWithAttribution(): void
+    {
+        $this->seedDestination();
+
+        $result = $this->tool('update_destination', [
+            'destination' => 'lissabon',
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Flensburg_Panorama.jpg',
+            'imageAttribution' => 'Foto: Max Mustermann',
+            'imageLicense' => 'CC BY-SA 4.0',
+        ]);
+
+        self::assertSame(['imageUrl'], $result['updatedFields'] ?? null);
+
+        $repository = self::getContainer()->get(DestinationRepository::class);
+        \assert($repository instanceof DestinationRepository);
+        $destination = $repository->findOneBySlugIncludingUnpublished('lissabon');
+        \assert($destination instanceof Destination);
+        self::assertSame('https://upload.wikimedia.org/wikipedia/commons/1/1f/Flensburg_Panorama.jpg', $destination->getImageUrl());
+        self::assertSame('Foto: Max Mustermann', $destination->getImageAttribution());
+        self::assertSame('CC BY-SA 4.0', $destination->getImageLicense());
+    }
+
+    public function testUpdateDestinationRejectsImageWithoutLicense(): void
+    {
+        $this->seedDestination();
+
+        $response = $this->rpc('tools/call', ['name' => 'update_destination', 'arguments' => [
+            'destination' => 'lissabon',
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Flensburg_Panorama.jpg',
+            'imageAttribution' => 'Foto: Max Mustermann',
+        ]]);
+
+        $result = $response['result'] ?? [];
+        self::assertIsArray($result);
+        self::assertTrue($result['isError'] ?? false);
+    }
+
+    public function testUpdateDestinationResetImageClearsStateForBackfill(): void
+    {
+        $this->seedDestination();
+
+        $repository = self::getContainer()->get(DestinationRepository::class);
+        \assert($repository instanceof DestinationRepository);
+        $destination = $repository->findOneBySlugIncludingUnpublished('lissabon');
+        \assert($destination instanceof Destination);
+        $destination->setImage('https://example.org/archivfoto.jpg', 'Archiv', 'Public Domain');
+        $destination->setImageFileTitle('Historisches Archivfoto.jpg');
+        $destination->setImageLookupAttempts(2);
+
+        $entityManager = $this->entityManager();
+        $galleryImage = new DestinationImage(
+            $destination,
+            'https://example.org/archivfoto.jpg',
+            'Archiv',
+            'Public Domain',
+            DataSource::WIKIMEDIA_COMMONS,
+            true,
+        );
+        $entityManager->persist($galleryImage);
+        $entityManager->flush();
+
+        $result = $this->tool('update_destination', [
+            'destination' => 'lissabon',
+            'resetImage' => true,
+        ]);
+
+        self::assertSame(['resetImage'], $result['updatedFields'] ?? null);
+
+        $destination = $repository->findOneBySlugIncludingUnpublished('lissabon');
+        \assert($destination instanceof Destination);
+        self::assertNull($destination->getImageUrl());
+        self::assertNull($destination->getImageAttribution());
+        self::assertNull($destination->getImageLicense());
+        self::assertNull($destination->getImageFileTitle());
+        self::assertSame(0, $destination->getImageLookupAttempts());
+
+        $imageRepository = self::getContainer()->get(DestinationImageRepository::class);
+        \assert($imageRepository instanceof DestinationImageRepository);
+        self::assertSame([], $imageRepository->findMainImages($destination));
     }
 
     public function testPlaceToolsListFilterAndUpdate(): void

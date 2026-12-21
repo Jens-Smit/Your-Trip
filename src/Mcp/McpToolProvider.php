@@ -10,6 +10,7 @@ use App\Entity\Destination;
 use App\Entity\Place;
 use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
+use App\Repository\DestinationImageRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use App\Tourism\AccommodationCategories;
@@ -40,6 +41,7 @@ final class McpToolProvider
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly DestinationRepository $destinationRepository,
+        private readonly DestinationImageRepository $imageRepository,
         private readonly PlaceRepository $placeRepository,
         private readonly ActivityRepository $activityRepository,
         private readonly AccommodationRepository $accommodationRepository,
@@ -155,17 +157,24 @@ final class McpToolProvider
             ],
             [
                 'name' => 'update_destination',
-                'description' => 'Überarbeitet eine Destination: Name, Tagline, Beschreibung, beste Reisezeit, Empfehlungstage oder Veröffentlichung. Setzt manualOverride, damit Importe die manuellen Texte nicht überschreiben.',
+                'description' => 'Überarbeitet eine Destination: Name, Land, Tagline, Beschreibung, beste Reisezeit, Empfehlungstage, Veröffentlichung, Wikidata-ID, Website oder Bild. Setzt manualOverride, damit Importe die manuellen Texte nicht überschreiben. Eine geänderte Wikidata-ID leert die daraus abgeleiteten Felder (Website, Commons-Kategorie, P18-Bildtitel), damit die nächste Anreicherung sie aus der korrekten Entity lädt; resetImage entfernt das aktuelle Titelbild und setzt den Negativ-Cache zurück, sodass der Bild-Backfill neu lädt.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
                         'destination' => $destinationProperty,
                         'name' => ['type' => 'string', 'description' => 'Neuer Name (1-120 Zeichen, optional)'],
+                        'country' => ['type' => 'string', 'description' => 'Neues Land als Klartext, z. B. "Deutschland" statt "DE" (1-100 Zeichen, optional)'],
                         'tagline' => ['type' => 'string', 'description' => 'Neue Tagline (1-200 Zeichen, optional)'],
                         'description' => ['type' => 'string', 'description' => 'Neue vollständige Beschreibung (1-4000 Zeichen, optional)'],
                         'bestSeason' => ['type' => 'string', 'description' => 'Neue beste Reisezeit (1-120 Zeichen, optional)'],
                         'recommendedStayDays' => ['type' => 'integer', 'description' => 'Neue Empfehlungstage (1-30, optional)'],
                         'published' => ['type' => 'boolean', 'description' => 'Veröffentlichungsstatus setzen (optional)'],
+                        'wikidataId' => ['type' => 'string', 'description' => 'Wikidata-Q-ID der Destination (z. B. Q1726 für die Stadt München), Format Q gefolgt von Ziffern; leer löscht'],
+                        'website' => ['type' => 'string', 'description' => 'http(s)-URL, optional; leer löscht'],
+                        'imageUrl' => ['type' => 'string', 'description' => 'http(s)-URL eines frei lizenzierten Titelbilds, optional; erfordert imageAttribution und imageLicense; leer löscht das Bild'],
+                        'imageAttribution' => ['type' => 'string', 'description' => 'Urheber-/Quellenangabe zum Titelbild (1-200 Zeichen, erforderlich bei imageUrl)'],
+                        'imageLicense' => ['type' => 'string', 'description' => 'Lizenz des Titelbilds (1-100 Zeichen, erforderlich bei imageUrl)'],
+                        'resetImage' => ['type' => 'boolean', 'description' => 'Titelbild und abgeleitete Bildfelder löschen sowie Bildsuche-Zähler zurücksetzen, damit der Backfill ein neues Bild lädt (optional)'],
                     ],
                     'required' => ['destination'],
                 ],
@@ -535,6 +544,12 @@ final class McpToolProvider
             $changed[] = 'name';
         }
 
+        $country = $this->optionalString($arguments, 'country');
+        if ($country !== null) {
+            $destination->setCountry($this->assertLength('country', $country, 1, 100));
+            $changed[] = 'country';
+        }
+
         $tagline = $this->optionalString($arguments, 'tagline');
         if ($tagline !== null) {
             $destination->setTagline($this->assertLength('tagline', $tagline, 1, 200));
@@ -566,6 +581,60 @@ final class McpToolProvider
         if ($published !== null) {
             $destination->setPublished($published);
             $changed[] = 'published';
+        }
+
+        $wikidataId = $this->optionalString($arguments, 'wikidataId');
+        if ($wikidataId !== null) {
+            $normalizedId = trim($wikidataId);
+            if ($normalizedId !== '' && preg_match('/^Q[1-9][0-9]*$/', $normalizedId) !== 1) {
+                throw new \InvalidArgumentException('wikidataId: Format Q gefolgt von Ziffern erwartet (z. B. Q1726).');
+            }
+
+            if ($normalizedId !== $destination->getWikidataId()) {
+                $destination->setWikidataId($normalizedId === '' ? null : $normalizedId);
+                $destination->setWebsite(null);
+                $destination->setCommonsCategory(null);
+                $destination->setImageFileTitle(null);
+                $changed[] = 'wikidataId';
+            }
+        }
+
+        $website = $this->optionalString($arguments, 'website');
+        if ($website !== null) {
+            $destination->setWebsite($website === '' ? null : $this->assertUrl('website', $website));
+            $changed[] = 'website';
+        }
+
+        $imageUrl = $this->optionalString($arguments, 'imageUrl');
+        if ($imageUrl !== null) {
+            if ($imageUrl === '') {
+                $destination->clearImage();
+                $changed[] = 'imageUrl';
+            } else {
+                $attribution = $this->optionalString($arguments, 'imageAttribution');
+                $license = $this->optionalString($arguments, 'imageLicense');
+                if ($attribution === null || $attribution === '' || $license === null || $license === '') {
+                    throw new \InvalidArgumentException('imageUrl: imageAttribution und imageLicense sind erforderlich.');
+                }
+
+                $destination->setImage(
+                    $this->assertUrl('imageUrl', $imageUrl),
+                    $this->assertLength('imageAttribution', $attribution, 1, 200),
+                    $this->assertLength('imageLicense', $license, 1, 100),
+                );
+                $changed[] = 'imageUrl';
+            }
+        }
+
+        $resetImage = $this->optionalBool($arguments, 'resetImage');
+        if ($resetImage === true) {
+            $destination->clearImage();
+            $destination->setImageFileTitle(null);
+            $destination->setImageLookupAttempts(0);
+            foreach ($this->imageRepository->findMainImages($destination) as $galleryImage) {
+                $galleryImage->demoteFromMain();
+            }
+            $changed[] = 'resetImage';
         }
 
         if ($changed === []) {
