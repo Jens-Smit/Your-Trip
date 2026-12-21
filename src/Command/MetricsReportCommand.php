@@ -69,6 +69,17 @@ final class MetricsReportCommand extends Command
         $output->writeln(sprintf('- Destinationen mit Titelbild: %d/%d (%.1f%%)', $destinationsWithImage, $destinationsTotal, $destinationsTotal > 0 ? $destinationsWithImage / $destinationsTotal * 100 : 0.0));
         $output->writeln(sprintf('- Places mit Bild: %d', $placesWithImage));
 
+        // P1: Daten-Coverage je Destination - sichtbar machen, wie gut die
+        // Plattform mit echten Providerdaten versorgt ist (nur Zaehler).
+        $coverage = $this->destinationRepository->dataCoverage();
+        $coverageTotal = max(1, $coverage['total']);
+        $output->writeln(sprintf('- Destinationen mit POI: %d/%d (%.1f%%)', $coverage['with_places'], $coverage['total'], $coverage['with_places'] / $coverageTotal * 100));
+        $output->writeln(sprintf('- Destinationen mit Gastronomie: %d/%d (%.1f%%)', $coverage['with_gastronomy'], $coverage['total'], $coverage['with_gastronomy'] / $coverageTotal * 100));
+        $output->writeln(sprintf('- Destinationen mit Unterkuenften: %d/%d (%.1f%%)', $coverage['with_accommodations'], $coverage['total'], $coverage['with_accommodations'] / $coverageTotal * 100));
+        $output->writeln(sprintf('- Destinationen mit Aktivitaeten: %d/%d (%.1f%%)', $coverage['with_activities'], $coverage['total'], $coverage['with_activities'] / $coverageTotal * 100));
+        $output->writeln(sprintf('- Destinationen mit Wikipedia-Beschreibung: %d/%d (%.1f%%)', $coverage['with_wikipedia_description'], $coverage['total'], $coverage['with_wikipedia_description'] / $coverageTotal * 100));
+        $output->writeln(sprintf('- Destinationen mit Koordinaten: %d/%d (%.1f%%)', $coverage['with_coordinates'], $coverage['total'], $coverage['with_coordinates'] / $coverageTotal * 100));
+
         $aiTotal = 0;
         foreach ($this->aiUsageRepository->countByResult($since7d) as $row) {
             $aiTotal += $row['count'];

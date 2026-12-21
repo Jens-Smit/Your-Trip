@@ -55,6 +55,13 @@ final class WikiEnrichmentService
      */
     public function enrichDestination(Destination $destination): array
     {
+        // P1: Idempotenz vor API-Last - wenn alle Fakten (Q-ID, Website,
+        // Commons-Kategorie, P18-Bild) und die Beschreibung bereits
+        // vorhanden sind, wird kein identischer Lookup wiederholt.
+        if ($this->wikiFactsComplete($destination)) {
+            return ['wikidata' => false, 'wikipedia' => false];
+        }
+
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $facts = $this->resolveFacts($destination);
 
@@ -140,8 +147,32 @@ final class WikiEnrichmentService
         return $counts;
     }
 
-    private function resolveFacts(Destination $destination): ?WikidataFacts
+    /**
+     * True, wenn Q-ID, Website, Commons-Kategorie, P18-Bildtitel und eine
+     * Wikipedia-Beschreibung bereits gespeichert sind (oder die Destination
+     * manuell gepflegt ist und damit von Automatik unberuehrt bleibt).
+     */
+    private function wikiFactsComplete(Destination $destination): bool
     {
+        if ($destination->getWikidataId() === null
+            || $destination->getWebsite() === null
+            || $destination->getCommonsCategory() === null
+            || $destination->getImageFileTitle() === null) {
+            return false;
+        }
+
+        if ($destination->isManualOverride()) {
+            return true;
+        }
+
+        $descriptionSource = $destination->getDescriptionDataSource();
+
+        return $descriptionSource !== null
+            && $descriptionSource->getKey() === DataSource::WIKIPEDIA
+            && $destination->getDescription() !== '';
+    }
+
+    private function resolveFacts(Destination $destination): ?WikidataFacts    {
         try {
             $qid = $destination->getWikidataId();
 

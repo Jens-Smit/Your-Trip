@@ -7,6 +7,8 @@ namespace App\Handler;
 use App\Entity\DataSource;
 use App\Entity\Destination;
 use App\Entity\GeoImportRun;
+use App\Exception\GeoImportException;
+use App\Exception\UnrecoverableGeoImportException;
 use App\Message\EnrichDestinationMessage;
 use App\Message\FetchDestinationImagesMessage;
 use App\Repository\ActivityRepository;
@@ -65,6 +67,13 @@ final class EnrichDestinationHandler
 
             $run->markFailed($exception->getMessage());
             $this->markRunFailed($run, $exception->getMessage());
+
+            // P1: Quoten-/Auth-/Konfigurationsfehler nicht automatisch
+            // wiederholen; sonst verschaerfen Messenger-Retries die Last
+            // auf den oeffentlichen Endpunkt zusaetzlich.
+            if ($exception instanceof GeoImportException && !$exception->isRetryable()) {
+                throw UnrecoverableGeoImportException::fromGeoImportException($exception);
+            }
 
             throw $exception;
         }

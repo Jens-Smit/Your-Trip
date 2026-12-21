@@ -97,6 +97,14 @@ erfundenen Beschreibungen.
   cache-basierten `geonames_hourly_limiter` für alle Worker und Prozesse
   gilt. Zusätzlich liegt zwischen zwei Requests ein Mindestintervall von
   3.600 ms (`app.geonames.min_request_interval_ms`).
+- `GEO_MIN_CITY_POPULATION` – Mindest-Einwohnerzahl des Stadtimports
+  (Standard 15.000). Für breitere Abdeckung kann ein kleinerer Wert (z. B.
+  5.000) evaluiert werden; Datenmenge, Importdauer und Credit-Kosten
+  steigen. Kleinere Orte werden bewusst nicht vollständig importiert.
+- `OVERPASS_MAX_REQUESTS_PER_HOUR` – geteiltes Overpass-Stundenbudget
+  (Standard 300) über den cache-basierten `overpass_hourly_limiter`;
+  Erschöpfung pausiert die Anreicherung bis zum nächsten Stundenfenster
+  statt sie durch Messenger-Retries zu verstärken.
 - `OVERPASS_ENDPOINT` – Overpass-Endpoint (Standard:
   `https://overpass-api.de/api/interpreter`).
 - `PHOTON_BASE_URL` – optionaler Photon-Endpoint (Standard:

@@ -8,6 +8,7 @@ parameters:
     app.geo.import_admin2: false
     env(GEONAMES_USERNAME): 'test'
     env(GEONAMES_MAX_REQUESTS_PER_HOUR): 100000
+    env(OVERPASS_MAX_REQUESTS_PER_HOUR): 100000
     env(OVERPASS_ENDPOINT): 'https://overpass.test/api/interpreter'
     env(PHOTON_BASE_URL): 'https://photon.test'
     env(WIKIMEDIA_API_ENDPOINT): 'https://commons.test/w/api.php'

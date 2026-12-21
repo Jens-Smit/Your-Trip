@@ -18,6 +18,12 @@
         <strong>nicht konfiguriert</strong> – Bulkimporte sind deaktiviert; die Einzel-Ortsauflösung nutzt den Photon-Fallback.
     {% endif %}
     Fehlgeschlagene Läufe erscheinen unter „Fehlgeschlagene Importläufe“.
+    Daten-Abdeckung (veröffentlichte Destinationen): {{ coverage.with_places }}/{{ coverage.total }} mit POI,
+    {{ coverage.with_gastronomy }} mit Gastronomie,
+    {{ coverage.with_accommodations }} mit Unterkünften,
+    {{ coverage.with_activities }} mit Aktivitäten,
+    {{ coverage.with_wikipedia_description }} mit Wikipedia-Beschreibung,
+    {{ coverage.with_image }} mit Titelbild.
 </p>
 
 <div class="card">

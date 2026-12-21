@@ -12,6 +12,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 final class OverpassGatewayTest extends TestCase
 {
@@ -319,5 +321,71 @@ final class OverpassGatewayTest extends TestCase
         $pois = $gateway->findPointsOfInterest($this->destination(), 10);
 
         self::assertNull($pois[0]->wikidataId, 'Ungueltige Q-IDs werden verworfen.');
+    }
+
+    public function testAdditionalPoiCategoriesAreMapped(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 21, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['tourism' => 'artwork', 'name' => 'Skulptur']],
+                    ['type' => 'node', 'id' => 22, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['historic' => 'ruins', 'name' => 'Burgruine']],
+                    ['type' => 'node', 'id' => 23, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['historic' => 'memorial', 'name' => 'Mahnmal']],
+                    ['type' => 'node', 'id' => 24, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['historic' => 'fort', 'name' => 'Festungswerk']],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $pois = $gateway->findPointsOfInterest($this->destination(), 10);
+
+        $categories = array_map(static fn ($poi): string => $poi->category, $pois);
+        self::assertContains('sight', $categories);
+        self::assertContains('monument', $categories);
+        self::assertContains('castle', $categories);
+        self::assertCount(4, $pois);
+    }
+
+    public function testAdditionalAccommodationCategoriesAreMapped(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'elements' => [
+                    ['type' => 'node', 'id' => 31, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['tourism' => 'alpine_hut', 'name' => 'Berghuette']],
+                    ['type' => 'node', 'id' => 32, 'lat' => 53.86, 'lon' => 10.68, 'tags' => ['tourism' => 'chalet', 'name' => 'Chalet Alpin']],
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000);
+        $accommodations = $gateway->findAccommodations($this->destination(), 10);
+
+        self::assertCount(2, $accommodations);
+        self::assertSame('guest_house', $accommodations[0]->type);
+        self::assertSame('guest_house', $accommodations[1]->type);
+    }
+
+    public function testSharedHourlyBudgetStopsRequestsAcrossWorkers(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode(['elements' => []], JSON_THROW_ON_ERROR));
+        });
+
+        $limiter = new RateLimiterFactory(
+            ['id' => 'overpass', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => '1 hour'],
+            new InMemoryStorage(),
+        );
+        $gateway = new OverpassGateway($client, new NullLogger(), 'https://overpass.test/api/interpreter', 0, 15000, $limiter);
+
+        self::assertSame([], $gateway->findPointsOfInterest($this->destination(), 10));
+
+        try {
+            $gateway->findAccommodations($this->destination(), 10);
+            self::fail('Expected GeoImportException.');
+        } catch (GeoImportException $exception) {
+            self::assertTrue($exception->isQuotaExceeded());
+            self::assertFalse($exception->isRetryable());
+            self::assertSame('overpass', $exception->provider());
+        }
     }
 }

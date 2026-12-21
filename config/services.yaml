@@ -21,6 +21,13 @@ parameters:
     env(GEONAMES_USERNAME): ''
     # P0-3: geteiltes GeoNames-Stundenbudget (Default 900 von 1.000 Credits).
     env(GEONAMES_MAX_REQUESTS_PER_HOUR): 900
+    # P1: geteiltes Overpass-Stundenbudget (konservativer Default 300;
+    # oeffentliche Community-Endpunkte ohne garantierte Verfuegbarkeit).
+    env(OVERPASS_MAX_REQUESTS_PER_HOUR): 300
+    # P1: Mindest-Einwohnerzahl fuer den GeoNames-Stadtimport (Default
+    # 15.000; fuer breitere Abdeckung kann z. B. 5.000 evaluiert werden,
+    # ohne den Code zu aendern - Datenmenge und Credit-Kosten steigen).
+    env(GEO_MIN_CITY_POPULATION): 15000
     # M4: Modell des Aktivitaets-Seeders (KI-Vorschlaege fuer duenne Ziele).
     env(AI_SEEDER_MODEL): 'mistral-small-latest'
     # SR-6/7: Modell der Kommentar-Moderation (Mistral Small reicht, ~200-300 Tokens je Kommentar).
@@ -29,8 +36,11 @@ parameters:
     # ergaenzend greift der geteilte geonames_hourly_limiter ueber alle Worker.
     app.geonames.min_request_interval_ms: 3600
     app.overpass.min_request_interval_ms: 2000
+    # P1: Obergrenzen fuer den KI-Planungs-Prompt (Relevanz statt Masse).
+    app.planning.max_places_in_prompt: 40
+    app.planning.max_activities_in_prompt: 20
     app.photon.min_request_interval_ms: 1200
-    app.geo.default_min_city_population: 15000
+    app.geo.default_min_city_population: '%env(int:GEO_MIN_CITY_POPULATION)%'
     app.geo.import_admin2: false
     app.enrich.ttl_days: 1
     app.enrich.max_items_per_type: 50
