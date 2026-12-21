@@ -222,9 +222,10 @@ final class McpEndpointTest extends FunctionalTestCase
             'wikidataId' => 'München',
         ]]);
 
-        $result = $response['result'] ?? [];
-        self::assertIsArray($result);
-        self::assertTrue($result['isError'] ?? false);
+        $error = $response['error'] ?? [];
+        self::assertIsArray($error);
+        self::assertSame(-32602, $error['code'] ?? null);
+        self::assertStringContainsString('wikidataId', (string) ($error['message'] ?? ''));
     }
 
     public function testUpdateDestinationSetsManualImageWithAttribution(): void
@@ -259,9 +260,10 @@ final class McpEndpointTest extends FunctionalTestCase
             'imageAttribution' => 'Foto: Max Mustermann',
         ]]);
 
-        $result = $response['result'] ?? [];
-        self::assertIsArray($result);
-        self::assertTrue($result['isError'] ?? false);
+        $error = $response['error'] ?? [];
+        self::assertIsArray($error);
+        self::assertSame(-32602, $error['code'] ?? null);
+        self::assertStringContainsString('imageAttribution', (string) ($error['message'] ?? ''));
     }
 
     public function testUpdateDestinationResetImageClearsStateForBackfill(): void
@@ -285,6 +287,7 @@ final class McpEndpointTest extends FunctionalTestCase
             DataSource::WIKIMEDIA_COMMONS,
             true,
         );
+        $galleryImage->markFetched(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $entityManager->persist($galleryImage);
         $entityManager->flush();
 
