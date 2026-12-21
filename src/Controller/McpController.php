@@ -46,7 +46,9 @@ final class McpController extends AbstractController
 
         // Batch (Array von Nachrichten) vs. einzelne Nachricht
         if (is_array($message) && array_is_list($message) && $message !== []) {
-            $responses = $server->handleBatch($message);
+            /** @var array<int, array<string, mixed>> $batch */
+            $batch = $message;
+            $responses = $server->handleBatch($batch);
 
             if ($responses === []) {
                 // Nur Notifications enthalten: keine Antwort
@@ -64,7 +66,9 @@ final class McpController extends AbstractController
             return $this->jsonRpcError(null, -32600, 'Ungültige JSON-RPC-Nachricht.', Response::HTTP_BAD_REQUEST);
         }
 
-        $response = $server->handleMessage($message);
+        /** @var array<string, mixed> $singleMessage */
+        $singleMessage = $message;
+        $response = $server->handleMessage($singleMessage);
 
         if ($response === null) {
             // Notification: keine Antwort senden

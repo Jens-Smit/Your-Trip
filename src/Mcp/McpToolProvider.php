@@ -325,6 +325,7 @@ final class McpToolProvider
         $limit = $this->limitArgument($arguments);
 
         $criteria = $publishedOnly ? ['published' => true] : [];
+        /** @var list<Destination> $destinations */
         $destinations = $this->destinationRepository->findBy($criteria, ['name' => 'ASC'], $limit);
 
         $placeCounts = $this->countsByDestination('place');
@@ -382,10 +383,13 @@ final class McpToolProvider
             $criteria['category'] = $this->assertLength('category', $category, 1, 50);
         }
 
+        /** @var list<Place> $places */
+        $places = $this->placeRepository->findBy($criteria, ['name' => 'ASC'], $limit);
+
         return [
             'destination' => $this->destinationReference($destination),
             'total' => $this->placeRepository->count($criteria),
-            'places' => array_map($this->placeSummary(...), $this->placeRepository->findBy($criteria, ['name' => 'ASC'], $limit)),
+            'places' => array_map($this->placeSummary(...), $places),
         ];
     }
 
@@ -427,10 +431,13 @@ final class McpToolProvider
             $criteria['category'] = $category;
         }
 
+        /** @var list<Activity> $activities */
+        $activities = $this->activityRepository->findBy($criteria, ['name' => 'ASC'], $limit);
+
         return [
             'destination' => $this->destinationReference($destination),
             'total' => $this->activityRepository->count($criteria),
-            'activities' => array_map($this->activitySummary(...), $this->activityRepository->findBy($criteria, ['name' => 'ASC'], $limit)),
+            'activities' => array_map($this->activitySummary(...), $activities),
         ];
     }
 
@@ -472,13 +479,13 @@ final class McpToolProvider
             $criteria['type'] = $type;
         }
 
+        /** @var list<Accommodation> $accommodations */
+        $accommodations = $this->accommodationRepository->findBy($criteria, ['name' => 'ASC'], $limit);
+
         return [
             'destination' => $this->destinationReference($destination),
             'total' => $this->accommodationRepository->count($criteria),
-            'accommodations' => array_map(
-                $this->accommodationSummary(...),
-                $this->accommodationRepository->findBy($criteria, ['name' => 'ASC'], $limit),
-            ),
+            'accommodations' => array_map($this->accommodationSummary(...), $accommodations),
         ];
     }
 
@@ -610,9 +617,23 @@ final class McpToolProvider
             $changed[] = 'description';
         }
 
-        $changed = [...$changed, ...$this->applyOpeningHours($arguments, $place, 'setOpeningHours')];
-        $changed = [...$changed, ...$this->applyWebsite($arguments, $place, 'setWebsite')];
-        $changed = [...$changed, ...$this->applyPhone($arguments, $place)];
+        $openingHours = $this->optionalString($arguments, 'openingHours');
+        if ($openingHours !== null) {
+            $place->setOpeningHours($openingHours === '' ? null : $this->assertLength('openingHours', $openingHours, 1, 500));
+            $changed[] = 'openingHours';
+        }
+
+        $website = $this->optionalString($arguments, 'website');
+        if ($website !== null) {
+            $place->setWebsite($website === '' ? null : $this->assertUrl('website', $website));
+            $changed[] = 'website';
+        }
+
+        $phone = $this->optionalString($arguments, 'phone');
+        if ($phone !== null) {
+            $place->setPhone($phone === '' ? null : $this->assertLength('phone', $phone, 1, 100));
+            $changed[] = 'phone';
+        }
 
         $cuisine = $this->optionalString($arguments, 'cuisine');
         if ($cuisine !== null) {
@@ -698,8 +719,17 @@ final class McpToolProvider
             $changed[] = 'description';
         }
 
-        $changed = [...$changed, ...$this->applyOpeningHours($arguments, $activity, 'setOpeningHours')];
-        $changed = [...$changed, ...$this->applyWebsite($arguments, $activity, 'setWebsite')];
+        $openingHours = $this->optionalString($arguments, 'openingHours');
+        if ($openingHours !== null) {
+            $activity->setOpeningHours($openingHours === '' ? null : $this->assertLength('openingHours', $openingHours, 1, 500));
+            $changed[] = 'openingHours';
+        }
+
+        $website = $this->optionalString($arguments, 'website');
+        if ($website !== null) {
+            $activity->setWebsite($website === '' ? null : $this->assertUrl('website', $website));
+            $changed[] = 'website';
+        }
 
         if ($changed === []) {
             throw new \InvalidArgumentException('Es wurde kein unterstütztes Feld übergeben.');
@@ -1267,65 +1297,6 @@ final class McpToolProvider
         }
 
         return $this->assertLength($key, $value, 1, 500);
-    }
-
-    /**
-     * Öffnungszeiten-Feld anwenden (leere Zeichenkette löscht).
-     *
-     * @param array<string, mixed> $arguments
-     * @param callable(string|null): void $setter
-     *
-     * @return list<string> geänderte Feldnamen
-     */
-    private function applyOpeningHours(array $arguments, object $entity, string $setter): array
-    {
-        $openingHours = $this->optionalString($arguments, 'openingHours');
-        if ($openingHours === null) {
-            return [];
-        }
-
-        $entity->{$setter}($openingHours === '' ? null : $this->assertLength('openingHours', $openingHours, 1, 500));
-
-        return ['openingHours'];
-    }
-
-    /**
-     * Website-Feld anwenden (leere Zeichenkette löscht).
-     *
-     * @param array<string, mixed> $arguments
-     * @param callable(string|null): void $setter
-     *
-     * @return list<string> geänderte Feldnamen
-     */
-    private function applyWebsite(array $arguments, object $entity, string $setter): array
-    {
-        $website = $this->optionalString($arguments, 'website');
-        if ($website === null) {
-            return [];
-        }
-
-        $entity->{$setter}($website === '' ? null : $this->assertUrl('website', $website));
-
-        return ['website'];
-    }
-
-    /**
-     * Telefon-Feld anwenden (leere Zeichenkette löscht).
-     *
-     * @param array<string, mixed> $arguments
-     *
-     * @return list<string> geänderte Feldnamen
-     */
-    private function applyPhone(array $arguments, Place $place): array
-    {
-        $phone = $this->optionalString($arguments, 'phone');
-        if ($phone === null) {
-            return [];
-        }
-
-        $place->setPhone($phone === '' ? null : $this->assertLength('phone', $phone, 1, 100));
-
-        return ['phone'];
     }
 
     /**
