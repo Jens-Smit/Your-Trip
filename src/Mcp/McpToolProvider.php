@@ -172,13 +172,11 @@ final class McpToolProvider
             ],
             [
                 'name' => 'update_place',
-                'description' => 'Überarbeitet einen Ort (Restaurant, Café, Museum, Kirche, Sehenswürdigkeit usw.): Name, Kategorie, Beschreibung, Öffnungszeiten, Website, Telefon, Küche, Preisniveau, Besuchszeit, Veröffentlichung. Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht.',
+                'description' => 'Überarbeitet einen Ort (Restaurant, Café, Museum, Kirche, Sehenswürdigkeit usw.): Beschreibung, Öffnungszeiten, Website, Telefon, Küche, Preisniveau, Besuchszeit, Veröffentlichung. Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
                         'id' => ['type' => 'integer', 'description' => 'Numerische ID des Orts'],
-                        'name' => ['type' => 'string', 'description' => 'Neuer Name (1-150 Zeichen, optional)'],
-                        'category' => ['type' => 'string', 'description' => 'Neue Kategorie (siehe get_categories, optional)'],
                         'description' => ['type' => 'string', 'description' => 'Neue vollständige Beschreibung (1-4000 Zeichen, optional)'],
                         'openingHours' => ['type' => 'string', 'description' => 'Öffnungszeiten (max. 500 Zeichen, optional; leer löscht)'],
                         'website' => ['type' => 'string', 'description' => 'http(s)-URL, optional; leer löscht'],
@@ -598,18 +596,6 @@ final class McpToolProvider
         }
 
         $changed = [];
-
-        $name = $this->optionalString($arguments, 'name');
-        if ($name !== null) {
-            $place->setName($this->assertLength('name', $name, 1, 150));
-            $changed[] = 'name';
-        }
-
-        $category = $this->optionalString($arguments, 'category');
-        if ($category !== null) {
-            $place->setCategory($this->assertLength('category', $category, 1, 50));
-            $changed[] = 'category';
-        }
 
         $description = $this->optionalString($arguments, 'description');
         if ($description !== null) {

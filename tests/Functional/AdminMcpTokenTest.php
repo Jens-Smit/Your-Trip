@@ -7,7 +7,6 @@ namespace App\Tests\Functional;
 use App\Entity\McpToken;
 use App\Repository\McpTokenRepository;
 use App\Repository\UserRepository;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Verwaltung der MCP-Tokens im Adminbereich (/admin/mcp-tokens, Muster wie
@@ -38,7 +37,7 @@ final class AdminMcpTokenTest extends FunctionalTestCase
 
         $this->client->request('POST', '/admin/mcp-tokens/new', [
             'name' => 'V',
-            '_token' => $this->csrfToken('admin_mcp_token_create'),
+            '_token' => $this->csrfTokenFromForm('GET', '/admin/mcp-tokens'),
         ]);
 
         self::assertResponseRedirects();
@@ -79,7 +78,7 @@ final class AdminMcpTokenTest extends FunctionalTestCase
         self::assertNotNull($tokenId);
 
         $this->client->request('POST', '/admin/mcp-tokens/'.(string) $tokenId.'/revoke', [
-            '_token' => $this->csrfToken('admin_mcp_token_revoke'),
+            '_token' => $this->csrfTokenFromForm('GET', '/admin/mcp-tokens', 'form[action*="revoke"] input[name="_token"]'),
         ]);
 
         self::assertResponseRedirects();
@@ -109,20 +108,12 @@ final class AdminMcpTokenTest extends FunctionalTestCase
     {
         $this->client->request('POST', '/admin/mcp-tokens/new', [
             'name' => 'Vibe',
-            '_token' => $this->csrfToken('admin_mcp_token_create'),
+            '_token' => $this->csrfTokenFromForm('GET', '/admin/mcp-tokens'),
         ]);
 
         self::assertResponseIsSuccessful();
 
         return $this->client->getCrawler()->filter('code#mcp-plain-token')->text();
-    }
-
-    private function csrfToken(string $tokenId): string
-    {
-        $manager = self::getContainer()->get(CsrfTokenManagerInterface::class);
-        \assert($manager instanceof CsrfTokenManagerInterface);
-
-        return (string) $manager->getToken($tokenId)->getValue();
     }
 
     private function mcpTokenRepository(): McpTokenRepository

@@ -39,7 +39,7 @@ final class McpAdminAuthenticator extends AbstractAuthenticator implements Authe
     ) {
     }
 
-    public function supports(Request $request): ?bool
+    public function supports(Request $request): bool
     {
         return preg_match('/^Bearer\s+\S+$/i', (string) $request->headers->get('Authorization', '')) === 1;
     }
@@ -73,7 +73,7 @@ final class McpAdminAuthenticator extends AbstractAuthenticator implements Authe
         return null;
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         return $this->unauthorizedResponse();
     }

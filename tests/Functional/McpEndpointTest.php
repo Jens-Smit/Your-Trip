@@ -109,7 +109,9 @@ final class McpEndpointTest extends FunctionalTestCase
         $names = [];
         foreach ($tools as $tool) {
             self::assertIsArray($tool);
-            $names[] = (string) ($tool['name'] ?? '');
+            $toolName = $tool['name'] ?? null;
+            self::assertIsString($toolName);
+            $names[] = $toolName;
         }
 
         foreach (self::EXPECTED_TOOLS as $expectedTool) {
