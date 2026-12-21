@@ -55,6 +55,7 @@
                         {% if is_granted('ROLE_ADMIN') %}
                             <a href="{{ path('app_admin_destinations_index') }}">Admin</a>
                             <a href="{{ path('app_admin_logs') }}">Logs</a>
+                            <a href="{{ path('app_admin_mcp_tokens') }}">KI-Tokens</a>
                         {% endif %}
                         <form action="{{ path('app_logout') }}" method="post" class="m-0 border-t border-gray-100 mt-1 pt-1">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">

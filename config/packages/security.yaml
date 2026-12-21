@@ -10,6 +10,17 @@ security:
         dev:
             pattern: ^/(_(profiler|wdt)|css|js|images|assets)/
             security: false
+        # Admin-MCP-Endpunkt (/admin/mcp): eigene stateless Firewall fuer
+        # KI-Clients (z. B. Vibe/Mistral) mit Bearer-Token-Authentifizierung
+        # gegen die mcp_token-Tabelle (App\Security\McpAdminAuthenticator).
+        # Muss vor der Session-Firewall main stehen. Ohne aktiven Token lehnt
+        # der Authenticator jede Anfrage ab (Endpunkt deaktiviert); verwaltet
+        # werden die Tokens im Adminbereich /admin/mcp-tokens.
+        mcp:
+            pattern: ^/admin/mcp$
+            stateless: true
+            custom_authenticators:
+                - App\Security\McpAdminAuthenticator
         main:
             lazy: true
             provider: app_user_provider
@@ -25,6 +36,7 @@ security:
     access_control:
         - { path: ^/billing/webhook, roles: PUBLIC_ACCESS }
         - { path: ^/premium, roles: ROLE_USER }
+        - { path: ^/admin/mcp$, roles: ROLE_ADMIN }
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/trips, roles: ROLE_USER }
         - { path: ^/plan, roles: ROLE_USER }
