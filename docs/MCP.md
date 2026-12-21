@@ -46,7 +46,7 @@ verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 | get_activity | Lesen | Vollständige Aktivität |
 | get_accommodations_by_destination | Lesen | Unterkünfte je Destination, optional nach Typ |
 | get_categories | Lesen | Gültige Kategorien je Entitätstyp |
-| update_destination | Schreiben | Destination überarbeiten (Texte, Metadaten, Veröffentlichung) |
+| update_destination | Schreiben | Destination überarbeiten (Texte, Land, Metadaten, Wikidata-ID, Website, Titelbild, Veröffentlichung) |
 | update_place | Schreiben | Ort überarbeiten (Restaurant, Museum, Kirche, ...) |
 | update_activity | Schreiben | Aktivität überarbeiten |
 | update_accommodation | Schreiben | Unterkunft überarbeiten |
@@ -59,6 +59,15 @@ Verhalten der Schreib-Tools:
   (GeoNames, OSM/Overpass) die manuell gepflegten Inhalte nicht überschreiben.
 - Nicht übergebene Felder bleiben unverändert; optionale Textfelder werden
   mit einer leeren Zeichenkette gelöscht.
+- `update_destination` kann zusätzlich Land (Klartext statt ISO-Code),
+  `wikidataId` (Format `Q` + Ziffern), `website`, Titelbild (`imageUrl` mit
+  zwingender `imageAttribution` und `imageLicense`) sowie `resetImage`
+  setzen. Eine geänderte `wikidataId` leert die daraus abgeleiteten Felder
+  (Website, Commons-Kategorie, P18-Bildtitel), damit die nächste
+  Anreicherung sie aus der korrekten Entity lädt; `resetImage` löscht das
+  Titelbild, setzt den Negativ-Cache der Bildsuche zurück und stuft das
+  bisherige Galerie-Hauptbild ab, sodass der Bild-Backfill (`app:images:backfill`)
+  ein neues, zur korrekten Entity passendes Motiv nachlädt.
 - Lösch-Tools gibt es bewusst nicht; Löschungen bleiben im Admin-UI mit
   CSRF-Schutz.
 - Neu angelegte Aktivitäten ohne externe Quelle bleiben sichtbar, werden
