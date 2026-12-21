@@ -65,11 +65,20 @@ final class McpEndpointTest extends FunctionalTestCase
     public function testInitializeAnnouncesServerAndTools(): void
     {
         $response = $this->rpc('initialize', ['protocolVersion' => '2025-06-18']);
-        self::assertSame('2025-06-18', $response['result']['protocolVersion'] ?? null);
-        self::assertSame('YourTrip Admin MCP', $response['result']['serverInfo']['name'] ?? null);
+
+        $result = $response['result'] ?? [];
+        self::assertIsArray($result);
+        self::assertSame('2025-06-18', $result['protocolVersion'] ?? null);
+
+        $serverInfo = $result['serverInfo'] ?? null;
+        self::assertIsArray($serverInfo);
+        self::assertSame('YourTrip Admin MCP', $serverInfo['name'] ?? null);
 
         $response = $this->rpc('tools/list', []);
-        $tools = $response['result']['tools'] ?? [];
+
+        $listResult = $response['result'] ?? [];
+        self::assertIsArray($listResult);
+        $tools = $listResult['tools'] ?? [];
         self::assertIsArray($tools);
 
         $names = [];
@@ -87,7 +96,10 @@ final class McpEndpointTest extends FunctionalTestCase
     {
         $response = $this->rpc('tools/call', ['name' => 'does_not_exist', 'arguments' => []]);
 
-        self::assertSame(-32602, $response['error']['code'] ?? null);
+        $error = $response['error'] ?? null;
+        self::assertIsArray($error);
+
+        self::assertSame(-32602, $error['code'] ?? null);
     }
 
     public function testDestinationReadToolsExposeSeededData(): void
@@ -97,10 +109,14 @@ final class McpEndpointTest extends FunctionalTestCase
         $list = $this->tool('get_all_destinations', []);
         $destinations = $list['destinations'] ?? [];
         self::assertIsArray($destinations);
-        self::assertSame('lissabon', $destinations[0]['slug'] ?? null);
-        self::assertSame(2, $destinations[0]['placeCount'] ?? null);
-        self::assertSame(2, $destinations[0]['activityCount'] ?? null);
-        self::assertSame(0, $destinations[0]['accommodationCount'] ?? null);
+        self::assertNotEmpty($destinations);
+
+        $first = $destinations[0] ?? null;
+        self::assertIsArray($first);
+        self::assertSame('lissabon', $first['slug'] ?? null);
+        self::assertSame(2, $first['placeCount'] ?? null);
+        self::assertSame(2, $first['activityCount'] ?? null);
+        self::assertSame(0, $first['accommodationCount'] ?? null);
 
         $detail = $this->tool('get_destination', ['destination' => 'lissabon']);
         self::assertSame('Lissabon ist die Hauptstadt Portugals.', $detail['description'] ?? null);
@@ -146,17 +162,23 @@ final class McpEndpointTest extends FunctionalTestCase
             'category' => 'restaurant',
         ]);
         self::assertSame(1, $filtered['total'] ?? null);
-        self::assertSame('Schiffergesellschaft', $filtered['places'][0]['name'] ?? null);
+
+        $filteredPlaces = $filtered['places'] ?? [];
+        self::assertIsArray($filteredPlaces);
+        self::assertNotEmpty($filteredPlaces);
+        $firstFilteredPlace = $filteredPlaces[0] ?? null;
+        self::assertIsArray($firstFilteredPlace);
+        self::assertSame('Schiffergesellschaft', $firstFilteredPlace['name'] ?? null);
 
         $detail = $this->tool('get_place', ['id' => $place->getId()]);
         self::assertSame('Altes Stadttor aus Backstein.', $detail['description'] ?? null);
 
-        $result = $this->tool('update_place', [
+        $updateResult = $this->tool('update_place', [
             'id' => $place->getId(),
             'description' => 'Ueberarbeitete Beschreibung des Holstentors.',
             'openingHours' => '10:00-18:00',
         ]);
-        self::assertTrue($result['manualOverride'] ?? null);
+        self::assertTrue($updateResult['manualOverride'] ?? null);
 
         $placeRepository = self::getContainer()->get(PlaceRepository::class);
         \assert($placeRepository instanceof PlaceRepository);
@@ -214,7 +236,13 @@ final class McpEndpointTest extends FunctionalTestCase
 
         $list = $this->tool('get_activities_by_destination', ['destination' => 'kiel']);
         self::assertSame(1, $list['total'] ?? null);
-        self::assertSame('Hafenrundfahrt', $list['activities'][0]['name'] ?? null);
+
+        $activities = $list['activities'] ?? [];
+        self::assertIsArray($activities);
+        self::assertNotEmpty($activities);
+        $first = $activities[0] ?? null;
+        self::assertIsArray($first);
+        self::assertSame('Hafenrundfahrt', $first['name'] ?? null);
 
         $this->tool('update_activity', [
             'id' => $activity->getId(),
@@ -252,7 +280,13 @@ final class McpEndpointTest extends FunctionalTestCase
 
         $list = $this->tool('get_accommodations_by_destination', ['destination' => 'flensburg']);
         self::assertSame(1, $list['total'] ?? null);
-        self::assertSame('Hafenhotel', $list['accommodations'][0]['name'] ?? null);
+
+        $accommodations = $list['accommodations'] ?? [];
+        self::assertIsArray($accommodations);
+        self::assertNotEmpty($accommodations);
+        $first = $accommodations[0] ?? null;
+        self::assertIsArray($first);
+        self::assertSame('Hafenhotel', $first['name'] ?? null);
 
         $this->tool('update_accommodation', ['id' => $accommodation->getId(), 'address' => 'Hafenstrasse 1']);
 
@@ -270,7 +304,7 @@ final class McpEndpointTest extends FunctionalTestCase
 
         $result = $response['result'] ?? [];
         self::assertIsArray($result);
-        self::assertTrue($result['isError'] ?? null);
+        self::assertTrue($result['isError'] ?? false);
     }
 
     /**
@@ -306,7 +340,8 @@ final class McpEndpointTest extends FunctionalTestCase
 
         self::assertResponseIsSuccessful();
 
-        $decoded = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        /** @var array<string, mixed> $decoded */
+        $decoded = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
 
         return $decoded;
@@ -336,9 +371,17 @@ final class McpEndpointTest extends FunctionalTestCase
         self::assertIsArray($result);
         self::assertFalse($result['isError'] ?? true);
 
-        $text = $result['content'][0]['text'] ?? null;
+        $content = $result['content'] ?? [];
+        self::assertIsArray($content);
+        self::assertNotEmpty($content);
+
+        $first = $content[0] ?? null;
+        self::assertIsArray($first);
+
+        $text = $first['text'] ?? null;
         self::assertIsString($text);
 
+        /** @var array<string, mixed> $decoded */
         $decoded = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
 
