@@ -13,6 +13,7 @@ use App\Tourism\Dto\PoiRecord;
 use App\Tourism\Dto\TransitStopRecord;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -33,6 +34,8 @@ final class OverpassGateway implements TourismDataGatewayInterface
         private readonly int $minRequestIntervalMs = 2000,
         #[Autowire(param: 'app.enrich.search_radius_meters')]
         private readonly int $searchRadiusMeters = 15000,
+        #[Autowire(service: 'limiter.overpass_hourly_limiter')]
+        private readonly ?RateLimiterFactory $hourlyLimiter = null,
     ) {
     }
 
@@ -258,6 +261,8 @@ final class OverpassGateway implements TourismDataGatewayInterface
 
         $query = sprintf('[out:json][timeout:60];(%s);out center %d;', $statements, 200);
 
+        $this->enforceHourlyBudget();
+
         if ($this->minRequestIntervalMs > 0) {
             usleep($this->minRequestIntervalMs * 1000);
         }
@@ -295,6 +300,31 @@ final class OverpassGateway implements TourismDataGatewayInterface
         }
 
         throw new GeoImportException('Unerwartete Antwort der Overpass-API.');
+    }
+
+    /**
+     * Geteiltes Stundenbudget ueber alle Worker und Prozesse, damit mehrere
+     * Messenger-Worker die oeffentlichen Overpass-Endpunkte nicht durch
+     * parallele Abfragestuerme ueberlasten (P1 Overpass-Last).
+     */
+    private function enforceHourlyBudget(): void
+    {
+        if ($this->hourlyLimiter === null) {
+            return;
+        }
+
+        $limit = $this->hourlyLimiter->create()->consume();
+        if ($limit->isAccepted()) {
+            return;
+        }
+
+        $this->logger->warning('Overpass hourly request budget exhausted; pausing until the next window.');
+
+        throw GeoImportException::providerStatus(
+            'overpass',
+            GeoImportException::CODE_HOURLY_LIMIT,
+            'Das konfigurierte Overpass-Stundenlimit wurde erreicht; die Anreicherung pausiert bis zum naechsten Stundenfenster.',
+        );
     }
 
     /**

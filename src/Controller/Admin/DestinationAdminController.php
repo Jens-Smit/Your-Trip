@@ -86,6 +86,7 @@ final class DestinationAdminController extends AbstractController
             'runs' => $this->runRepository->findRecent(25),
             'failedRuns' => $this->runRepository->findFailed(),
             'geonamesConfigured' => $this->geonamesUsername !== '',
+            'coverage' => $this->destinationRepository->dataCoverage(),
             'query' => $query,
             'selectedCountry' => $countryId,
             'counts' => [

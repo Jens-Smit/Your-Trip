@@ -34,13 +34,15 @@ final class PhotonTourismGatewayTest extends TestCase
         $activities = $gateway->findActivities($destination, 10);
         $gastronomy = $gateway->findGastronomy($destination, 10);
 
-        self::assertCount(3, $pois, 'Duplikate und nicht passende OSM-Tags werden ignoriert.');
+        self::assertCount(4, $pois, 'Duplikate und nicht passende OSM-Tags werden ignoriert.');
         self::assertSame('node/1', $pois[0]->externalId);
         self::assertSame('museum', $pois[0]->category);
         self::assertSame('node/5', $pois[1]->externalId);
         self::assertSame('beach', $pois[1]->category);
         self::assertSame('node/6', $pois[2]->externalId);
         self::assertSame('castle', $pois[2]->category);
+        self::assertSame('node/8', $pois[3]->externalId);
+        self::assertSame('sight', $pois[3]->category);
 
         self::assertCount(1, $accommodations);
         self::assertSame('way/2', $accommodations[0]->externalId);

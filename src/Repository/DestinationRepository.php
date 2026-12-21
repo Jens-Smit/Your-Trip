@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\DataSource;
 use App\Entity\Destination;
 use App\Geo\TextNormalizer;
+use App\Tourism\GastronomyCategories;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -235,5 +237,70 @@ final class DestinationRepository extends ServiceEntityRepository
             ->andWhere('d.imageUrl IS NOT NULL')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * P1: Daten-Coverage veroeffentlichter Destinationen (aggregierte
+     * Zaehler, keine personenbezogenen Daten). Grundlage fuer Admin-Report
+     * und `app:metrics:report`: sichtbar machen, wie gut die Plattform mit
+     * echten Providerdaten versorgt ist.
+     *
+     * @return array{
+     *     total: int,
+     *     with_coordinates: int,
+     *     with_places: int,
+     *     with_gastronomy: int,
+     *     with_activities: int,
+     *     with_accommodations: int,
+     *     with_wikipedia_description: int,
+     *     with_image: int
+     * }
+     */
+    public function dataCoverage(): array
+    {
+        $gastronomyCategories = GastronomyCategories::all();
+
+        $count = function (string ...$conditions): int {
+            $queryBuilder = $this->createQueryBuilder('d')
+                ->select('COUNT(d.id)')
+                ->where('d.published = true');
+
+            foreach (array_values($conditions) as $condition) {
+                $queryBuilder->andWhere($condition);
+            }
+
+            return (int) $queryBuilder->getQuery()->getSingleScalarResult();
+        };
+
+        $withGastronomy = (int) $this->createQueryBuilder('d')
+            ->select('COUNT(DISTINCT d.id)')
+            ->innerJoin('d.places', 'g')
+            ->where('d.published = true')
+            ->andWhere('g.published = true')
+            ->andWhere('g.category IN (:gastronomy)')
+            ->setParameter('gastronomy', $gastronomyCategories)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        $withWikipediaDescription = (int) $this->createQueryBuilder('d')
+            ->select('COUNT(d.id)')
+            ->innerJoin('d.descriptionDataSource', 'wds')
+            ->where('d.published = true')
+            ->andWhere('wds.key = :wikipedia')
+            ->andWhere("d.description != ''")
+            ->setParameter('wikipedia', DataSource::WIKIPEDIA)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return [
+            'total' => $count(),
+            'with_coordinates' => $count('d.latitude IS NOT NULL'),
+            'with_places' => $count('d.id IN (SELECT IDENTITY(p.destination) FROM App\Entity\Place p WHERE p.published = true)'),
+            'with_gastronomy' => $withGastronomy,
+            'with_activities' => $count('d.id IN (SELECT IDENTITY(a.destination) FROM App\Entity\Activity a)'),
+            'with_accommodations' => $count('d.id IN (SELECT IDENTITY(ac.destination) FROM App\Entity\Accommodation ac)'),
+            'with_wikipedia_description' => $withWikipediaDescription,
+            'with_image' => $count('d.imageUrl IS NOT NULL'),
+        ];
     }
 }

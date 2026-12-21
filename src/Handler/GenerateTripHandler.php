@@ -13,6 +13,7 @@ use App\Repository\ActivityRepository;
 use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripPlanningSessionRepository;
+use App\Service\Planning\PlanningCandidateFilter;
 use App\Service\Planning\TripPlanningService;
 use App\Service\Trip\TripDraftPersister;
 use Doctrine\DBAL\Exception as DBALException;
@@ -37,6 +38,7 @@ final class GenerateTripHandler
         private readonly PlaceRepository $placeRepository,
         private readonly ActivityRepository $activityRepository,
         private readonly TripPlanningService $planningService,
+        private readonly PlanningCandidateFilter $candidateFilter,
         private readonly TripDraftPersister $draftPersister,
         private readonly EntityManagerInterface $entityManager,
         private readonly MessageBusInterface $messageBus,
@@ -134,8 +136,13 @@ final class GenerateTripHandler
             $request = $this->buildRequest($session->getPayload());
             $request->destinationSlug = $destination->getSlug();
 
+            // P1: Relevanzfilter vor dem Prompt - Interessen (Kategorie),
+            // Entfernung (mobilitaetsgewichtet) und Obergrenzen, damit der
+            // Prompt strukturiert bleibt, auch wenn ein Ziel viele Objekte hat.
+            $candidates = $this->candidateFilter->filter($destination, $request, $places, $activities);
+
             try {
-                $result = $this->planningService->createDraft($destination, $request, $places, $session->aiAllowed(), $activities);
+                $result = $this->planningService->createDraft($destination, $request, $candidates['places'], $session->aiAllowed(), $candidates['activities']);
             } catch (\Throwable $exception) {
                 $this->logger->error('Trip draft generation failed.', ['exception' => $exception->getMessage()]);
                 $session->setStatus('failed');

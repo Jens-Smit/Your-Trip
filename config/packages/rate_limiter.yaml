@@ -21,3 +21,10 @@ framework:
             policy: fixed_window
             limit: '%env(int:GEONAMES_MAX_REQUESTS_PER_HOUR)%'
             interval: 1 hour
+        # P1: geteiltes Overpass-Stundenbudget ueber alle Worker/Prozesse;
+        # oeffentliche Endpunkte haben keine garantierte Verfuegbarkeit und
+        # sollen nicht durch parallele Abfragestuerme belastet werden.
+        overpass_hourly_limiter:
+            policy: fixed_window
+            limit: '%env(int:OVERPASS_MAX_REQUESTS_PER_HOUR)%'
+            interval: 1 hour

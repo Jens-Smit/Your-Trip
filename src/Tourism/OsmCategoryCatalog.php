@@ -9,6 +9,7 @@ final class OsmCategoryCatalog
     /** @var array<string, string> */
     public const array POI_TAGS = [
         'attraction' => 'sight',
+        'artwork' => 'sight',
         'museum' => 'museum',
         'gallery' => 'museum',
         'theme_park' => 'theme_park',
@@ -21,7 +22,14 @@ final class OsmCategoryCatalog
     /** @var array<string, array<string, string>> */
     public const array POI_EXTRA_TAGS = [
         'natural' => ['beach' => 'beach'],
-        'historic' => ['castle' => 'castle', 'monument' => 'monument'],
+        'historic' => [
+            'castle' => 'castle',
+            'monument' => 'monument',
+            'memorial' => 'monument',
+            'ruins' => 'sight',
+            'archaeological_site' => 'sight',
+            'fort' => 'castle',
+        ],
     ];
 
     /** @var array<string, string> */
@@ -32,6 +40,8 @@ final class OsmCategoryCatalog
         'apartment' => 'apartment',
         'motel' => 'motel',
         'camp_site' => 'camping',
+        'alpine_hut' => 'guest_house',
+        'chalet' => 'guest_house',
     ];
 
     /**
@@ -73,6 +83,8 @@ final class OsmCategoryCatalog
         'escape_game' => ActivityCategories::OTHER,
         'trampoline_park' => ActivityCategories::SPORTS,
         'dance' => ActivityCategories::OTHER,
+        'disc_golf_course' => ActivityCategories::SPORTS,
+        'toboggan' => ActivityCategories::SPORTS,
     ];
 
     /**
