@@ -11,6 +11,13 @@
     {{ counts.destinations }} Destinationen, {{ counts.countries }} Länder.
     Der geografische Basisimport läuft automatisch über GeoNames (CC BY 4.0),
     touristische Inhalte über OpenStreetMap (ODbL).
+    GeoNames-Status:
+    {% if geonamesConfigured %}
+        <strong>konfiguriert</strong> (GEONAMES_USERNAME gesetzt).
+    {% else %}
+        <strong>nicht konfiguriert</strong> – Bulkimporte sind deaktiviert; die Einzel-Ortsauflösung nutzt den Photon-Fallback.
+    {% endif %}
+    Fehlgeschlagene Läufe erscheinen unter „Fehlgeschlagene Importläufe“.
 </p>
 
 <div class="card">

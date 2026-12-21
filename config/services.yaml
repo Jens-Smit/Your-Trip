@@ -15,11 +15,19 @@ parameters:
     env(ORS_ENDPOINT): 'https://api.openrouteservice.org'
     # AP-5: Registrierungen pro Stunde und IP (Default 5; E2E erhoeht darueber).
     env(REGISTRATION_LIMIT_PER_HOUR): 5
+    # P0-1: GeoNames-Benutzername des vorhandenen Accounts. Ohne Wert ist der
+    # GeoNames-Import deaktiviert; die Einzel-Ortsaufloesung nutzt dann den
+    # Photon-Fallback. Kein neuer Account, kein neuer API-Key.
+    env(GEONAMES_USERNAME): ''
+    # P0-3: geteiltes GeoNames-Stundenbudget (Default 900 von 1.000 Credits).
+    env(GEONAMES_MAX_REQUESTS_PER_HOUR): 900
     # M4: Modell des Aktivitaets-Seeders (KI-Vorschlaege fuer duenne Ziele).
     env(AI_SEEDER_MODEL): 'mistral-small-latest'
     # SR-6/7: Modell der Kommentar-Moderation (Mistral Small reicht, ~200-300 Tokens je Kommentar).
     env(AI_MODERATION_MODEL): 'mistral-small-latest'
-    app.geonames.min_request_interval_ms: 1200
+    # P0-3: konservatives Prozessionsintervall (<= ~1.000 Requests/Stunde);
+    # ergaenzend greift der geteilte geonames_hourly_limiter ueber alle Worker.
+    app.geonames.min_request_interval_ms: 3600
     app.overpass.min_request_interval_ms: 2000
     app.photon.min_request_interval_ms: 1200
     app.geo.default_min_city_population: 15000

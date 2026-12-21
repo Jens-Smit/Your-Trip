@@ -8,6 +8,7 @@ use App\Exception\GeoImportException;
 use App\Geo\Contract\GeoDataGatewayInterface;
 use App\Geo\Dto\CityRecord;
 use App\Geo\FallbackGeoDataGateway;
+use App\Geo\GeoNamesGateway;
 use App\Geo\PhotonGateway;
 use App\Photon\PhotonHttpClient;
 use PHPUnit\Framework\TestCase;
@@ -49,5 +50,30 @@ final class FallbackGeoDataGatewayTest extends TestCase
         $gateway = new FallbackGeoDataGateway($primary, $fallback, new NullLogger());
 
         self::assertSame($expected, $gateway->findCityByName('Kiel'));
+    }
+
+    public function testMissingGeoNamesUsernameStillAllowsPhotonFallback(): void
+    {
+        $primary = new GeoNamesGateway(
+            new MockHttpClient(static function (): MockResponse {
+                throw new \LogicException('Must not be called.');
+            }),
+            '',
+            0,
+        );
+        $client = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
+            'features' => [[
+                'properties' => ['osm_key' => 'place', 'osm_value' => 'city', 'type' => 'city', 'name' => 'Kiel', 'countrycode' => 'DE'],
+                'geometry' => ['coordinates' => [10.135555, 54.3227085]],
+            ]],
+        ], JSON_THROW_ON_ERROR)));
+        $fallback = new PhotonGateway(new PhotonHttpClient($client, 'https://photon.test', 0));
+        $gateway = new FallbackGeoDataGateway($primary, $fallback, new NullLogger());
+
+        $city = $gateway->findCityByName('Kiel');
+
+        self::assertNotNull($city);
+        self::assertSame('Kiel', $city->name);
+        self::assertSame(CityRecord::SOURCE_OPENSTREETMAP, $city->sourceKey);
     }
 }

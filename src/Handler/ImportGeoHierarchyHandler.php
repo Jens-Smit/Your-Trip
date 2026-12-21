@@ -6,7 +6,8 @@ namespace App\Handler;
 
 use App\Entity\DataSource;
 use App\Entity\GeoImportRun;
-use App\Geo\Contract\GeoDataGatewayInterface;
+use App\Exception\GeoImportException;
+use App\Exception\UnrecoverableGeoImportException;
 use App\Geo\GeoImportService;
 use App\Message\ImportCountryMessage;
 use App\Message\ImportGeoHierarchyMessage;
@@ -19,7 +20,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class ImportGeoHierarchyHandler
 {
     public function __construct(
-        private readonly GeoDataGatewayInterface $gateway,
         private readonly GeoImportService $importService,
         private readonly GeoImportRunRepository $runRepository,
         private readonly MessageBusInterface $messageBus,
@@ -33,22 +33,39 @@ final class ImportGeoHierarchyHandler
         $this->runRepository->save($run);
 
         try {
-            $this->importService->importCountries($message->continentCode, $run);
+            $result = $this->importService->importCountries($message->continentCode, $run);
 
-            $countries = $this->gateway->findCountries($message->continentCode);
-            foreach ($countries as $country) {
-                $this->messageBus->dispatch(new ImportCountryMessage($country->isoCode));
+            foreach ($result['isoCodes'] as $isoCode) {
+                $this->messageBus->dispatch(new ImportCountryMessage($isoCode));
             }
 
-            $run->setDetail(['dispatchedCountries' => count($countries)]);
+            $run->setDetail([
+                'countries' => $result['countries'],
+                'dispatchedCountries' => count($result['isoCodes']),
+            ]);
             $run->markCompleted();
             $this->runRepository->save($run);
+        } catch (GeoImportException $exception) {
+            $this->failRun($run, $message->continentCode, $exception);
+
+            throw $exception->isRetryable()
+                ? $exception
+                : UnrecoverableGeoImportException::fromGeoImportException($exception);
         } catch (\Throwable $exception) {
-            $run->markFailed($exception->getMessage());
-            $this->runRepository->save($run);
-            $this->logger->error('Continent geo import failed.', ['continent' => $message->continentCode, 'exception' => $exception->getMessage()]);
+            $this->failRun($run, $message->continentCode, $exception);
 
             throw $exception;
         }
+    }
+
+    private function failRun(GeoImportRun $run, string $continent, \Throwable $exception): void
+    {
+        $run->markFailed($exception->getMessage());
+        $this->runRepository->save($run);
+        $this->logger->error('Continent geo import failed.', [
+            'continent' => $continent,
+            'provider_code' => $exception instanceof GeoImportException ? $exception->providerCode() : null,
+            'exception' => $exception->getMessage(),
+        ]);
     }
 }

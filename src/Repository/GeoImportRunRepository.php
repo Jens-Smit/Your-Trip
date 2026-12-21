@@ -11,7 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
 /**
  * @extends ServiceEntityRepository<GeoImportRun>
  */
-final class GeoImportRunRepository extends ServiceEntityRepository
+class GeoImportRunRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {

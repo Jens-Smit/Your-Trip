@@ -9,7 +9,9 @@ use App\Geo\Dto\CityRecord;
 use App\Geo\Dto\CountryRecord;
 use App\Geo\Dto\RegionRecord;
 use App\Exception\GeoImportException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -33,6 +35,9 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
         private readonly string $username,
         #[Autowire(param: 'app.geonames.min_request_interval_ms')]
         private readonly int $minRequestIntervalMs = 1200,
+        #[Autowire(service: 'limiter.geonames_hourly_limiter')]
+        private readonly ?RateLimiterFactory $hourlyLimiter = null,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -181,12 +186,14 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
     private function request(string $endpoint, array $query): array
     {
         if ($this->username === '') {
-            throw new GeoImportException('GeoNames-Benutzername ist nicht konfiguriert (GEONAMES_USERNAME).');
+            throw GeoImportException::unconfigured('GeoNames-Benutzername ist nicht konfiguriert (GEONAMES_USERNAME).');
         }
 
         if ($this->minRequestIntervalMs > 0) {
             usleep($this->minRequestIntervalMs * 1000);
         }
+
+        $this->enforceHourlyBudget($endpoint);
 
         $url = sprintf('%s/%s?%s', self::BASE_URL, $endpoint, http_build_query($query + ['username' => $this->username]));
 
@@ -194,6 +201,8 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
             $response = $this->httpClient->request('GET', $url);
             $body = $response->toArray(throw: false);
         } catch (TransportExceptionInterface|DecodingExceptionInterface $exception) {
+            $this->logger?->warning('GeoNames request failed.', ['provider' => 'geonames', 'endpoint' => $endpoint]);
+
             throw new GeoImportException('GeoNames-API nicht erreichbar oder mit ungültiger Antwort.', 0, $exception);
         }
 
@@ -205,11 +214,50 @@ final class GeoNamesGateway implements GeoDataGatewayInterface
         }
 
         $status = is_array($body['status'] ?? null) ? $body['status'] : null;
-        if (is_array($status) && is_string($status['message'] ?? null)) {
-            throw new GeoImportException(sprintf('GeoNames-Fehler: %s', mb_substr(is_string($status['message']) ? $status['message'] : '', 0, 300)));
+        if (is_array($status)) {
+            $message = is_string($status['message'] ?? null) ? mb_substr($status['message'], 0, 300) : 'Unbekannter GeoNames-Fehler.';
+            $code = isset($status['value']) && (is_int($status['value']) || (is_string($status['value']) && $status['value'] !== ''))
+                ? (int) $status['value']
+                : 0;
+
+            $this->logger?->warning('GeoNames API error.', [
+                'provider' => 'geonames',
+                'endpoint' => $endpoint,
+                'status_code' => $code,
+            ]);
+
+            throw GeoImportException::providerStatus(GeoImportException::PROVIDER_GEONAMES, $code, $message);
         }
 
         throw new GeoImportException('Unerwartete Antwort der GeoNames-API.');
+    }
+
+    /**
+     * Shared hourly request budget across all workers and processes; without
+     * a central limiter the per-process usleep() alone would allow far more
+     * than the free GeoNames hourly credit allowance.
+     */
+    private function enforceHourlyBudget(string $endpoint): void
+    {
+        if ($this->hourlyLimiter === null) {
+            return;
+        }
+
+        $limit = $this->hourlyLimiter->create()->consume();
+        if ($limit->isAccepted()) {
+            return;
+        }
+
+        $this->logger?->warning('GeoNames hourly request budget exhausted; pausing until the next window.', [
+            'provider' => 'geonames',
+            'endpoint' => $endpoint,
+        ]);
+
+        throw GeoImportException::providerStatus(
+            GeoImportException::PROVIDER_GEONAMES,
+            GeoImportException::CODE_HOURLY_LIMIT,
+            'Das konfigurierte GeoNames-Stundenlimit wurde erreicht; der Import pausiert bis zum nächsten Stundenfenster.',
+        );
     }
 
     /**

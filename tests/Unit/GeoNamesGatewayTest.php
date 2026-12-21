@@ -9,6 +9,8 @@ use App\Geo\GeoNamesGateway;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 final class GeoNamesGatewayTest extends TestCase
 {
@@ -85,18 +87,96 @@ final class GeoNamesGatewayTest extends TestCase
         self::assertSame('DE', $city->countryIso);
     }
 
-    public function testApiErrorStatusIsTranslated(): void
+    public function testApiErrorStatusIsTranslatedWithProviderCode(): void
     {
         $client = new MockHttpClient(static function (): MockResponse {
             return new MockResponse(json_encode([
-                'status' => ['message' => 'the daily limit of 30000 credits for demo has been exceeded'],
+                'status' => [
+                    'message' => 'the daily limit of 30000 credits for demo has been exceeded',
+                    'value' => 18,
+                ],
             ], JSON_THROW_ON_ERROR));
         });
 
         $gateway = new GeoNamesGateway($client, 'demo', 0);
 
+        try {
+            $gateway->findCountries('EU');
+            self::fail('Expected GeoImportException.');
+        } catch (GeoImportException $exception) {
+            self::assertSame(GeoImportException::CODE_DAILY_LIMIT, $exception->providerCode());
+            self::assertSame('geonames', $exception->provider());
+            self::assertTrue($exception->isQuotaExceeded());
+            self::assertFalse($exception->isRetryable());
+        }
+    }
+
+    public function testAuthorizationErrorIsNotRetryableAndNeverLeaksTheUsername(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode([
+                'status' => [
+                    'message' => 'user does not exist',
+                    'value' => 10,
+                ],
+            ], JSON_THROW_ON_ERROR));
+        });
+
+        $gateway = new GeoNamesGateway($client, 'secret-username', 0);
+
+        try {
+            $gateway->findCountries('EU');
+            self::fail('Expected GeoImportException.');
+        } catch (GeoImportException $exception) {
+            self::assertSame(GeoImportException::CODE_AUTHORIZATION, $exception->providerCode());
+            self::assertTrue($exception->isAuthenticationError());
+            self::assertFalse($exception->isRetryable());
+            self::assertStringNotContainsString('secret-username', $exception->getMessage());
+        }
+    }
+
+    public function testDatabaseTimeoutAndOverloadRemainRetryable(): void
+    {
+        foreach ([[13, GeoImportException::CODE_DATABASE_TIMEOUT], [22, GeoImportException::CODE_SERVER_OVERLOADED]] as [$rawCode, $expected]) {
+            $client = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
+                'status' => ['message' => 'provider issue', 'value' => $rawCode],
+            ], JSON_THROW_ON_ERROR)));
+
+            $gateway = new GeoNamesGateway($client, 'demo', 0);
+
+            try {
+                $gateway->findRegions('DE');
+                self::fail('Expected GeoImportException.');
+            } catch (GeoImportException $exception) {
+                self::assertSame($expected, $exception->providerCode());
+                self::assertTrue($exception->isRetryable());
+            }
+        }
+    }
+
+    public function testSharedHourlyBudgetStopsRequestsAcrossWorkers(): void
+    {
+        $client = new MockHttpClient(static function (): MockResponse {
+            return new MockResponse(json_encode(['geonames' => []], JSON_THROW_ON_ERROR));
+        });
+
+        $limiter = new RateLimiterFactory(
+            ['id' => 'geonames', 'policy' => 'fixed_window', 'limit' => 1, 'interval' => '1 hour'],
+            new InMemoryStorage(),
+        );
+        $gateway = new GeoNamesGateway($client, 'demo', 0, $limiter);
+
+        self::assertSame([], $gateway->findCountries('EU'));
+
         $this->expectException(GeoImportException::class);
-        $gateway->findCountries('EU');
+        try {
+            $gateway->findRegions('DE');
+        } catch (GeoImportException $exception) {
+            self::assertTrue($exception->isQuotaExceeded());
+            self::assertFalse($exception->isRetryable());
+
+            throw $exception;
+        }
     }
 
     public function testMissingUsernameIsRejected(): void
@@ -107,7 +187,13 @@ final class GeoNamesGatewayTest extends TestCase
 
         $gateway = new GeoNamesGateway($client, '', 0);
 
-        $this->expectException(GeoImportException::class);
-        $gateway->findCountries('EU');
+        try {
+            $gateway->findCountries('EU');
+            self::fail('Expected GeoImportException.');
+        } catch (GeoImportException $exception) {
+            self::assertTrue($exception->isAuthenticationError());
+            self::assertFalse($exception->isRetryable());
+            self::assertStringContainsString('GEONAMES_USERNAME', $exception->getMessage());
+        }
     }
 }

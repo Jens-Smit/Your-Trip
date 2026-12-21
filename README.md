@@ -172,7 +172,8 @@ Produktionshost (manueller Start, `workflow_dispatch`, GitHub Environment
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | `DATABASE_URL` (vom Workflow mit `rawurlencode` zusammengesetzt – Sonderzeichen im Passwort sind unkritisch) |
 | `MAILER_HOST`, `MAILER_PORT`, `MAILER_USER`, `MAILER_PASSWORD`, `MAILER_FROM` | `MAILER_DSN` (ebenso URL-encoded zusammengesetzt) |
 | `MISTRAL_API_KEY` | KI-Plattform Mistral |
-| `GEONAMES_USERNAME` (optional) | GeoNames-Bulk-Import und primäre On-Demand-Suche |
+| `GEONAMES_USERNAME` | GeoNames-Bulk-Import und primäre On-Demand-Suche; leer = GeoNames-Import deaktiviert, Einzel-Ortsauflösung läuft über den Photon-Fallback. Ein Bulkimport (Länder/Regionen/Städte) ist ohne GeoNames nicht möglich |
+| `GEONAMES_MAX_REQUESTS_PER_HOUR` (optional) | Geteiltes GeoNames-Stundenbudget über alle Worker (Standard 900, Limit des kostenlosen Dienstes: 1.000 Credits/Stunde) |
 | `PHOTON_BASE_URL` (optional) | Photon-Fallback für Ziel- und Tourismus-Suchen; Standard `https://photon.komoot.io` |
 | `AFFILIATE_ENCRYPTION_KEY` | Credential-Verschlüsselung |
 | `SENTRY_DSN` | GlitchTip-Fehlertracking (Pflicht in Produktion) |

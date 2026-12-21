@@ -6,6 +6,8 @@ namespace App\Handler;
 
 use App\Entity\DataSource;
 use App\Entity\GeoImportRun;
+use App\Exception\GeoImportException;
+use App\Exception\UnrecoverableGeoImportException;
 use App\Geo\GeoImportService;
 use App\Message\ImportCountryMessage;
 use App\Repository\GeoImportRunRepository;
@@ -32,12 +34,27 @@ final class ImportCountryHandler
             $run->setDetail($result);
             $run->markCompleted();
             $this->runRepository->save($run);
+        } catch (GeoImportException $exception) {
+            $this->failRun($run, $message->countryIso, $exception);
+
+            throw $exception->isRetryable()
+                ? $exception
+                : UnrecoverableGeoImportException::fromGeoImportException($exception);
         } catch (\Throwable $exception) {
-            $run->markFailed($exception->getMessage());
-            $this->runRepository->save($run);
-            $this->logger->error('Country geo import failed.', ['country' => $message->countryIso, 'exception' => $exception->getMessage()]);
+            $this->failRun($run, $message->countryIso, $exception);
 
             throw $exception;
         }
+    }
+
+    private function failRun(GeoImportRun $run, string $countryIso, \Throwable $exception): void
+    {
+        $run->markFailed($exception->getMessage());
+        $this->runRepository->save($run);
+        $this->logger->error('Country geo import failed.', [
+            'country' => $countryIso,
+            'provider_code' => $exception instanceof GeoImportException ? $exception->providerCode() : null,
+            'exception' => $exception->getMessage(),
+        ]);
     }
 }

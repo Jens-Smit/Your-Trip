@@ -14,3 +14,10 @@ framework:
             policy: fixed_window
             limit: '%env(int:REGISTRATION_LIMIT_PER_HOUR)%'
             interval: 1 hour
+        # P0-3: geteiltes GeoNames-Stundenbudget ueber alle Messenger-Worker und
+        # App-Instanzen hinweg (Cache-basiert). Der kostenlose GeoNames-Dienst
+        # erlaubt maximal 1.000 Credits pro Stunde; 900 bleibt eine Reserve.
+        geonames_hourly_limiter:
+            policy: fixed_window
+            limit: '%env(int:GEONAMES_MAX_REQUESTS_PER_HOUR)%'
+            interval: 1 hour

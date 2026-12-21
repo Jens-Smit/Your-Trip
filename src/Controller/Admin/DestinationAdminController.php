@@ -25,6 +25,7 @@ use App\Repository\DestinationRepository;
 use App\Repository\GeoImportRunRepository;
 use App\Repository\PlaceRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -53,6 +54,8 @@ final class DestinationAdminController extends AbstractController
         private readonly DestinationCsvService $csvService,
         private readonly MessageBusInterface $messageBus,
         private readonly EntityManagerInterface $entityManager,
+        #[Autowire(env: 'GEONAMES_USERNAME')]
+        private readonly string $geonamesUsername = '',
     ) {
     }
 
@@ -82,6 +85,7 @@ final class DestinationAdminController extends AbstractController
             'dataSources' => $this->dataSourceRepository->findAll(),
             'runs' => $this->runRepository->findRecent(25),
             'failedRuns' => $this->runRepository->findFailed(),
+            'geonamesConfigured' => $this->geonamesUsername !== '',
             'query' => $query,
             'selectedCountry' => $countryId,
             'counts' => [
