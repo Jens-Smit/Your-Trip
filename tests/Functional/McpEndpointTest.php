@@ -225,7 +225,9 @@ final class McpEndpointTest extends FunctionalTestCase
         $error = $response['error'] ?? [];
         self::assertIsArray($error);
         self::assertSame(-32602, $error['code'] ?? null);
-        self::assertStringContainsString('wikidataId', (string) ($error['message'] ?? ''));
+        $message = $error['message'] ?? null;
+        self::assertIsString($message);
+        self::assertStringContainsString('wikidataId', $message);
     }
 
     public function testUpdateDestinationSetsManualImageWithAttribution(): void
@@ -263,7 +265,9 @@ final class McpEndpointTest extends FunctionalTestCase
         $error = $response['error'] ?? [];
         self::assertIsArray($error);
         self::assertSame(-32602, $error['code'] ?? null);
-        self::assertStringContainsString('imageAttribution', (string) ($error['message'] ?? ''));
+        $message = $error['message'] ?? null;
+        self::assertIsString($message);
+        self::assertStringContainsString('imageAttribution', $message);
     }
 
     public function testUpdateDestinationResetImageClearsStateForBackfill(): void
