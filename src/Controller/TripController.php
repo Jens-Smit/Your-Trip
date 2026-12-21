@@ -100,6 +100,8 @@ final class TripController extends AbstractController
             'isPremium' => $isPremium,
             'dayCostsMinor' => $isPremium ? $this->exportService->dayCostsMinor($trip) : [],
             'map' => $map,
+            'accommodations' => array_slice($accommodations, 0, 5),
+            'gastronomy' => array_slice($gastronomy, 0, 5),
             'lodgingOffer' => $lodgingOffer,
             'transportOffers' => $transportOffers,
         ]);
