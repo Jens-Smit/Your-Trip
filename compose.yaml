@@ -62,6 +62,7 @@ services:
       BILLING_TAX_NUMBER: ${BILLING_TAX_NUMBER:-}
       BILLING_OPERATOR_NAME: ${BILLING_OPERATOR_NAME:-}
       BILLING_OPERATOR_ADDRESS: ${BILLING_OPERATOR_ADDRESS:-}
+      MCP_ADMIN_TOKEN: ${MCP_ADMIN_TOKEN:-}
     restart: unless-stopped
     volumes:
       - ./.env:/var/www/app/.env:ro

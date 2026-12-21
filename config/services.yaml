@@ -67,6 +67,10 @@ parameters:
     app.billing.operator_address: '%env(BILLING_OPERATOR_ADDRESS)%'
     app.billing.default_uri: '%env(DEFAULT_URI)%'
     app.log_dir: '%kernel.logs_dir%'
+    # Admin-MCP-Endpunkt (/admin/mcp): Bearer-Token fuer KI-Clients (z. B.
+    # Vibe/Mistral) zur redaktionellen Pflege der Reiseziel-Daten. Leerer
+    # Default deaktiviert den Endpunkt vollstaendig (siehe docs/MCP.md).
+    env(MCP_ADMIN_TOKEN): ''
     app.log_environment: '%kernel.environment%'
 
 services:
