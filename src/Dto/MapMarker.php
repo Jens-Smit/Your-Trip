@@ -10,7 +10,7 @@ final class MapMarker
         public readonly float $lat,
         public readonly float $lon,
         public readonly string $label,
-        /** one of: activity, accommodation, gastronomy, meal, lodging */
+        /** one of: activity, sight, accommodation, gastronomy, meal, lodging */
         public readonly string $kind,
         public readonly ?string $note = null,
     ) {

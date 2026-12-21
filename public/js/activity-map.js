@@ -24,38 +24,48 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'
     }).addTo(map);
 
+    function escapeHtml(value) {
+        var element = document.createElement('div');
+        element.textContent = String(value);
+        return element.innerHTML;
+    }
+
     var overlays = {};
     var bounds = [];
     var categories = {};
 
     (data.markers || []).forEach(function (marker) {
-        var layer = overlays[marker.category];
+        var layerKey = marker.kind === 'activity' ? 'activity-' + marker.category : marker.kind;
+        var layer = overlays[layerKey];
         if (!layer) {
             layer = window.L.layerGroup();
-            overlays[marker.category] = layer;
-            categories[marker.category] = marker.categoryLabel;
+            overlays[layerKey] = layer;
+            categories[layerKey] = marker.kind === 'activity' ? marker.categoryLabel : marker.kindLabel;
         }
 
         var icon = window.L.divIcon({
-            className: 'activity-map-marker',
-            html: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">' +
-                '<circle cx="9" cy="9" r="8" fill="' + marker.color + '" stroke="#ffffff" stroke-width="1.5"/>' +
-                '</svg>',
-            iconSize: [18, 18],
-            iconAnchor: [9, 9]
+            className: 'trip-map-pin',
+            html: '<span class="trip-map-pin-emoji" title="' + escapeHtml(categories[layerKey]) + '">' + escapeHtml(marker.emoji || '📍') + '</span>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            popupAnchor: [0, -12]
         });
 
         var popup = '<strong>' + escapeHtml(marker.name) + '</strong><br>' +
-            escapeHtml(marker.categoryLabel) + '<br>' +
-            '♥ ' + marker.likeCount + ' Likes' + (marker.liked ? ' (von dir geliked)' : '') + '<br>' +
-            '<a href="' + escapeHtml(marker.detailUrl) + '">Details ansehen</a>';
+            escapeHtml(marker.categoryLabel || marker.kindLabel);
+        if (marker.kind === 'activity') {
+            popup += '<br>♥ ' + marker.likeCount + ' Likes' + (marker.liked ? ' (von dir geliked)' : '');
+        }
+        if (marker.detailUrl) {
+            popup += '<br><a href="' + escapeHtml(marker.detailUrl) + '">Details ansehen</a>';
+        }
 
         window.L.marker([marker.lat, marker.lon], { icon: icon }).addTo(layer).bindPopup(popup);
         bounds.push([marker.lat, marker.lon]);
     });
 
-    Object.keys(overlays).forEach(function (category) {
-        overlays[category].addTo(map);
+    Object.keys(overlays).forEach(function (layerKey) {
+        overlays[layerKey].addTo(map);
     });
 
     if (Object.keys(overlays).length > 0) {
@@ -66,11 +76,5 @@
         map.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
     } else if (data.centerLat !== null && data.centerLon !== null) {
         map.setView([data.centerLat, data.centerLon], 12);
-    }
-
-    function escapeHtml(value) {
-        var element = document.createElement('div');
-        element.textContent = String(value);
-        return element.innerHTML;
     }
 })();

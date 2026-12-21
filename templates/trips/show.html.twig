@@ -100,7 +100,7 @@
 
     <aside class="trip-side-column">
         {% if map %}{{ include('trips/_map.html.twig', { map: map }) }}{% endif %}
-        {{ include('trips/_recommendations.html.twig', { trip: trip, accommodations: accommodations, gastronomy: gastronomy, canEdit: true }) }}
+        {{ include('trips/_selection.html.twig', { trip: trip, accommodations: accommodations, gastronomy: gastronomy, canEdit: true }) }}
         <div class="card">
             <div class="flex items-center justify-between gap-3 mb-2">
                 <h2 class="font-display font-bold text-base text-primary">Travel Companion</h2>

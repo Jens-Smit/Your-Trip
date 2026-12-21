@@ -120,7 +120,7 @@ final class DestinationController extends AbstractController
             'places' => $this->placeRepository->findByDestination($destination),
             'activities' => $activities,
             'activitiesByCategory' => array_filter($grouped, static fn (array $entries): bool => $entries !== []),
-            'mapMarkers' => $this->activityMapService->buildMarkers($activities, $user),
+            'mapMarkers' => $this->activityMapService->buildDestinationMarkers($destination, $activities, $user),
             'likedDestination' => $user !== null && $this->destinationLikeRepository->findOneByDestinationAndUser($destination, $user) !== null,
             'affiliateOffers' => $this->affiliateOfferRepository->findAdvertisedForDestination($destination),
             'categoryLabels' => ActivityCategories::labels(),

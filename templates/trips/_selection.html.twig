@@ -1,0 +1,126 @@
+{# Auflistung unter der Reise-Karte: zeigt die im Reiseplan ausgewählten
+   Orte (Unterkunft, Mahlzeiten, Aktivitäten mit Ort). Für den Besitzer
+   bleiben die RI-2-Übernahme-Formulare (Unterkunft, Mahlzeit) erhalten. #}
+{% set canEdit = canEdit ?? false %}
+{% if trip.destination %}
+    <div class="card">
+        <h2 class="font-display font-bold text-base text-primary mb-4">Deine Auswahl</h2>
+
+        {% set maxDayIndex = 0 %}
+        {% for day in trip.days %}{% set maxDayIndex = day.dayIndex %}{% endfor %}
+
+        {% set plannedMeals = [] %}
+        {% set plannedActivities = [] %}
+        {% for day in trip.days %}
+            {% for activity in day.activities %}
+                {% if activity.place %}
+                    {% if activity.kind == 'meal' %}
+                        {% set plannedMeals = plannedMeals|merge([{ activity: activity, day: day.dayIndex }]) %}
+                    {% else %}
+                        {% set plannedActivities = plannedActivities|merge([{ activity: activity, day: day.dayIndex }]) %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+
+        {% if trip.lodgings is not empty %}
+            {% for lodging in trip.lodgings %}
+                <div class="mb-5 p-3 rounded-lg bg-accent-soft">
+                    <p class="text-xs text-muted mb-1">🛏️ Unterkunft im Plan</p>
+                    <p class="text-sm font-bold text-primary">{{ lodging.accommodation.name }} <span class="muted font-normal">({{ lodging.accommodation.type|accommodation_label }})</span></p>
+                    <p class="text-xs text-muted mt-1">Tag {{ lodging.checkInDayIndex }} bis Tag {{ lodging.checkOutDayIndex }}{% if lodging.estimatedCostMinor is not null %} · {{ (lodging.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (manuelle Angabe){% endif %}</p>
+                    {% if lodgingOffer is defined and lodgingOffer %}
+                        <p class="text-xs mt-2 mb-1">Werbung / Partnerangebot: YourTrip erhält bei Buchung ggf. eine Provision.</p>
+                        <a class="btn btn-accent btn-sm mt-1" href="{{ path('app_affiliate_out', { id: lodgingOffer.id }) }}" rel="nofollow sponsored noopener" target="_blank">Unterkunft beim Partner prüfen ({{ lodgingOffer.partner.name }})</a>
+                    {% endif %}
+                    {% if canEdit %}
+                        <form action="{{ path('app_trip_lodging_delete', { id: trip.id }) }}" method="post" class="mt-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('trip_lodging_delete') }}">
+                            <button class="btn btn-secondary btn-sm" type="submit">Unterkunft entfernen</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if plannedMeals is not empty %}
+            <h3 class="text-sm mb-2">🍝 Gastronomie im Reiseplan</h3>
+            <ul class="space-y-2.5 text-sm mb-5">
+                {% for entry in plannedMeals %}
+                    <li>
+                        <strong>{{ entry.activity.place.name }}</strong> <span class="muted">({{ entry.activity.place.category|gastronomy_label }})</span>
+                        <br><span class="text-xs text-muted">Tag {{ entry.day }} · <a href="{{ path('app_place_show', { slug: entry.activity.place.slug }) }}">Details ansehen</a></span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if plannedActivities is not empty %}
+            <h3 class="text-sm mb-2">🎯 Besuchte Orte im Reiseplan</h3>
+            <ul class="space-y-2.5 text-sm mb-5">
+                {% for entry in plannedActivities %}
+                    <li>
+                        <strong>{{ entry.activity.title }}</strong>
+                        {% if entry.activity.place.name != entry.activity.title %} <span class="muted">({{ entry.activity.place.name }})</span>{% endif %}
+                        <br><span class="text-xs text-muted">Tag {{ entry.day }} · <a href="{{ path('app_place_show', { slug: entry.activity.place.slug }) }}">Details ansehen</a></span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if trip.lodgings is empty and plannedMeals is empty and plannedActivities is empty %}
+            <p class="text-sm text-muted mb-4">Für diese Reise sind noch keine Orte ausgewählt. <a href="{{ path('app_trip_itinerary', { id: trip.id }) }}" class="font-semibold underline">Tagesplanung öffnen</a>.</p>
+        {% endif %}
+
+        {% if canEdit and maxDayIndex > 0 %}
+            {% if accommodations is defined and accommodations is not empty and trip.lodgings is empty %}
+                <h3 class="text-sm mb-2">🏨 Unterkunft in den Plan aufnehmen</h3>
+                <ul class="space-y-3 text-sm mb-5">
+                    {% for accommodation in accommodations %}
+                        <li>
+                            <strong>{{ accommodation.name }}</strong> <span class="muted">({{ accommodation.type|accommodation_label }})</span>
+                            <form action="{{ path('app_trip_lodging_add', { id: trip.id }) }}" method="post" class="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                                <input type="hidden" name="_token" value="{{ csrf_token('trip_lodging_add') }}">
+                                <input type="hidden" name="accommodationId" value="{{ accommodation.id }}">
+                                <label class="sr-only" for="lodging-check-in-{{ accommodation.id }}">Anreise-Tag</label>
+                                <select id="lodging-check-in-{{ accommodation.id }}" name="checkInDayIndex" aria-label="Anreise-Tag">
+                                    {% for day in trip.days %}<option value="{{ day.dayIndex }}">{{ day.dayIndex }}</option>{% endfor %}
+                                </select>
+                                <span aria-hidden="true">–</span>
+                                <label class="sr-only" for="lodging-check-out-{{ accommodation.id }}">Abreise-Tag</label>
+                                <select id="lodging-check-out-{{ accommodation.id }}" name="checkOutDayIndex" aria-label="Abreise-Tag">
+                                    {% for day in trip.days %}<option value="{{ day.dayIndex + 1 }}">{{ day.dayIndex + 1 }}</option>{% endfor %}
+                                </select>
+                                <input type="text" name="costEur" inputmode="decimal" placeholder="Kosten (Euro, optional)" aria-label="Geschätzte Kosten in Euro" class="w-36">
+                                <button class="btn btn-secondary btn-sm" type="submit">Zum Plan hinzufügen</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            {% if gastronomy is defined and gastronomy is not empty %}
+                <h3 class="text-sm mb-2">🍽️ Gastronomie in den Plan aufnehmen</h3>
+                <ul class="space-y-3 text-sm">
+                    {% for place in gastronomy %}
+                        <li>
+                            <strong>{{ place.name }}</strong> <span class="muted">({{ place.category|gastronomy_label }})</span>
+                            <form action="{{ path('app_trip_activity_add', { id: trip.id }) }}" method="post" class="mt-1 text-xs">
+                                <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_add') }}">
+                                <input type="hidden" name="kind" value="meal">
+                                <input type="hidden" name="placeSlug" value="{{ place.slug }}">
+                                <label class="sr-only" for="meal-day-{{ place.slug }}">Tag der Mahlzeit</label>
+                                <select id="meal-day-{{ place.slug }}" name="dayIndex" aria-label="Tag der Mahlzeit" class="mr-2">
+                                    {% for day in trip.days %}<option value="{{ day.dayIndex }}">{{ day.dayIndex }}</option>{% endfor %}
+                                </select>
+                                <button class="btn btn-secondary btn-sm" type="submit">Zum Plan hinzufügen</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endif %}
+
+        <p class="text-xs text-muted mt-4">Alle Angaben basieren auf OpenStreetMap-Daten (ODbL). Preise, Öffnungszeiten und Verfügbarkeiten werden nicht erfunden – bitte vor Ort prüfen.</p>
+    </div>
+{% endif %}

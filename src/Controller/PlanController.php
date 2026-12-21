@@ -17,6 +17,8 @@ use App\Security\RateLimiter;
 use App\Service\Affiliate\AccommodationOfferMatcher;
 use App\Service\Billing\PremiumService;
 use App\Service\Trip\TripMapService;
+use App\Tourism\GastronomyCategories;
+use App\Tourism\SightCategories;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -137,10 +139,11 @@ final class PlanController extends AbstractController
         if ($trip !== null && $trip->getDestination() !== null) {
             $destination = $trip->getDestination();
             $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
-            $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
+            $gastronomy = $this->placeRepository->findByDestinationAndCategories($destination, GastronomyCategories::all(), 500);
+            $sights = $this->placeRepository->findByDestinationAndCategories($destination, SightCategories::all(), 500);
             $transitStops = $this->transitStopRepository->findByDestinationOrderedByName($destination);
             $routeSegments = $this->routeSegmentRepository->findByTrip($trip);
-            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments, $sights);
         }
 
         $lodgingOffer = null;
