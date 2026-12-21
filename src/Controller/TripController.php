@@ -20,6 +20,8 @@ use App\Repository\TripLodgingRepository;
 use App\Repository\TransitStopRepository;
 use App\Repository\TripRepository;
 use App\Repository\TripRouteSegmentRepository;
+use App\Tourism\GastronomyCategories;
+use App\Tourism\SightCategories;
 use App\Security\TripVoter;
 use App\Service\Billing\PremiumService;
 use App\Service\Affiliate\AccommodationOfferMatcher;
@@ -79,10 +81,11 @@ final class TripController extends AbstractController
         $destination = $trip->getDestination();
         if ($destination !== null) {
             $accommodations = $this->accommodationRepository->findByDestinationOrderedByName($destination);
-            $gastronomy = $this->placeRepository->findGastronomyByDestination($destination);
+            $gastronomy = $this->placeRepository->findByDestinationAndCategories($destination, GastronomyCategories::all(), 500);
+            $sights = $this->placeRepository->findByDestinationAndCategories($destination, SightCategories::all(), 500);
             $transitStops = $this->transitStopRepository->findByDestinationOrderedByName($destination);
             $routeSegments = $this->routeSegmentRepository->findByTrip($trip);
-            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments);
+            $map = $this->tripMapService->buildMap($trip, $accommodations, $gastronomy, $transitStops, $routeSegments, $sights);
         }
 
         $lodging = $this->lodgingRepository->findOneByTrip($trip);
@@ -97,8 +100,6 @@ final class TripController extends AbstractController
             'isPremium' => $isPremium,
             'dayCostsMinor' => $isPremium ? $this->exportService->dayCostsMinor($trip) : [],
             'map' => $map,
-            'accommodations' => array_slice($accommodations, 0, 5),
-            'gastronomy' => array_slice($gastronomy, 0, 5),
             'lodgingOffer' => $lodgingOffer,
             'transportOffers' => $transportOffers,
         ]);

@@ -61,7 +61,7 @@
     <div class="card-grid card-grid-3">
         {% for place in places %}
             <article class="card">
-                <span class="badge badge-secondary mb-3">{{ place.category }}</span>
+                <span class="badge badge-secondary mb-3">{{ place.category|place_label }}</span>
                 <h3>{{ place.name }}</h3>
                 <a class="text-link mt-3" href="{{ path('app_place_show', { slug: place.slug }) }}">Details ansehen →</a>
             </article>

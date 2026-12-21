@@ -17,6 +17,16 @@ final class AccommodationCategories
     public const string CATEGORY_MOTEL = 'motel';
     public const string CATEGORY_CAMPING = 'camping';
 
+    /** @var array<string, string> Kategorie => deutsche Bezeichnung */
+    public const array LABELS = [
+        self::CATEGORY_HOTEL => 'Hotel',
+        self::CATEGORY_HOSTEL => 'Hostel',
+        self::CATEGORY_GUEST_HOUSE => 'Pension',
+        self::CATEGORY_APARTMENT => 'Ferienwohnung',
+        self::CATEGORY_MOTEL => 'Motel',
+        self::CATEGORY_CAMPING => 'Campingplatz',
+    ];
+
     /** @var list<string> */
     public const array ALL = [
         self::CATEGORY_HOTEL,

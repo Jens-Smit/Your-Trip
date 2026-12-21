@@ -15,6 +15,7 @@ use App\Entity\TripActivity;
 use App\Entity\TripDay;
 use App\Entity\TripRouteSegment;
 use App\Tourism\GastronomyCategories;
+use App\Tourism\SightCategories;
 
 /**
  * Builds the view model for the tour map (requirement 2/8): markers for
@@ -31,8 +32,9 @@ final class TripMapService
      * @param list<Place>            $gastronomy
      * @param list<TransitStop>      $transitStops RI-6: zugeschaltbare eigene Ebene
      * @param list<TripRouteSegment> $routeSegments RI-7: echte Strecken, wenn vorhanden
+     * @param list<Place>            $sights      Sehenswürdigkeiten am Reiseziel
      */
-    public function buildMap(Trip $trip, array $accommodations, array $gastronomy, array $transitStops = [], array $routeSegments = []): TripMapView
+    public function buildMap(Trip $trip, array $accommodations, array $gastronomy, array $transitStops = [], array $routeSegments = [], array $sights = []): TripMapView
     {
         $markers = [];
         $routes = [];
@@ -116,6 +118,17 @@ final class TripMapService
                 $place->getLongitude(),
                 $place->getName(),
                 'gastronomy',
+            );
+        }
+
+        foreach ($sights as $place) {
+            \assert($place instanceof Place);
+            $markers[] = new MapMarker(
+                $place->getLatitude(),
+                $place->getLongitude(),
+                $place->getName(),
+                'sight',
+                SightCategories::LABELS[$place->getCategory()] ?? null,
             );
         }
 

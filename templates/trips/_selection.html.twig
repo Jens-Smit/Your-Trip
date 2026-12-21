@@ -1,0 +1,67 @@
+{# Auflistung unter der Reise-Karte: zeigt nur die tatsächlich im
+   Reiseplan ausgewählten Orte (Unterkunft, Mahlzeiten, Aktivitäten mit
+   Ort) – keine generischen Empfehlungen. #}
+{% if trip.destination %}
+    <div class="card">
+        <h2 class="font-display font-bold text-base text-primary mb-4">Deine Auswahl</h2>
+
+        {% if trip.lodgings is not empty %}
+            {% for lodging in trip.lodgings %}
+                <div class="mb-5 p-3 rounded-lg bg-accent-soft">
+                    <p class="text-xs text-muted mb-1">🛏️ Unterkunft im Reiseplan</p>
+                    <p class="text-sm font-bold text-primary">{{ lodging.accommodation.name }} <span class="muted font-normal">({{ lodging.accommodation.type|accommodation_label }})</span></p>
+                    <p class="text-xs text-muted mt-1">Tag {{ lodging.checkInDayIndex }} bis Tag {{ lodging.checkOutDayIndex }}{% if lodging.estimatedCostMinor is not null %} · {{ (lodging.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (manuelle Angabe){% endif %}</p>
+                    {% if lodgingOffer is defined and lodgingOffer %}
+                        <p class="text-xs mt-2 mb-1">Werbung / Partnerangebot: YourTrip erhält bei Buchung ggf. eine Provision.</p>
+                        <a class="btn btn-accent btn-sm mt-1" href="{{ path('app_affiliate_out', { id: lodgingOffer.id }) }}" rel="nofollow sponsored" target="_blank">Unterkunft beim Partner prüfen ({{ lodgingOffer.partner.name }})</a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% set plannedMeals = [] %}
+        {% set plannedActivities = [] %}
+        {% for day in trip.days %}
+            {% for activity in day.activities %}
+                {% if activity.place %}
+                    {% if activity.kind == 'meal' %}
+                        {% set plannedMeals = plannedMeals|merge([{ activity: activity, day: day.dayIndex }]) %}
+                    {% else %}
+                        {% set plannedActivities = plannedActivities|merge([{ activity: activity, day: day.dayIndex }]) %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+
+        {% if plannedMeals is not empty %}
+            <h3 class="text-sm mb-2">🍝 Gastronomie im Reiseplan</h3>
+            <ul class="space-y-2.5 text-sm mb-5">
+                {% for entry in plannedMeals %}
+                    <li>
+                        <strong>{{ entry.activity.place.name }}</strong> <span class="muted">({{ entry.activity.place.category|gastronomy_label }})</span>
+                        <br><span class="text-xs text-muted">Tag {{ entry.day }}{% if entry.activity.place.slug %} · <a href="{{ path('app_place_show', { slug: entry.activity.place.slug }) }}">Details ansehen</a>{% endif %}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if plannedActivities is not empty %}
+            <h3 class="text-sm mb-2">🎯 Besuchte Orte im Reiseplan</h3>
+            <ul class="space-y-2.5 text-sm">
+                {% for entry in plannedActivities %}
+                    <li>
+                        <strong>{{ entry.activity.title }}</strong>
+                        {% if entry.activity.place.name != entry.activity.title %} <span class="muted">({{ entry.activity.place.name }})</span>{% endif %}
+                        <br><span class="text-xs text-muted">Tag {{ entry.day }}{% if entry.activity.place.slug %} · <a href="{{ path('app_place_show', { slug: entry.activity.place.slug }) }}">Details ansehen</a>{% endif %}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if trip.lodgings is empty and plannedMeals is empty and plannedActivities is empty %}
+            <p class="text-sm text-muted">Für diese Reise sind noch keine Orte ausgewählt. <a href="{{ path('app_trip_itinerary', { id: trip.id }) }}" class="font-semibold underline">Tagesplanung öffnen</a>.</p>
+        {% endif %}
+
+        <p class="text-xs text-muted mt-4">Alle Angaben basieren auf OpenStreetMap-Daten (ODbL). Preise, Öffnungszeiten und Verfügbarkeiten werden nicht erfunden – bitte vor Ort prüfen.</p>
+    </div>
+{% endif %}

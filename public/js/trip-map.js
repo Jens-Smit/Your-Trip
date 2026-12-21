@@ -26,33 +26,59 @@
 
     var kindClasses = {
         activity: 'trip-map-marker-activity',
+        sight: 'trip-map-marker-sight',
         accommodation: 'trip-map-marker-accommodation',
         gastronomy: 'trip-map-marker-gastronomy',
         meal: 'trip-map-marker-meal',
         lodging: 'trip-map-marker-lodging'
     };
-    var kindColors = {
-        activity: '#1d3557',
-        accommodation: '#2a7f62',
-        gastronomy: '#d8912c',
-        meal: '#b0413e',
-        lodging: '#5b4a8a',
-        transit: '#43678c'
+    var kindEmojis = {
+        activity: '🎯',
+        sight: '📸',
+        accommodation: '🏨',
+        gastronomy: '🍽️',
+        meal: '🍝',
+        lodging: '🛏️',
+        transit: '🚏'
+    };
+    var kindLabels = {
+        activity: 'Aktivität im Tagesplan',
+        sight: 'Sehenswürdigkeit',
+        accommodation: 'Unterkunft am Reiseziel',
+        gastronomy: 'Gastronomie am Reiseziel',
+        meal: 'Mahlzeit im Tagesplan',
+        lodging: 'Unterkunft im Reiseplan',
+        transit: 'Haltestelle'
     };
     var bounds = [];
     var hasMarkers = false;
 
+    function escapeHtml(value) {
+        var element = document.createElement('div');
+        element.textContent = String(value);
+        return element.innerHTML;
+    }
+
+    function markerIcon(kind) {
+        var emoji = kindEmojis[kind] || '📍';
+        return window.L.divIcon({
+            className: 'trip-map-pin ' + (kindClasses[kind] || ''),
+            html: '<span class="trip-map-pin-emoji" title="' + escapeHtml(kindLabels[kind] || '') + '">' + emoji + '</span>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            popupAnchor: [0, -12]
+        });
+    }
+
     (data.markers || []).forEach(function (marker) {
         hasMarkers = true;
         bounds.push([marker.lat, marker.lon]);
-        window.L.circleMarker([marker.lat, marker.lon], {
-            radius: 7,
-            className: kindClasses[marker.kind] || '',
-            fillColor: kindColors[marker.kind] || '#1d3557',
-            fillOpacity: 0.9,
-            color: '#ffffff',
-            weight: 1
-        }).addTo(map).bindPopup(marker.note ? marker.label + ' (' + marker.note + ')' : marker.label);
+        var popup = '<strong>' + escapeHtml(marker.label) + '</strong><br>' +
+            escapeHtml(kindLabels[marker.kind] || marker.kind) +
+            (marker.note ? '<br><span class="trip-map-popup-note">' + escapeHtml(marker.note) + '</span>' : '');
+        window.L.marker([marker.lat, marker.lon], { icon: markerIcon(marker.kind) })
+            .addTo(map)
+            .bindPopup(popup);
     });
 
     (data.routes || []).forEach(function (route) {

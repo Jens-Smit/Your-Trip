@@ -96,6 +96,24 @@ final class TripMapServiceTest extends TestCase
         self::assertCount(1, $lodgingMarkers, 'Die uebernommene Unterkunft wird als eigener Marker-Typ angezeigt.');
         self::assertSame('Tag 1 bis Tag 3', $lodgingMarkers[0]->note, 'Marker zeigt den Aufenthaltszeitraum.');
     }
+    public function testSightsAppearAsOwnMarkerKind(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $places = TestDestinationFactory::places($destination);
+        $trip = \App\Tests\Support\TripFactoryForTests::tripWithTwoDays($destination, $places[0], $places[1]);
+
+        $museum = new Place($destination, 'museum-kiel', 'Kieler Museum', 'museum', 'Beschreibung.', 38.73, -9.14);
+        $castle = new Place($destination, 'schloss-x', 'Schloss X', 'castle', 'Beschreibung.', 38.74, -9.15);
+
+        $map = (new TripMapService())->buildMap($trip, [], [], [], [], [$museum, $castle]);
+
+        $sightMarkers = array_values(array_filter($map->markers, static fn ($marker) => $marker->kind === 'sight'));
+        self::assertCount(2, $sightMarkers, 'Sehenswürdigkeiten erhalten eigene Marker.');
+        self::assertSame('Museum', $sightMarkers[0]->note, 'Marker zeigt die deutsche Kategorie-Bezeichnung.');
+        self::assertSame('Schloss', $sightMarkers[1]->note, 'Marker zeigt die deutsche Kategorie-Bezeichnung.');
+    }
+
     public function testTransitStopsFormOwnHiddenLayer(): void
     {
         $destination = TestDestinationFactory::destination();

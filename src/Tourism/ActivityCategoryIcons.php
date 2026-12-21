@@ -25,4 +25,19 @@ final class ActivityCategoryIcons
     {
         return self::COLORS[$category] ?? self::COLORS[ActivityCategories::OTHER];
     }
+
+    /** @var array<string, string> category => emoji icon */
+    public const array EMOJIS = [
+        ActivityCategories::TOUR => '🎫',
+        ActivityCategories::THEME_PARK => '🎢',
+        ActivityCategories::WATER_SPORTS => '🚤',
+        ActivityCategories::HIKING => '🥾',
+        ActivityCategories::SPORTS => '⚽',
+        ActivityCategories::OTHER => '⭐',
+    ];
+
+    public static function emoji(string $category): string
+    {
+        return self::EMOJIS[$category] ?? self::EMOJIS[ActivityCategories::OTHER];
+    }
 }

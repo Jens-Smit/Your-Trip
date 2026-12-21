@@ -18,6 +18,17 @@ final class GastronomyCategories
     public const string CATEGORY_ICE_CREAM = 'ice_cream';
     public const string CATEGORY_BIERGARTEN = 'biergarten';
 
+    /** @var array<string, string> Kategorie => deutsche Bezeichnung */
+    public const array LABELS = [
+        self::CATEGORY_RESTAURANT => 'Restaurant',
+        self::CATEGORY_CAFE => 'Café',
+        self::CATEGORY_FAST_FOOD => 'Schnellimbiss',
+        self::CATEGORY_BAR => 'Bar',
+        self::CATEGORY_PUB => 'Pub',
+        self::CATEGORY_ICE_CREAM => 'Eiscafé',
+        self::CATEGORY_BIERGARTEN => 'Biergarten',
+    ];
+
     /** @var array<string, string> OSM amenity values mapped to internal gastronomy categories */
     public const array AMENITY_MAP = [
         'restaurant' => self::CATEGORY_RESTAURANT,
