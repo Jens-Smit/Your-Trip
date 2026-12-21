@@ -7,10 +7,13 @@ namespace App\Tests\Functional;
 use App\Entity\Accommodation;
 use App\Entity\Activity;
 use App\Entity\Destination;
+use App\Entity\McpToken;
 use App\Entity\Place;
+use App\Entity\User;
 use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationRepository;
+use App\Repository\McpTokenRepository;
 use App\Repository\PlaceRepository;
 use App\Tests\Support\TestDestinationFactory;
 
@@ -21,7 +24,7 @@ use App\Tests\Support\TestDestinationFactory;
  */
 final class McpEndpointTest extends FunctionalTestCase
 {
-    private const string TOKEN = 'dev-mcp-token-for-tests';
+    private const string TOKEN = 'mcp_dev-token-for-tests';
 
     /** @var list<string> */
     private const array EXPECTED_TOOLS = [
@@ -55,8 +58,30 @@ final class McpEndpointTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testRevokedTokenIsRejected(): void
+    {
+        $this->seedMcpToken();
+
+        $repository = self::getContainer()->get(McpTokenRepository::class);
+        \assert($repository instanceof McpTokenRepository);
+        $token = $repository->findActiveByHash(McpToken::hashToken(self::TOKEN));
+        self::assertInstanceOf(McpToken::class, $token);
+
+        $token->revoke();
+        $this->entityManager()->flush();
+
+        $this->client->request('POST', '/admin/mcp', [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_AUTHORIZATION' => 'Bearer '.self::TOKEN,
+        ], $this->encodeRpc('ping', []));
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
     public function testGetEndpointIsRejected(): void
     {
+        $this->seedMcpToken();
+
         $this->client->request('GET', '/admin/mcp', [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.self::TOKEN]);
 
         self::assertResponseStatusCodeSame(405);
@@ -327,12 +352,41 @@ final class McpEndpointTest extends FunctionalTestCase
     }
 
     /**
+     * Legt den Test-Token wie produktiv als Datensatz in der mcp_token-
+     * Tabelle an (SHA-256-Hash, Ersteller-Konto); die Verwaltungsoberfläche
+     * deckt AdminMcpTokenTest ab.
+     */
+    private function seedMcpToken(): void
+    {
+        $repository = self::getContainer()->get(McpTokenRepository::class);
+        \assert($repository instanceof McpTokenRepository);
+
+        if ($repository->findActiveByHash(McpToken::hashToken(self::TOKEN)) !== null) {
+            return;
+        }
+
+        $entityManager = $this->entityManager();
+        $user = new User('mcp-admin@example.com');
+        $entityManager->persist($user);
+
+        $token = new McpToken();
+        $token->setName('PHPUnit');
+        $token->setTokenHash(McpToken::hashToken(self::TOKEN));
+        $token->setUser($user);
+        $token->setCreatedAt(new \DateTimeImmutable());
+        $entityManager->persist($token);
+        $entityManager->flush();
+    }
+
+    /**
      * @param array<string, mixed> $params
      *
      * @return array<string, mixed>
      */
     private function rpc(string $method, array $params): array
     {
+        $this->seedMcpToken();
+
         $this->client->request('POST', '/admin/mcp', [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_AUTHORIZATION' => 'Bearer '.self::TOKEN,

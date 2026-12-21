@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}KI-Tokens (Admin-MCP) – YourTrip{% endblock %}
+
+{% block body %}
+<h1>KI-Tokens (Admin-MCP)</h1>
+
+<p class="muted">
+    Bearer-Tokens für den redaktionellen MCP-Endpunkt <code>/admin/mcp</code>, über den
+    KI-Clients (z. B. Vibe) Destinationen, Orte, Aktivitäten und Unterkünfte lesen und
+    überarbeiten. Gespeichert wird nur ein SHA-256-Hash; der Klartext erscheint genau
+    einmal nach dem Erstellen. Details: <code>docs/MCP.md</code>.
+</p>
+
+<div class="card">
+    <h2>Neuen Token erstellen</h2>
+    <form method="post" action="{{ path('app_admin_mcp_tokens_create') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_mcp_token_create') }}">
+        <label for="mcp-token-name">Name (z. B. „Vibe“)</label>
+        <input type="text" name="name" id="mcp-token-name" minlength="2" maxlength="255" required>
+        <button type="submit" class="btn btn-accent">Token erstellen</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Vorhandene Tokens</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Erstellt von</th>
+                <th>Erstellt am</th>
+                <th>Letzte Nutzung</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for token in tokens %}
+            <tr>
+                <td>{{ token.name }}</td>
+                <td>{{ token.user ? token.user.email : '–' }}</td>
+                <td>{{ token.createdAt ? token.createdAt|date('d.m.Y H:i') : '–' }}</td>
+                <td>{{ token.lastUsedAt ? token.lastUsedAt|date('d.m.Y H:i') : '–' }}</td>
+                <td>{{ token.revokedAt ? 'widerrufen' : 'aktiv' }}</td>
+                <td>
+                    {% if not token.revokedAt %}
+                        <form method="post" action="{{ path('app_admin_mcp_tokens_revoke', { id: token.id }) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin_mcp_token_revoke') }}">
+                            <button type="submit" class="btn">Widerrufen</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6">Noch kein Token vorhanden. Ohne aktiven Token bleibt der MCP-Endpunkt deaktiviert (401).</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p><a href="{{ path('app_admin_destinations_index') }}">Zum Destination-Manager</a></p>
+{% endblock %}

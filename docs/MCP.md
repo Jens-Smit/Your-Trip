@@ -7,20 +7,26 @@ Aktivitäten und Unterkünfte zu lesen und ihre Texte zu überarbeiten. Die
 Textpflege erfolgt durch den Agenten des Clients; die Anwendung selbst
 verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 
-## Aktivierung und Betrieb
+## Tokens und Aktivierung
 
-- Der Endpunkt ist deaktiviert, solange `MCP_ADMIN_TOKEN` leer ist; jede
-  Anfrage wird mit 401 abgelehnt.
-- Token erzeugen und im Deployment setzen (compose liest `.env`; nur der
-  `php`-Service benötigt die Variable):
-
-  ```bash
-  php -r "echo 'mcp_'.bin2hex(random_bytes(24));"
-  ```
-
-- Authentifizierung: `Authorization: Bearer <MCP_ADMIN_TOKEN>` über die
-  eigene stateless Firewall (`App\Security\McpAdminAuthenticator`),
-  zeitkonstanter Vergleich per `hash_equals`, keine Sessions, keine Cookies.
+- Tokens werden ausschließlich im Adminbereich verwaltet:
+  `/admin/mcp-tokens` (nur `ROLE_ADMIN`, Session-Authentifizierung und CSRF-Schutz; Link im Benutzermenü unter „KI-Tokens“). Das Muster entspricht der Token-Verwaltung der Blog-API (jenssmit.de).
+- Erstellen: Namen vergeben (z. B. „Vibe“) und Formular absenden. Der
+  Klartext-Token (Präfix `mcp_`, 48 Hex-Zeichen kryptografischer Zufall) wird
+  genau einmal auf der Folgeseite angezeigt und muss sofort gesichert
+  werden; gespeichert wird nur sein SHA-256-Hash (`mcp_token`-Tabelle).
+- Widerrufen: In der Übersicht je Token per Knopf; ab dem nächsten Request
+  antwortet der Endpunkt mit 401.
+- Übersicht: Name, Ersteller, Erstelldatum, letzte Nutzung und Status je
+  Token (die letzte Nutzung wird bei jeder authentifizierten Anfrage
+  protokolliert).
+- Der Endpunkt ist ohne aktiven Token vollständig deaktiviert; jede Anfrage
+  wird mit 401 abgelehnt. Kein Env-Handgriff, kein Neustart: Die Tabelle
+  `mcp_token` wird per Doctrine-Migration angelegt, die Verwaltung läuft im
+  normalen Adminbereich.
+- Authentifizierung: `Authorization: Bearer <MCP-Token>` über die eigene
+  stateless Firewall (`AppSecurityMcpAdminAuthenticator`), Hash-Abfrage gegen die
+  `mcp_token`-Tabelle, keine Sessions, keine Cookies.
 - URL in Produktion: `https://your-trip.eu/admin/mcp` (nur `POST` mit
   JSON-RPC 2.0; `GET`/`DELETE` antworten mit 405, der Server ist
   zustandslos).
@@ -72,22 +78,29 @@ Typischer Ablauf (Beispiel: alle Restaurants in Lübeck überarbeiten):
 Der Endpunkt ist als eigener MCP-Connector in Vibe/Le Chat einbindbar
 (analog zum Portfolio-MCP-Server von jenssmit.de):
 
-1. Token in `.env` des Deployments setzen und Container neu starten.
+1. Als Administrator unter `/admin/mcp-tokens` einen Token erstellen
+   (z. B. Name „Vibe“) und den Klartext sofort kopieren.
 2. In Vibe einen benutzerdefinierten MCP-Connector anlegen mit der
    Endpunkt-URL `https://your-trip.eu/admin/mcp` und dem Bearer-Token.
 3. Danach kann der Assistent die Tools direkt aufrufen, z. B.:
-   "Überarbeite die Beschreibung der Destination Lübeck und achte auf
-   einheitlichen Ton."
+   „Überarbeite die Beschreibung der Destination Lübeck und achte auf
+   einheitlichen Ton.“
+4. Rotation: alten Token in der Übersicht widerrufen, neuen erstellen und
+   den Connector in Vibe aktualisieren; die alte Verbindung endet mit der
+   nächsten Anfrage (401).
 
 ## Sicherheit
 
-- Deaktiviert by default: Ohne `MCP_ADMIN_TOKEN` schlägt jede
-  Authentifizierung fehl.
-- Keine Sessions, keine Cookies; stateless Bearer-Authentifizierung mit
-  `WWW-Authenticate: Bearer` bei 401.
-- Token niemals committen; in Produktion mindestens 32 Zeichen Zufall.
-- Rotation: Wert austauschen und `php`-Container neu starten; alte
-  Verbindungen enden mit der nächsten Anfrage.
+- Deaktiviert by default: Ohne aktiven Token in der `mcp_token`-Tabelle
+  schlägt jede Authentifizierung fehl (401 mit `WWW-Authenticate: Bearer`).
+- Gespeichert wird nur der SHA-256-Hash des Klartext-Tokens; ein
+  Datenbank-Dump enthält keine verwendbaren Zugangsdaten. Der Klartext wird
+  nur einmalig in der Erstellungsantwort ausgeliefert und nicht in Session,
+  Log oder Cache abgelegt (Antwort mit `Cache-Control: no-store`).
+- Widerruf (sofort wirksam) und Ersteller-Audit über die Tabelle; die
+  letzte Nutzung je Token wird protokolliert.
+- Erstellen und Widerrufen nur im Adminbereich mit Session- und
+  CSRF-Schutz (`ROLE_ADMIN`).
 - Brute-Force-Ratenlimiting ist bewusst nicht implementiert (Entropie des
   Tokens); Anmeldeversuche lassen sich über die Server-Logs (14 Tage
   rotierend) beobachten.
@@ -96,7 +109,9 @@ Der Endpunkt ist als eigener MCP-Connector in Vibe/Le Chat einbindbar
 
 ## Tests
 
-`tests/Functional/McpEndpointTest.php` deckt die Authentifizierung
-(401 ohne/falschem Token), initialize/tools/list und alle Lese- und
-Schreib-Tools ab. Der Test-Token wird über `phpunit.xml.dist`
-(`MCP_ADMIN_TOKEN`) gesetzt.
+`tests/Functional/McpEndpointTest.php` deckt die Authentifizierung (401
+ohne, mit falschem oder mit widerrufenem Token), initialize/tools/list und
+alle Lese- und Schreib-Tools ab; der Test-Token liegt dabei wie produktiv
+in der `mcp_token`-Tabelle. `tests/Functional/AdminMcpTokenTest.php` prüft
+die Verwaltungsoberfläche: Zugriffsschutz, CSRF-Pflicht, Erstellen
+(Klartext einmalig), Widerruf und Zusammenspiel mit dem Endpunkt.

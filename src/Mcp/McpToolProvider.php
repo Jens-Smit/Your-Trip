@@ -29,7 +29,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
  * Schreib-Tools (update_*, create_*) ändern ihn und setzen manualOverride,
  * damit nachfolgende Geo-Importe (GeoNames, OSM/Overpass) manuell gepflegte
  * Inhalte nicht überschreiben. Die Authentifizierung übernimmt die eigene
- * Firewall über den McpAdminAuthenticator (Bearer-Token, MCP_ADMIN_TOKEN).
+ * Firewall über den McpAdminAuthenticator (Bearer-Token, mcp_token-Tabelle, Verwaltung im Adminbereich /admin/mcp-tokens).
  */
 final class McpToolProvider
 {

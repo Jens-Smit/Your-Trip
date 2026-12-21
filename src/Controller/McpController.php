@@ -20,9 +20,10 @@ use Symfony\Component\Routing\Attribute\Route;
  *   DELETE /admin/mcp  405 (zustandslos, keine Sessions)
  *
  * Die Authentifizierung erfolgt über den Authorization-Header
- * (Bearer <MCP_ADMIN_TOKEN>) durch den McpAdminAuthenticator in der eigenen
- * stateless Firewall. Ohne konfiguriertes Token bleibt der Endpunkt
- * vollständig deaktiviert (401).
+ * (Bearer <MCP-Token>) durch den McpAdminAuthenticator in der eigenen
+ * stateless Firewall; Tokens werden im Adminbereich (/admin/mcp-tokens)
+ * erstellt und widerrufen (mcp_token-Tabelle, SHA-256-Hash). Ohne aktiven
+ * Token bleibt der Endpunkt vollständig deaktiviert (401).
  */
 final class McpController extends AbstractController
 {

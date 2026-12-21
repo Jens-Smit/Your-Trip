@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}KI-Token erstellt – YourTrip{% endblock %}
+
+{% block body %}
+<h1>Token erstellt</h1>
+
+<div class="flash flash-warning" role="alert">
+    <ul>
+        <li>Der Klartext-Token wird nur diesmal angezeigt und kann später nicht wieder abgerufen werden. Bitte jetzt sicher speichern (z. B. Passwort-Manager).</li>
+    </ul>
+</div>
+
+<div class="card">
+    <h2>{{ mcpToken.name }}</h2>
+    <p class="muted">Erstellt am {{ mcpToken.createdAt ? mcpToken.createdAt|date('d.m.Y H:i') : '–' }}</p>
+    <p><code id="mcp-plain-token">{{ plainToken }}</code></p>
+    <p>
+        Verwendung als Bearer-Token am MCP-Endpunkt:<br>
+        <code>Authorization: Bearer {{ plainToken }}</code>
+    </p>
+    <p class="muted">
+        Einbindung als MCP-Connector in Vibe mit der URL
+        <code>{{ app.request.schemeAndHttpHost }}/admin/mcp</code> und diesem
+        Bearer-Token; Details: <code>docs/MCP.md</code>. Widerrufen werden kann der
+        Token jederzeit in der Token-Übersicht.
+    </p>
+</div>
+
+<p><a href="{{ path('app_admin_mcp_tokens') }}">Zurück zur Token-Übersicht</a></p>
+{% endblock %}

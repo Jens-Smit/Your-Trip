@@ -107,9 +107,11 @@ Session-Status `failed`) – ein deterministischer Fallback ist entfernt worden
   für KI-Clients (z. B. Vibe/Mistral): Destinationen, Orte, Aktivitäten und
   Unterkünfte lesen und Texte überarbeiten, ohne den eigenen Mistral-API-Key
   der Anwendung zu nutzen.
-- Authentifizierung über Bearer-Token (Env `MCP_ADMIN_TOKEN`); ohne Token
-  bleibt der Endpunkt deaktiviert. Details und Tool-Liste:
-  [docs/MCP.md](docs/MCP.md).
+- Tokens werden im Adminbereich verwaltet (`/admin/mcp-tokens`, nur
+  `ROLE_ADMIN`, CSRF-geschützt; Muster wie bei der Blog-API):
+  Erstellen mit einmalig angezeigtem Klartext, Widerrufen, Speicherung nur
+  als SHA-256-Hash. Ohne aktiven Token bleibt der Endpunkt deaktiviert.
+  Details und Tool-Liste: [docs/MCP.md](docs/MCP.md).
 
 ## Tests & Qualität
 
