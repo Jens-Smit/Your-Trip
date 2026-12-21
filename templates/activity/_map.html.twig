@@ -6,7 +6,7 @@
     <div class="card mb-10">
         <div class="flex items-center justify-between gap-3 mb-3">
             <h2 class="font-display font-bold text-base text-primary">Karte</h2>
-            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL) · Kartendarstellung © CARTO</span>
         </div>
         <div id="activity-map" class="trip-map-leaflet" role="img" aria-label="OpenStreetMap-Karte mit Sehenswürdigkeiten, Aktivitäten, Unterkünften und Gastronomie"></div>
         <script id="activity-map-data" type="application/json">{{ {
@@ -15,7 +15,7 @@
             centerLon: mapMarkers[0].lon,
         }|json_encode|raw }}</script>
         <p class="text-xs text-muted mt-2">
-            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL), Kartendarstellung © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>.
             Kategorien lassen sich einzeln ein- und ausblenden. 📸 Sehenswürdigkeiten · Aktivitäten je Kategorie (z. B. 🎢 Freizeitpark, 🥾 Wandern, 🚤 Wassersport) · 🏨 Unterkünfte · 🍽️ Gastronomie.
         </p>
     </div>
