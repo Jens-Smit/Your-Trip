@@ -3,5 +3,5 @@ framework:
         # Cache-Busting für ausgelieferte Assets (JS/CSS): Bei inhaltlichen
         # Änderungen Version erhöhen, damit Browser veraltete Karten-Skripte
         # und Styles nicht aus dem Cache weiter verwenden.
-        version: '2026-12-21.4'
+        version: '2026-12-21.5'
         version_format: '%%s?ver=%%s'
