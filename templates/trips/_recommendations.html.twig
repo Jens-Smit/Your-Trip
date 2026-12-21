@@ -13,7 +13,7 @@
             {% set lodging = trip.lodgings|first %}
             <div class="mb-5 p-3 rounded-lg bg-accent-soft">
                 <p class="text-xs text-muted mb-1">Unterkunft im Plan</p>
-                <p class="text-sm font-bold text-primary">{{ lodging.accommodation.name }} <span class="muted font-normal">({{ lodging.accommodation.type }})</span></p>
+                <p class="text-sm font-bold text-primary">{{ lodging.accommodation.name }} <span class="muted font-normal">({{ lodging.accommodation.type|accommodation_label }})</span></p>
                 <p class="text-xs text-muted mt-1">Tag {{ lodging.checkInDayIndex }} bis Tag {{ lodging.checkOutDayIndex }}{% if lodging.estimatedCostMinor is not null %} · {{ (lodging.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (manuelle Angabe){% endif %}</p>
                 {% if lodgingOffer is defined and lodgingOffer %}
                     <p class="text-xs mt-2 mb-1">Werbung / Partnerangebot: YourTrip erhält bei Buchung ggf. eine Provision.</p>
@@ -31,7 +31,7 @@
             <ul class="space-y-3 text-sm mb-5">
                 {% for accommodation in accommodations %}
                     <li>
-                        <strong>{{ accommodation.name }}</strong> <span class="muted">({{ accommodation.type }})</span>{% if accommodation.address %}<br><span class="text-xs text-muted">{{ accommodation.address }}</span>{% endif %}
+                        <strong>{{ accommodation.name }}</strong> <span class="muted">({{ accommodation.type|accommodation_label }})</span>{% if accommodation.address %}<br><span class="text-xs text-muted">{{ accommodation.address }}</span>{% endif %}
                         {% if canEdit %}
                             <form action="{{ path('app_trip_lodging_add', { id: trip.id }) }}" method="post" class="mt-1 flex flex-wrap items-center gap-2 text-xs">
                                 <input type="hidden" name="_token" value="{{ csrf_token('trip_lodging_add') }}">
@@ -59,7 +59,7 @@
             <ul class="space-y-3 text-sm">
                 {% for place in gastronomy %}
                     <li>
-                        <strong>{{ place.name }}</strong> <span class="muted">({{ place.category }})</span> · <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a>
+                        <strong>{{ place.name }}</strong> <span class="muted">({{ place.category|gastronomy_label }})</span> · <a href="{{ path('app_place_show', { slug: place.slug }) }}">Details</a>
                         {% if canEdit %}
                             <form action="{{ path('app_trip_activity_add', { id: trip.id }) }}" method="post" class="mt-1 text-xs">
                                 <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_add') }}">

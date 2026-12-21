@@ -102,4 +102,20 @@
     } else {
         map.setView([50.11, 8.68], 4);
     }
+
+    var legendToggle = document.getElementById('trip-map-legend-toggle');
+    var legend = document.getElementById('trip-map-legend');
+    if (legendToggle && legend) {
+        legendToggle.addEventListener('click', function () {
+            var visible = !legend.hasAttribute('hidden');
+            if (visible) {
+                legend.setAttribute('hidden', '');
+                legendToggle.textContent = 'Legende einblenden';
+            } else {
+                legend.removeAttribute('hidden');
+                legendToggle.textContent = 'Legende ausblenden';
+            }
+            legendToggle.setAttribute('aria-pressed', String(!visible));
+        });
+    }
 })();
