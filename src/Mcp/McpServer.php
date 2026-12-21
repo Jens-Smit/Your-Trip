@@ -64,6 +64,7 @@ final class McpServer
         }
 
         $method = $message['method'];
+        /** @var array<string, mixed> $params */
         $params = is_array($message['params'] ?? null) ? $message['params'] : [];
 
         try {
@@ -106,7 +107,7 @@ final class McpServer
     /**
      * Verarbeitet eine JSON-RPC-Batch-Nachricht (Array von Nachrichten).
      *
-     * @param array<int, array<string, mixed>> $messages
+     * @param array<int, mixed> $messages
      *
      * @return array<int, array<string, mixed>> Antworten (leer bei nur Notifications)
      */
@@ -117,7 +118,9 @@ final class McpServer
             if (!is_array($message)) {
                 continue;
             }
-            $response = $this->handleMessage($message);
+            /** @var array<string, mixed> $single */
+            $single = $message;
+            $response = $this->handleMessage($single);
             if ($response !== null) {
                 $responses[] = $response;
             }
@@ -165,6 +168,7 @@ final class McpServer
             throw new \InvalidArgumentException('params.name: Tool-Name erforderlich.');
         }
 
+        /** @var array<string, mixed> $arguments */
         $arguments = $params['arguments'] ?? [];
         if (!is_array($arguments)) {
             throw new \InvalidArgumentException('params.arguments: Objekt erwartet.');
