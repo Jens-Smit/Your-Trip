@@ -69,7 +69,7 @@
     });
 
     if (Object.keys(overlays).length > 0) {
-        window.L.control.layers({}, overlays, { collapsed: false }).addTo(map);
+        window.L.control.layers({}, overlays, { collapsed: true }).addTo(map);
     }
 
     if (bounds.length > 0) {

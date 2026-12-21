@@ -6,6 +6,7 @@
         <div class="flex items-center justify-between gap-3 mb-3">
             <h2 class="font-display font-bold text-base text-primary">Reise-Karte</h2>
             <div class="flex items-center gap-2">
+                <button type="button" id="trip-map-legend-toggle" class="btn btn-secondary btn-sm" aria-pressed="true" aria-controls="trip-map-legend">Legende ausblenden</button>
                 <button type="button" id="trip-map-transit-toggle" class="btn btn-secondary btn-sm" aria-pressed="false" hidden>Haltestellen anzeigen</button>
                 <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
             </div>
@@ -30,7 +31,7 @@
             "centerLat": {{ map.centerLat is not null ? map.centerLat : 'null' }},
             "centerLon": {{ map.centerLon is not null ? map.centerLon : 'null' }}
         }</script>
-        <div class="trip-map-legend muted">
+        <div id="trip-map-legend" class="trip-map-legend muted">
             <span class="inline-flex items-center gap-1.5">📸 Sehenswürdigkeiten am Reiseziel</span>
             <span class="inline-flex items-center gap-1.5">🏨 Unterkünfte am Reiseziel</span>
             <span class="inline-flex items-center gap-1.5">🍽️ Gastronomie am Reiseziel</span>
