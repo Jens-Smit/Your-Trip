@@ -1,4 +1,4 @@
-<?php
+successfully downloaded text file (SHA: 6f68eedce30fcc235c40a64af1d5253116c363bf)<?php
 
 declare(strict_types=1);
 
@@ -446,9 +446,12 @@ final class McpEndpointTest extends FunctionalTestCase
             'description' => 'Dieser Slug existiert bereits.',
             'bestSeason' => 'Mai bis September',
         ]]);
-        $duplicateResult = $duplicate['result'] ?? [];
-        self::assertIsArray($duplicateResult);
-        self::assertTrue($duplicateResult['isError'] ?? false);
+        $duplicateError = $duplicate['error'] ?? [];
+        self::assertIsArray($duplicateError);
+        self::assertSame(-32602, $duplicateError['code'] ?? null);
+        $duplicateMessage = $duplicateError['message'] ?? null;
+        self::assertIsString($duplicateMessage);
+        self::assertStringContainsString('existiert bereits', $duplicateMessage);
 
         $invalid = $this->rpc('tools/call', ['name' => 'create_destination', 'arguments' => [
             'slug' => 'Köln',
@@ -458,9 +461,12 @@ final class McpEndpointTest extends FunctionalTestCase
             'description' => 'Großbuchstaben sind nicht erlaubt.',
             'bestSeason' => 'Mai bis September',
         ]]);
-        $invalidResult = $invalid['result'] ?? [];
-        self::assertIsArray($invalidResult);
-        self::assertTrue($invalidResult['isError'] ?? false);
+        $invalidError = $invalid['error'] ?? [];
+        self::assertIsArray($invalidError);
+        self::assertSame(-32602, $invalidError['code'] ?? null);
+        $invalidMessage = $invalidError['message'] ?? null;
+        self::assertIsString($invalidMessage);
+        self::assertStringContainsString('slug', $invalidMessage);
     }
 
     public function testActivityToolsReadUpdateAndCreate(): void
