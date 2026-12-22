@@ -43,6 +43,7 @@ final class McpEndpointTest extends FunctionalTestCase
         'update_place',
         'update_activity',
         'update_accommodation',
+        'create_destination',
         'create_place',
         'create_activity',
     ];
@@ -387,6 +388,79 @@ final class McpEndpointTest extends FunctionalTestCase
         self::assertTrue($place->isManualOverride());
         self::assertTrue($place->isPublished());
         self::assertSame(90, $place->getVisitDurationMinutes());
+    }
+
+    public function testCreateDestinationSeedsEditorialData(): void
+    {
+        $created = $this->tool('create_destination', [
+            'slug' => 'koeln',
+            'name' => 'Köln',
+            'country' => 'Deutschland',
+            'tagline' => 'Domstadt am Rhein.',
+            'description' => 'Köln lebt rund um den gotischen Dom.',
+            'bestSeason' => 'Mai bis September',
+            'latitude' => 50.9375,
+            'longitude' => 6.9603,
+            'recommendedStayDays' => 3,
+        ]);
+
+        $detail = $created['destination'] ?? null;
+        self::assertIsArray($detail);
+        self::assertSame('koeln', $detail['slug'] ?? null);
+        self::assertSame('Köln', $detail['name'] ?? null);
+        self::assertSame('Deutschland', $detail['country'] ?? null);
+        self::assertSame('Domstadt am Rhein.', $detail['tagline'] ?? null);
+        self::assertSame(3, $detail['recommendedStayDays'] ?? null);
+        self::assertSame(50.9375, $detail['latitude'] ?? null);
+        self::assertTrue($detail['manualOverride'] ?? false);
+        self::assertTrue($detail['published'] ?? false);
+
+        $destinationRepository = self::getContainer()->get(DestinationRepository::class);
+        \assert($destinationRepository instanceof DestinationRepository);
+        $destination = $destinationRepository->findOneBySlugIncludingUnpublished('koeln');
+        self::assertInstanceOf(Destination::class, $destination);
+        self::assertTrue($destination->isManualOverride());
+        self::assertTrue($destination->isPublished());
+        self::assertSame('Domstadt am Rhein.', $destination->getTagline());
+
+        $place = $this->tool('create_place', [
+            'destination' => 'koeln',
+            'name' => 'Kölner Dom',
+            'category' => 'sight',
+            'description' => 'UNESCO-Welterbe und Wahrzeichen der Stadt.',
+            'latitude' => 50.9413,
+            'longitude' => 6.9583,
+        ]);
+        self::assertSame('koelner-dom', $place['slug'] ?? null);
+    }
+
+    public function testCreateDestinationRejectsDuplicateAndInvalidSlug(): void
+    {
+        $this->seedDestination();
+
+        $duplicate = $this->rpc('tools/call', ['name' => 'create_destination', 'arguments' => [
+            'slug' => 'lissabon',
+            'name' => 'Lissabon',
+            'country' => 'Portugal',
+            'tagline' => 'Duplikat.',
+            'description' => 'Dieser Slug existiert bereits.',
+            'bestSeason' => 'Mai bis September',
+        ]]);
+        $duplicateResult = $duplicate['result'] ?? [];
+        self::assertIsArray($duplicateResult);
+        self::assertTrue($duplicateResult['isError'] ?? false);
+
+        $invalid = $this->rpc('tools/call', ['name' => 'create_destination', 'arguments' => [
+            'slug' => 'Köln',
+            'name' => 'Köln',
+            'country' => 'Deutschland',
+            'tagline' => 'Ungültiger Slug.',
+            'description' => 'Großbuchstaben sind nicht erlaubt.',
+            'bestSeason' => 'Mai bis September',
+        ]]);
+        $invalidResult = $invalid['result'] ?? [];
+        self::assertIsArray($invalidResult);
+        self::assertTrue($invalidResult['isError'] ?? false);
     }
 
     public function testActivityToolsReadUpdateAndCreate(): void

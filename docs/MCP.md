@@ -3,7 +3,8 @@
 Redaktioneller MCP-Server (Model Context Protocol, Streamable HTTP,
 JSON-RPC 2.0) für YourTrip. Er ermöglicht KI-Clients (z. B. Vibe/Mistral),
 Destinationen, Orte (Gastronomie, Sehenswürdigkeiten, Museen, Kirchen),
-Aktivitäten und Unterkünfte zu lesen und ihre Texte zu überarbeiten. Die
+Aktivitäten und Unterkünfte zu lesen, ihre Texte zu überarbeiten und neue
+Destinationen, Orte und Aktivitäten redaktionell anzulegen. Die
 Textpflege erfolgt durch den Agenten des Clients; die Anwendung selbst
 verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 
@@ -50,6 +51,7 @@ verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 | update_place | Schreiben | Ort überarbeiten (Restaurant, Museum, Kirche, ...) |
 | update_activity | Schreiben | Aktivität überarbeiten |
 | update_accommodation | Schreiben | Unterkunft überarbeiten |
+| create_destination | Schreiben | Destination redaktionell anlegen (eindeutiger Slug, Texte, Koordinaten, Empfehlungstage, Veröffentlichung) |
 | create_place | Schreiben | Ort redaktionell anlegen (Slug automatisch) |
 | create_activity | Schreiben | Aktivität redaktionell anlegen |
 
@@ -57,6 +59,13 @@ Verhalten der Schreib-Tools:
 
 - Jede Änderung setzt `manualOverride`, damit nachfolgende Geo-Importe
   (GeoNames, OSM/Overpass) die manuell gepflegten Inhalte nicht überschreiben.
+- `create_destination` legt eine neue Destination mit den Pflichtfeldern
+  `slug` (eindeutig, Kleinbuchstaben, Ziffern, Bindestriche), `name`,
+  `country` (Klartext statt ISO-Code), `tagline`, `description` und
+  `bestSeason` an. Koordinaten, `recommendedStayDays` (Standard 2) und
+  `published` (Standard veröffentlicht) sind optional. Die Destination
+  erscheint mit `manualOverride`; Orte, Aktivitäten und Unterkünfte lassen
+  sich danach direkt anlegen oder per Geo-Import/Anreicherung nachliefern.
 - Nicht übergebene Felder bleiben unverändert; optionale Textfelder werden
   mit einer leeren Zeichenkette gelöscht.
 - `update_destination` kann zusätzlich Land (Klartext statt ISO-Code),

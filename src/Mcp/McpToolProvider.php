@@ -229,6 +229,26 @@ final class McpToolProvider
                 ],
             ],
             [
+                'name' => 'create_destination',
+                'description' => 'Legt eine neue Destination an (redaktioneller Initialdatenbestand): Slug, Name, Land, Tagline, Beschreibung, beste Reisezeit, optionale Koordinaten, Empfehlungstage und Veröffentlichungsstatus. Der Slug muss eindeutig sein (Kleinbuchstaben, Ziffern, Bindestriche). Die Destination erscheint mit manualOverride und ist standardmäßig veröffentlicht; Orte und Aktivitäten lassen sich danach direkt anlegen oder per Geo-Import/Anreicherung nachliefern.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'Eindeutiger Slug (Kleinbuchstaben, Ziffern, Bindestriche, z. B. koeln)'],
+                        'name' => ['type' => 'string', 'description' => 'Name der Destination (1-120 Zeichen)'],
+                        'country' => ['type' => 'string', 'description' => 'Land als Klartext, z. B. "Deutschland" statt "DE" (1-100 Zeichen)'],
+                        'tagline' => ['type' => 'string', 'description' => 'Tagline der Destination (1-200 Zeichen)'],
+                        'description' => ['type' => 'string', 'description' => 'Vollständige Beschreibung (1-4000 Zeichen)'],
+                        'bestSeason' => ['type' => 'string', 'description' => 'Beste Reisezeit (1-120 Zeichen)'],
+                        'latitude' => ['type' => 'number', 'description' => 'Breitengrad (-90 bis 90, optional)'],
+                        'longitude' => ['type' => 'number', 'description' => 'Längengrad (-180 bis 180, optional)'],
+                        'recommendedStayDays' => ['type' => 'integer', 'description' => 'Empfohlene Aufenthaltsdauer in Tagen (1-30, Standard 2)'],
+                        'published' => ['type' => 'boolean', 'description' => 'Veröffentlichungsstatus setzen (Standard: veröffentlicht)'],
+                    ],
+                    'required' => ['slug', 'name', 'country', 'tagline', 'description', 'bestSeason'],
+                ],
+            ],
+            [
                 'name' => 'create_place',
                 'description' => 'Legt einen neuen Ort für eine Destination an (redaktioneller Initialdatenbestand). Der Slug wird automatisch aus dem Namen erzeugt und bei Kollisionen eindeutig gemacht. Der Ort erscheint mit manualOverride und ist veröffentlicht.',
                 'inputSchema' => [
@@ -308,6 +328,8 @@ final class McpToolProvider
                 return $this->updateActivity($arguments);
             case 'update_accommodation':
                 return $this->updateAccommodation($arguments);
+            case 'create_destination':
+                return $this->createDestination($arguments);
             case 'create_place':
                 return $this->createPlace($arguments);
             case 'create_activity':
@@ -856,6 +878,64 @@ final class McpToolProvider
             'updatedFields' => $changed,
             'manualOverride' => true,
             'message' => 'Unterkunft aktualisiert.',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function createDestination(array $arguments): array
+    {
+        $slug = $this->requiredString($arguments, 'slug');
+        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) !== 1) {
+            throw new \InvalidArgumentException('slug: Nur Kleinbuchstaben, Ziffern und Bindestriche erlaubt.');
+        }
+
+        if ($this->destinationRepository->findOneBySlugIncludingUnpublished($slug) !== null) {
+            throw new \InvalidArgumentException(sprintf('Destination mit Slug %s existiert bereits.', $slug));
+        }
+
+        $stayDays = $this->optionalInt($arguments, 'recommendedStayDays');
+        if ($stayDays !== null && ($stayDays < 1 || $stayDays > 30)) {
+            throw new \InvalidArgumentException('recommendedStayDays: Wert zwischen 1 und 30 erwartet.');
+        }
+
+        $latitude = $this->optionalFloat($arguments, 'latitude');
+        if ($latitude !== null && ($latitude < -90.0 || $latitude > 90.0)) {
+            throw new \InvalidArgumentException('latitude: Wert zwischen -90 und 90 erwartet.');
+        }
+
+        $longitude = $this->optionalFloat($arguments, 'longitude');
+        if ($longitude !== null && ($longitude < -180.0 || $longitude > 180.0)) {
+            throw new \InvalidArgumentException('longitude: Wert zwischen -180 und 180 erwartet.');
+        }
+
+        $destination = new Destination(
+            $slug,
+            $this->assertLength('name', $this->requiredString($arguments, 'name'), 1, 120),
+            $this->assertLength('country', $this->requiredString($arguments, 'country'), 1, 100),
+            $this->assertLength('tagline', $this->requiredString($arguments, 'tagline'), 1, 200),
+            $this->assertLength('description', $this->requiredString($arguments, 'description'), 1, self::MAX_TEXT_LENGTH),
+            $this->assertLength('bestSeason', $this->requiredString($arguments, 'bestSeason'), 1, 120),
+            $stayDays ?? 2,
+        );
+
+        $destination->setCoordinates($latitude, $longitude);
+
+        $published = $this->optionalBool($arguments, 'published');
+        if ($published !== null) {
+            $destination->setPublished($published);
+        }
+
+        $destination->markManualOverride();
+        $this->entityManager->persist($destination);
+        $this->entityManager->flush();
+
+        return [
+            'destination' => $this->destinationDetail($destination),
+            'message' => 'Destination angelegt.',
         ];
     }
 
