@@ -5,11 +5,13 @@
 | Symfony-Gerüst (7.4, PHP 8.4, Twig, Messenger, Doctrine) | tested | CI grün erforderlich |
 | CI-Pipeline (Composer-Audit, PHPStan 9, PHPUnit) | implemented | GitHub Actions, PHP 8.4 |
 | Landingpage | tested | Responsives HTML-Mockup-Design auf Tailwind-CSS-v4-Basis: vollbreite Hero-Sektion mit Schnellerfassung, Trust-Leiste, Destination-Karten und dreistufiger Erklärung (Standalone-CLI-Build, `scripts/build-css.sh`) |
+| Startseiten-Karte & Top-Reiseziele | tested | Leaflet-Übersichtskarte aller veröffentlichten Reiseziele (OpenStreetMap, `destination-map.js`, `DestinationMapService`) mit clientseitigem Kartensuchfilter; die Grid-„Beliebte Reiseziele“ zeigt die besten 12 Ziele (Ranking wie `findPublished`) |
 | Destination-Übersicht/-Detail | tested | KI-freie Volltextsuche + Land-Filter (`/destinations?q=&country=`) mit Live-Suche beim Tippen (debounced Auto-Submit, `public/js/live-search.js`), On-Demand-Anlage unbekannter Ziele über GeoNames mit Photon-Fallback bei API-Fehlern (Rate-Limit 20/h je IP), lizenzfreie Bilder (Wikimedia Commons) inkl. Attribution/Lizenz, Aktivitäten auf der Detailseite |
+| Reiseziel-Karte & clientseitige Filter | tested | `/destinations` zeigt eine Leaflet-Karte mit genau den gefilterten Reisezielen; Suche/Land-Filter wirken zusätzlich clientseitig sofort auf Karten-Marker und Karten-Grid (`destination-map.js`) ohne Reload; Server-Suche (inkl. On-Demand-Anlage) bleibt unverändert |
 | Place-Detail | tested | Unsichere Angaben als Schätzung gekennzeichnet |
 | Reiseplanungs-Wizard (3 Formulargruppen, Validierung) | tested | Alle bisherigen Felder serverseitig validiert; optisch gruppiert in Ziel/Zeitraum, Reisende/Budget und Interessen; Schnellerfassung auf der Startseite füllt Ziel, Startdatum und Erwachsene per GET vor, ohne eine Session zu erzeugen; Datums-Synchronisation via JS |
 | Anonyme Planungssession + Status-Endpunkt | tested | sync-Messenger im Dev/Test; Prod: Doctrine-Transport |
-| KI-Generierung (symfony/ai-bundle, OpenAI) | implemented | Agent `trip_planner`; ohne Key deterministischer Fallback |
+| KI-Generierung (symfony/ai-bundle, OpenAI) | implemented | Agent `trip_planner`; bei erschöpftem KI-Limit/Token-Budget deterministischer Default-Entwurf ohne KI (`DeterministicTripDraftGenerator`), transparent als „ohne KI erstellt“ gekennzeichnet; Anbieterfehler scheitern weiterhin explizit |
 | Strukturelle Validierung der KI-Ausgabe | tested | `AiTripDraftGenerator` + Unit-Tests |
 | Plausibilitätsprüfung (Zeiten, Distanzen, Budget) | tested | `TripDraftValidator`, Haversine |
 | Registrierung/Login | tested | Passwort-Mindestlänge 12, CSRF |
@@ -93,5 +95,6 @@
 | Accessibility-Basics | implemented | Skip-Link, ARIA-Label/Alert, `lang`; vollständiges Audit bleibt Betreiber (AP-11) |
 | Produkt-/KI-Metriken | tested | `app:metrics:report`, nur aggregierte Zähler ohne personenbezogene Daten (AP-11) |
 | Social Ranking: Likes, Kategorien-Ranking, Karten und Kommentar-Moderation | tested | Likes (ActivityLike/DestinationLike, Unique je Nutzer, transaktionale Zaehler), Ranking likeCount > rankScore (infoScore + Kommentar-Bonus - Moderations-Penalty mit 30-Tage-Abbau) in allen Listen inkl. KI-Prompt-Pool (Limit 60), Kategorien-Gruppierung und Leaflet-Karte mit Kategorie-Layern (Marker-Cap 300), Kommentar-Pruefung ueber `CommentModerationAgent` (Mistral, striktes JSON, Fallback pending) mit Einzelpruefung per Messenger und taeglichem `app:comments:moderate --stale`, Admin-Queue unter /admin/comments, Melde-Schwelle 3, DSE-Abschnitt zu nutzergenerierten Inhalten, Loeschung abgelehnter Kommentare nach 90 Tagen; Migration `Version20261221120000`, Initialbefuellung `app:ranking:recompute` |
+| Bildpflege Orte & Aktivitäten (MCP) | tested | Places und Activities speichern imageUrl/imageAttribution/imageLicense (`EditorialImageHolder`); MCP `update_place`/`update_activity`/`create_place`/`create_activity` pflegen das Bild (leere imageUrl löscht), `get_place`/`get_activity` zeigen es; Frontend zeigt gepflegte Bilder mit Bildnachweis-Badge auf Orts-, Aktivitäts- und Destinationseiten; siehe `docs/MCP.md` |
 | Dependency-Management | implemented | Update-/Security-Strategie dokumentiert (`docs/DEPENDENCY_MANAGEMENT.md`); `composer audit` in CI (AP-11) |
 

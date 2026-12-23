@@ -7,6 +7,14 @@
 <p class="muted">{{ place.category|place_label }} · {{ place.destination.name }}, {{ place.destination.country }}</p>
 
 <div class="card">
+    {% if place.imageUrl %}
+        <div class="relative mb-4">
+            <img src="{{ place.imageUrl }}" alt="Bild von {{ place.name }}" loading="lazy" class="w-full rounded-xl">
+            <span class="image-credit-badge" tabindex="0"
+                  title="Bildnachweis: {{ place.imageAttribution }}{% if place.imageLicense %} · {{ place.imageLicense }}{% endif %}"
+                  aria-label="Bildnachweis: {{ place.imageAttribution }}{% if place.imageLicense %}, Lizenz: {{ place.imageLicense }}{% endif %}">i</span>
+        </div>
+    {% endif %}
     <p>{{ place.description }}</p>
     <p class="muted">
         {% if place.openingHours %}Öffnungszeiten: {{ place.openingHours }} · {% endif %}

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Media\Contract\EditorialImageHolder;
 use App\Repository\PlaceRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: PlaceRepository::class)]
 #[ORM\UniqueConstraint(name: 'place_slug_idx', columns: ['slug'])]
-class Place
+class Place implements EditorialImageHolder
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -219,6 +220,13 @@ class Place
         $this->imageUrl = $url;
         $this->imageAttribution = $attribution;
         $this->imageLicense = $license;
+    }
+
+    public function clearImage(): void
+    {
+        $this->imageUrl = null;
+        $this->imageAttribution = null;
+        $this->imageLicense = null;
     }
 
     public function getCuisine(): ?string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Media\Contract\EditorialImageHolder;
 use App\Repository\ActivityRepository;
 use App\Tourism\ActivityCategories;
 use Doctrine\DBAL\Types\Types;
@@ -14,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
  * target assigned to a destination.
  */
 #[ORM\Entity(repositoryClass: ActivityRepository::class)]
-class Activity
+class Activity implements EditorialImageHolder
 {
     public final const CATEGORY_TOUR = ActivityCategories::TOUR;
     public final const CATEGORY_THEME_PARK = ActivityCategories::THEME_PARK;
@@ -265,6 +266,13 @@ class Activity
         $this->imageUrl = $url;
         $this->imageAttribution = $attribution;
         $this->imageLicense = $license;
+    }
+
+    public function clearImage(): void
+    {
+        $this->imageUrl = null;
+        $this->imageAttribution = null;
+        $this->imageLicense = null;
     }
 
     public function getDescriptionSourceKey(): ?string

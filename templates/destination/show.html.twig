@@ -60,6 +60,14 @@
     <div class="card-grid card-grid-3">
         {% for place in places %}
             <article class="card">
+                {% if place.imageUrl %}
+                    <div class="relative mb-3">
+                        <img src="{{ place.imageUrl }}" alt="Bild von {{ place.name }}" loading="lazy" class="w-full rounded-xl">
+                        <span class="image-credit-badge" tabindex="0"
+                              title="Bildnachweis: {{ place.imageAttribution }}{% if place.imageLicense %} · {{ place.imageLicense }}{% endif %}"
+                              aria-label="Bildnachweis: {{ place.imageAttribution }}{% if place.imageLicense %}, Lizenz: {{ place.imageLicense }}{% endif %}">i</span>
+                    </div>
+                {% endif %}
                 <span class="badge badge-secondary mb-3">{{ place.category|place_label }}</span>
                 <h3>{{ place.name }}</h3>
                 <a class="text-link mt-3" href="{{ path('app_place_show', { slug: place.slug }) }}">Details ansehen →</a>
