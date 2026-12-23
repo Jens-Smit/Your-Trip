@@ -215,6 +215,139 @@
     .site-footer a {
         @apply text-accent no-underline hover:text-accent-hover font-medium;
     }
+    .footer-columns {
+        @apply md:grid-cols-4 items-start text-left;
+    }
+    .footer-brand {
+        @apply md:col-span-1;
+    }
+    .footer-col {
+        @apply flex flex-col gap-1.5;
+    }
+    .footer-heading {
+        @apply text-white font-semibold mb-1 uppercase tracking-wider text-xs;
+    }
+    .footer-note {
+        @apply text-xs text-white/65 leading-relaxed mt-2;
+    }
+
+    .preview-shell {
+        @apply bg-surface rounded-2xl shadow-card border border-gray-100 overflow-hidden;
+    }
+    .preview-header {
+        @apply flex items-center justify-between gap-4 px-5 py-4 bg-primary text-white;
+    }
+    .preview-title {
+        @apply font-display font-bold text-lg text-white m-0;
+    }
+    .preview-subtitle {
+        @apply text-xs text-white/75 m-0;
+    }
+    .preview-days {
+        @apply flex gap-2 px-5 py-3 bg-secondary-soft border-b border-gray-100 overflow-x-auto;
+    }
+    .preview-day-chip {
+        @apply px-3 py-1 rounded-full text-xs font-semibold bg-background text-muted
+            border border-gray-200 whitespace-nowrap;
+    }
+    .preview-day-chip-active {
+        @apply bg-primary text-white border-primary;
+    }
+    .preview-body {
+        @apply grid grid-cols-1 lg:grid-cols-5 gap-5 p-5;
+    }
+    .preview-timeline {
+        @apply lg:col-span-3 flex flex-col gap-3;
+    }
+    .preview-item {
+        @apply flex items-start gap-3 bg-background/60 rounded-xl px-4 py-3 border border-gray-100;
+    }
+    .preview-time {
+        @apply text-xs font-bold text-primary bg-secondary rounded-lg px-2 py-1 shrink-0;
+    }
+    .preview-item-title {
+        @apply m-0 text-sm font-semibold text-primary;
+    }
+    .preview-item-meta {
+        @apply m-0 text-xs text-muted mt-0.5;
+    }
+    .preview-side {
+        @apply lg:col-span-2 flex flex-col gap-4;
+    }
+    .preview-map {
+        position: relative;
+        height: 160px;
+        border-radius: 0.75rem;
+        background:
+            radial-gradient(circle at 30% 40%, rgb(231 182 107 / 0.18), transparent 45%),
+            linear-gradient(120deg, #dce9e4 0%, #eef4f1 60%, #fbf3e4 100%);
+        border: 1px solid #e5e7eb;
+        overflow: hidden;
+    }
+    .preview-map-pin {
+        @apply absolute text-lg;
+        top: 30%;
+        left: 25%;
+    }
+    .preview-map-pin-2 {
+        top: 55%;
+        left: 60%;
+    }
+    .preview-map-pin-3 {
+        top: 70%;
+        left: 35%;
+    }
+    .preview-budget {
+        @apply bg-accent-soft border border-accent/60 rounded-xl px-4 py-3;
+    }
+    .preview-budget-head {
+        @apply flex items-center justify-between text-xs text-primary-dark font-semibold;
+    }
+    .preview-budget-bar {
+        @apply mt-2 h-2 rounded-full bg-white/70 overflow-hidden;
+    }
+    .preview-budget-fill {
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #e7b66b, #dfa64f);
+    }
+    .preview-budget-note {
+        @apply m-0 mt-1.5 text-[11px] text-primary-dark/70;
+    }
+    .preview-disclaimer {
+        @apply mt-3 text-[11px] text-muted text-center;
+    }
+
+    .feature-checklist {
+        @apply mt-2 pl-0 list-none flex flex-col gap-2 text-sm text-muted;
+    }
+    .feature-checklist li {
+        @apply relative pl-6;
+    }
+    .feature-checklist li::before {
+        content: "✓";
+        @apply absolute left-0 top-0 text-accent-hover font-bold;
+    }
+
+    .faq-list {
+        @apply max-w-3xl mx-auto flex flex-col gap-3;
+    }
+    .faq-item {
+        @apply bg-surface rounded-2xl border border-gray-100 shadow-card px-5 py-4;
+    }
+    .faq-item summary {
+        @apply cursor-pointer font-semibold text-primary list-none flex items-center justify-between gap-3;
+    }
+    .faq-item summary::after {
+        content: "+";
+        @apply text-accent-hover font-bold text-lg shrink-0;
+    }
+    .faq-item[open] summary::after {
+        content: "–";
+    }
+    .faq-item p {
+        @apply mt-2 mb-0 text-sm text-muted leading-relaxed;
+    }
 
     .home-hero {
         @apply relative overflow-hidden bg-primary-dark;
@@ -245,7 +378,7 @@
         @apply mt-5 text-base sm:text-lg text-secondary/95 max-w-2xl leading-relaxed;
     }
     .hero-image-credit {
-        @apply relative text-[11px] text-white/60 text-right pb-3;
+        @apply absolute bottom-2 right-4 text-[10px] text-white/40;
     }
     .quick-plan-form {
         @apply mt-10 bg-surface rounded-2xl p-3 sm:p-4 shadow-card-hover border border-white/50

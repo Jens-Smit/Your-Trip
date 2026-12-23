@@ -13,12 +13,13 @@
         <div class="max-w-3xl">
             <span class="hero-badge">
                 <span class="hero-badge-dot"></span>
-                Your journey. Your way.
+                Deine Reise. Dein Weg.
             </span>
             <h1 class="hero-title">Entdecke, plane und erlebe deine individuelle Reise.</h1>
             <p class="hero-copy">
-                Reiseinspiration aus OpenStreetMap, KI-gestützte Tagespläne mit Mistral AI und alle
-                Reiseunterlagen inklusive Budget-Überblick an einem Ort – transparent und datensparsam.
+                Dein kompletter Reiseplan in 60 Sekunden: Routen, Geheimtipps, echte
+                Kostenschätzungen und eine interaktive Karte – individuell auf dein Budget
+                und deine Interessen zugeschnitten.
             </p>
         </div>
         <form method="get" action="{{ path('app_plan_new') }}" class="quick-plan-form">
@@ -45,7 +46,12 @@
             </button>
         </form>
         {% if not app.user %}
-            <p class="hero-auth-note">Zum Planen ist ein Konto erforderlich – <a href="{{ path('app_login') }}">anmelden</a> oder <a href="{{ path('app_register') }}">kostenlos registrieren</a>.</p>
+            <p class="hero-auth-note">
+                Kostenlos testen – in <strong>30 Sekunden</strong> startklar.
+                <a href="{{ path('app_register') }}">Jetzt registrieren</a> und deinen Plan dauerhaft speichern –
+                kostenlos &amp; ohne Kreditkarte. Schon dabei?
+                <a href="{{ path('app_login') }}">Anmelden</a>
+            </p>
         {% endif %}
     </div>
     {% if heroDestination and heroDestination.imageUrl %}
@@ -59,7 +65,7 @@
             <span class="trust-icon">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </span>
-            <div><p class="trust-title">OpenStreetMap (ODbL)</p><p class="text-xs text-muted">Verlässliche Kartendaten</p></div>
+            <div><p class="trust-title">Präzise Karten &amp; Orte</p><p class="text-xs text-muted">Zuverlässige Daten weltweit via OpenStreetMap</p></div>
         </div>
         <div class="trust-item">
             <span class="trust-icon">
@@ -71,7 +77,7 @@
             <span class="trust-icon trust-icon-accent">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1L12 3z"/></svg>
             </span>
-            <div><p class="trust-title">KI aus der EU (Mistral)</p><p class="text-xs text-muted">Klar gekennzeichnete Entwürfe</p></div>
+            <div><p class="trust-title">Smarte EU-KI</p><p class="text-xs text-muted">Datensicher erstellt mit Mistral AI</p></div>
         </div>
         <div class="trust-item">
             <span class="trust-icon">
@@ -112,19 +118,148 @@
             <div class="card">
                 <span class="wizard-number w-10 h-10 mb-4">1</span>
                 <h3 class="text-lg">Wünsche angeben</h3>
-                <p class="text-sm text-muted">Wähle Reiseziel, Zeitraum, Budget, Fortbewegung und persönliche Interessen im kompakten Planungs-Wizard.</p>
+                <p class="text-sm text-muted">Wähle Reiseziel, Zeitraum, Budget, Fortbewegung und persönliche Interessen im kompakten Planungs-Assistenten.</p>
             </div>
             <div class="card">
                 <span class="wizard-number w-10 h-10 mb-4">2</span>
                 <h3 class="text-lg">KI-Vorschlag erhalten</h3>
-                <p class="text-sm text-muted">Mistral AI erstellt einen strukturierten Tagesplan inklusive Kostenschätzungen, OpenStreetMap-Orten und interaktiver Reisekarte.</p>
+                <p class="text-sm text-muted">Du bekommst einen strukturierten Tagesplan inklusive Kostenschätzungen, echten Orten und interaktiver Reisekarte – in unter einer Minute.</p>
             </div>
             <div class="card">
                 <span class="wizard-number w-10 h-10 mb-4">3</span>
                 <h3 class="text-lg">Anpassen &amp; speichern</h3>
-                <p class="text-sm text-muted">Bearbeite Aktivitäten, nutze den Travel Companion und exportiere deine Reise mit Premium als PDF.</p>
+                <p class="text-sm text-muted">Bearbeite Aktivitäten, nutze den Reisebegleiter und exportiere deine Reise mit Premium als PDF.</p>
             </div>
         </div>
+    </div>
+</section>
+
+<section class="section-container py-14">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Produkt-Vorschau</p>
+            <h2 class="section-heading">So sieht dein fertiger Reiseplan aus</h2>
+        </div>
+    </div>
+    <div class="preview-shell">
+        <div class="preview-header">
+            <div>
+                <p class="preview-title">4 Tage Lissabon</p>
+                <p class="preview-subtitle">Kultur &amp; Food · 2 Reisende</p>
+            </div>
+            <span class="badge badge-accent">KI-Entwurf · anpassbar</span>
+        </div>
+        <div class="preview-days">
+            <span class="preview-day-chip preview-day-chip-active">Tag 1</span>
+            <span class="preview-day-chip">Tag 2</span>
+            <span class="preview-day-chip">Tag 3</span>
+            <span class="preview-day-chip">Tag 4</span>
+        </div>
+        <div class="preview-body">
+            <div class="preview-timeline">
+                <div class="preview-item">
+                    <span class="preview-time">09:30</span>
+                    <div class="preview-item-body">
+                        <p class="preview-item-title">Altstadt-Bummel durch die Alfama</p>
+                        <p class="preview-item-meta">Sehenswürdigkeit · ca. 0 €</p>
+                    </div>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-time">13:00</span>
+                    <div class="preview-item-body">
+                        <p class="preview-item-title">Mittagessen in einer Tascas</p>
+                        <p class="preview-item-meta">Essen &amp; Trinken · ca. 18 € p. P.</p>
+                    </div>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-time">17:00</span>
+                    <div class="preview-item-body">
+                        <p class="preview-item-title">Sonnenuntergang am Miradouro</p>
+                        <p class="preview-item-meta">Geheimtipp · ca. 3 € (Tram)</p>
+                    </div>
+                </div>
+            </div>
+            <div class="preview-side">
+                <div class="preview-map" aria-hidden="true">
+                    <span class="preview-map-pin">📍</span>
+                    <span class="preview-map-pin preview-map-pin-2">📍</span>
+                    <span class="preview-map-pin preview-map-pin-3">📍</span>
+                </div>
+                <div class="preview-budget">
+                    <div class="preview-budget-head">
+                        <span>Tagesbudget</span>
+                        <span class="font-semibold">ca. 42 € p. P.</span>
+                    </div>
+                    <div class="preview-budget-bar">
+                        <div class="preview-budget-fill" style="width: 68%"></div>
+                    </div>
+                    <p class="preview-budget-note">inkl. Essen, Tickets &amp; Nahverkehr – dauerhaft anpassbar</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <p class="preview-disclaimer">Beispiel-Darstellung: Zahlen und Orte werden bei der Planung individuell für deine Reise erzeugt.</p>
+</section>
+
+<section class="bg-secondary/45 border-y border-secondary py-14">
+    <div class="section-container">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <p class="eyebrow text-primary/70">Kostenlos &amp; fair</p>
+            <h2 class="section-heading">Was du bekommst</h2>
+            <p class="text-sm text-muted mt-3">Plane und speichere deine Reisen kostenlos – Premium lohnt sich, wenn du mehr Komfort willst.</p>
+        </div>
+        <div class="card-grid card-grid-3">
+            <div class="card">
+                <h3>Kostenlos</h3>
+                <ul class="feature-checklist">
+                    <li>Reiseplanung mit KI-Tagesplänen</li>
+                    <li>Interaktive Karte &amp; Budget-Überblick</li>
+                    <li>Pläne dauerhaft speichern &amp; anpassen</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>Premium</h3>
+                <ul class="feature-checklist">
+                    <li>Reise als PDF exportieren</li>
+                    <li>Reisebegleiter mit Extras</li>
+                    <li>Mehr Planungs-Komfort</li>
+                </ul>
+                <a href="{{ path('app_pricing') }}" class="btn btn-accent btn-sm mt-4">Preise ansehen</a>
+            </div>
+            <div class="card">
+                <h3>Transparent</h3>
+                <ul class="feature-checklist">
+                    <li>Keine Kreditkarte für die Registrierung</li>
+                    <li>Keine Tracking-Cookies</li>
+                    <li>Empfehlungen sind klar gekennzeichnet</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-container py-14">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+        <p class="eyebrow">Fragen &amp; Antworten</p>
+        <h2 class="section-heading">Häufige Fragen</h2>
+    </div>
+    <div class="faq-list">
+        <details class="faq-item">
+            <summary>Ist YourTrip wirklich kostenlos?</summary>
+            <p>Ja. Registrierung, Reiseplanung und das dauerhafte Speichern deiner Reisen sind kostenlos und ohne Kreditkarte möglich. Premium bietet Zusatz-Komfort wie den PDF-Export.</p>
+        </details>
+        <details class="faq-item">
+            <summary>Wie genau sind die Kostenschätzungen?</summary>
+            <p>Du bekommst realistische Richtwerte pro Person – basierend auf Ortsdaten und typischen Preisniveaus. Jede Schätzung ist klar als KI-Entwurf gekennzeichnet und von dir anpassbar, bis sie zu deinem Budget passt.</p>
+        </details>
+        <details class="faq-item">
+            <summary>Kann ich die Pläne offline mitnehmen oder bearbeiten?</summary>
+            <p>Deine Reisen speicherst du dauerhaft in deinem Konto und kannst Aktivitäten jederzeit anpassen. Mit Premium exportierst du den kompletten Plan als PDF – perfekt für offline unterwegs.</p>
+        </details>
+        <details class="faq-item">
+            <summary>Verdient YourTrip an meinen Buchungen?</summary>
+            <p>YourTrip empfiehlt Angebote externer Partner und erhält dafür ggf. eine Provision. Alle Empfehlungen sind klar gekennzeichnet – die Planung funktioniert vollständig ohne Buchung.</p>
+        </details>
     </div>
 </section>
 {% endblock %}
