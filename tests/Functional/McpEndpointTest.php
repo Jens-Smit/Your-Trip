@@ -9,6 +9,7 @@ use App\Entity\Activity;
 use App\Entity\DataSource;
 use App\Entity\Destination;
 use App\Entity\DestinationImage;
+use App\Entity\GeoImportRun;
 use App\Entity\McpToken;
 use App\Entity\Place;
 use App\Entity\User;
@@ -16,6 +17,7 @@ use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationImageRepository;
 use App\Repository\DestinationRepository;
+use App\Repository\GeoImportRunRepository;
 use App\Repository\McpTokenRepository;
 use App\Repository\PlaceRepository;
 use App\Tests\Support\TestDestinationFactory;
@@ -40,6 +42,7 @@ final class McpEndpointTest extends FunctionalTestCase
         'get_accommodations_by_destination',
         'get_categories',
         'update_destination',
+        'enrich_destination',
         'update_place',
         'update_activity',
         'update_accommodation',
@@ -314,6 +317,31 @@ final class McpEndpointTest extends FunctionalTestCase
         $imageRepository = self::getContainer()->get(DestinationImageRepository::class);
         \assert($imageRepository instanceof DestinationImageRepository);
         self::assertSame([], $imageRepository->findMainImages($destination));
+    }
+
+    public function testEnrichDestinationTriggersEnrichmentRun(): void
+    {
+        \App\Tests\Support\FakeTourismDataGateway::reset();
+        \App\Tests\Support\FakeDestinationImageGateway::reset();
+        $this->seedDestination();
+
+        $result = $this->tool('enrich_destination', [
+            'destination' => 'lissabon',
+            'force' => true,
+        ]);
+
+        self::assertSame('lissabon', $result['destination']['slug'] ?? null);
+        self::assertTrue($result['force'] ?? false);
+
+        $runRepository = self::getContainer()->get(GeoImportRunRepository::class);
+        \assert($runRepository instanceof GeoImportRunRepository);
+        $matching = array_values(array_filter(
+            $runRepository->findRecent(20),
+            static fn (GeoImportRun $run): bool => $run->getScope() === GeoImportRun::SCOPE_ENRICH
+                && $run->getSubject() === 'lissabon'
+                && $run->getStatus() === GeoImportRun::STATUS_COMPLETED,
+        ));
+        self::assertNotEmpty($matching);
     }
 
     public function testPlaceToolsListFilterAndUpdate(): void

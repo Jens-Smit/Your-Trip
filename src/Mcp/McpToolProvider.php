@@ -8,6 +8,7 @@ use App\Entity\Accommodation;
 use App\Entity\Activity;
 use App\Entity\Destination;
 use App\Entity\Place;
+use App\Message\EnrichDestinationMessage;
 use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DestinationImageRepository;
@@ -18,6 +19,7 @@ use App\Tourism\ActivityCategories;
 use App\Tourism\GastronomyCategories;
 use App\Tourism\SightCategories;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
@@ -46,6 +48,7 @@ final class McpToolProvider
         private readonly ActivityRepository $activityRepository,
         private readonly AccommodationRepository $accommodationRepository,
         private readonly SluggerInterface $slugger,
+        private readonly MessageBusInterface $messageBus,
     ) {
     }
 
@@ -175,6 +178,18 @@ final class McpToolProvider
                         'imageAttribution' => ['type' => 'string', 'description' => 'Urheber-/Quellenangabe zum Titelbild (1-200 Zeichen, erforderlich bei imageUrl)'],
                         'imageLicense' => ['type' => 'string', 'description' => 'Lizenz des Titelbilds (1-100 Zeichen, erforderlich bei imageUrl)'],
                         'resetImage' => ['type' => 'boolean', 'description' => 'Titelbild und abgeleitete Bildfelder löschen sowie Bildsuche-Zähler zurücksetzen, damit der Backfill ein neues Bild lädt (optional)'],
+                    ],
+                    'required' => ['destination'],
+                ],
+            ],
+            [
+                'name' => 'enrich_destination',
+                'description' => 'Löst die touristische Anreicherung einer Destination asynchron aus (Overpass/Photon für Orte, Unterkünfte, Aktivitäten, Wikidata/Wikipedia für Fakten und Texte, Wikimedia Commons für das Titelbild). Ohne force wird eine Anreicherung innerhalb des Frische-Fensters (Standard 1 Tag, app.enrich.ttl_days) übersprungen; mit force läuft sie in jedem Fall. Limits je Lauf: max. 50 Items je Typ im 15-km-Radius, max. 10 Wikipedia-Lookups für Orte/Aktivitäten; fehlgeschlagene Bildsuchen greifen auf den eskalierenden Negativ-Cache (1/7/30 Tage) zurück. Der Lauf wird in geo_import_run protokolliert; mit force werden manuell gepflegte Texte (manualOverride) nicht überschrieben.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'destination' => $destinationProperty,
+                        'force' => ['type' => 'boolean', 'description' => 'Anreicherung auch dann ausführen, wenn die Daten noch als frisch gelten (Standard: false)'],
                     ],
                     'required' => ['destination'],
                 ],
@@ -322,6 +337,8 @@ final class McpToolProvider
                 return $this->getCategories();
             case 'update_destination':
                 return $this->updateDestination($arguments);
+            case 'enrich_destination':
+                return $this->enrichDestination($arguments);
             case 'update_place':
                 return $this->updatePlace($arguments);
             case 'update_activity':
@@ -671,6 +688,29 @@ final class McpToolProvider
             'updatedFields' => $changed,
             'manualOverride' => true,
             'message' => 'Destination aktualisiert.',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function enrichDestination(array $arguments): array
+    {
+        $destination = $this->destinationArgument($arguments);
+        $destinationId = $destination->getId();
+        if ($destinationId === null) {
+            throw new \RuntimeException('Destination ist noch nicht gespeichert.');
+        }
+
+        $force = $this->optionalBool($arguments, 'force') ?? false;
+        $this->messageBus->dispatch(new EnrichDestinationMessage($destinationId, $force));
+
+        return [
+            'destination' => $this->destinationReference($destination),
+            'force' => $force,
+            'message' => 'Anreicherung wurde an den Messenger übergeben und läuft asynchron im Worker. Der Lauf wird unter geo_import_run (Scope enrich) protokolliert.',
         ];
     }
 

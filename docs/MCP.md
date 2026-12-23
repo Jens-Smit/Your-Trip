@@ -48,6 +48,7 @@ verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 | get_accommodations_by_destination | Lesen | Unterkünfte je Destination, optional nach Typ |
 | get_categories | Lesen | Gültige Kategorien je Entitätstyp |
 | update_destination | Schreiben | Destination überarbeiten (Texte, Land, Metadaten, Wikidata-ID, Website, Titelbild, Veröffentlichung) |
+| enrich_destination | Schreiben | Touristische Anreicherung einer Destination asynchron auslösen (optional mit force) |
 | update_place | Schreiben | Ort überarbeiten (Restaurant, Museum, Kirche, ...) |
 | update_activity | Schreiben | Aktivität überarbeiten |
 | update_accommodation | Schreiben | Unterkunft überarbeiten |
@@ -77,6 +78,19 @@ Verhalten der Schreib-Tools:
   Titelbild, setzt den Negativ-Cache der Bildsuche zurück und stuft das
   bisherige Galerie-Hauptbild ab, sodass der Bild-Backfill (`app:images:backfill`)
   ein neues, zur korrekten Entity passendes Motiv nachlädt.
+- `enrich_destination` löst die Anreicherung einer Destination aus
+  (Overpass/Photon für Orte, Unterkünfte, Aktivitäten; Wikidata/Wikipedia für
+  Fakten und Texte; Wikimedia Commons für das Titelbild). Der Aufruf
+  funktioniert wie `app:destination:enrich`: die Nachricht läuft asynchron
+  über Messenger, der Lauf wird unter `geo_import_run` (Scope `enrich`)
+  protokolliert, und `manualOverride` geschützte Texte werden nie
+  überschrieben. Limits: ohne `force` wird eine Destination innerhalb des
+  Frische-Fensters (`app.enrich.ttl_days`, Standard 1 Tag) übersprungen;
+  je Lauf maximal 50 Items je Typ im 15-km-Radius
+  (`app.enrich.max_items_per_type`, `app.enrich.search_radius_meters`),
+  maximal `WIKI_MAX_ITEM_LOOKUPS` Wikipedia-Lookups für Orte/Aktivitäten
+  (Standard 10) und bei fehlgeschlagener Bildsuche ein eskalierender
+  Negativ-Cache (1/7/30 Tage).
 - Lösch-Tools gibt es bewusst nicht; Löschungen bleiben im Admin-UI mit
   CSRF-Schutz.
 - Neu angelegte Aktivitäten ohne externe Quelle bleiben sichtbar, werden
