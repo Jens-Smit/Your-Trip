@@ -8,9 +8,9 @@ use App\Entity\TripPlanningSession;
 use App\Repository\TripPlanningSessionRepository;
 
 /**
- * AP-3/AP-5 + requirement 1 (AI is mandatory): drafts are always AI-made
- * and labelled as such; when the AI limit is reached, the session fails
- * transparently instead of degrading to a deterministic template.
+ * AP-3/AP-5: drafts are labelled transparently; when the AI limit is
+ * reached, the session completes with a deterministic default draft that
+ * is clearly labelled as created without AI.
  */
 final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 {
@@ -58,7 +58,7 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
         self::assertSelectorTextContains('.flash-error', 'Zu viele Planungssitzungen');
     }
 
-    public function testAiGenerationLimitFailsSessionInsteadOfFallback(): void
+    public function testAiGenerationLimitCreatesDefaultDraftWithoutAi(): void
     {
         $this->seedDestination();
 
@@ -73,11 +73,14 @@ final class PlanTransparencyAndLimitsTest extends FunctionalTestCase
 
         $session = $this->findSession($token);
         self::assertFalse($session->aiAllowed(), 'Nach dem Limit darf der Anbieter nicht mehr aufgerufen werden.');
-        self::assertSame('failed', $session->getStatus(), 'Ohne KI ist keine Reiseplanung möglich (Anforderung 1).');
+        self::assertSame('completed', $session->getStatus(), 'Bei erschöpftem KI-Limit entsteht ein Default-Entwurf ohne KI.');
+        self::assertFalse($session->usedAi());
+        self::assertNotNull($session->getTrip());
 
         $this->client->request('GET', '/plan/'.$token);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.flash-error', 'keine KI-Planung');
+        self::assertSelectorTextContains('.flash-info', 'ohne KI');
+        self::assertSelectorTextContains('.warnings', 'KI-Limit');
     }
 
     private function submitValidPlanForm(): string

@@ -8,7 +8,7 @@
     <div>
         <div class="flex flex-wrap items-center gap-2 mb-2">
             <span class="badge badge-secondary">Entwurf</span>
-            {% if session.usedAi %}<span class="badge badge-info">KI-unterstützt (Mistral AI)</span>{% endif %}
+            {% if session.usedAi %}<span class="badge badge-info">KI-unterstützt (Mistral AI)</span>{% elseif session.trip %}<span class="badge badge-secondary">Ohne KI erstellt (Basis-Entwurf)</span>{% endif %}
         </div>
         <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-primary">Dein Reiseentwurf</h1>
         {% if session.trip %}<p class="text-sm text-muted mt-1">{{ session.trip.title }} – erst nach deiner Bestätigung wird die Reise dauerhaft gespeichert.</p>{% endif %}
@@ -55,6 +55,11 @@
 {% if session.trip %}
     {% if session.usedAi %}
         <div class="flash flash-info mb-6">Dieser Entwurf wurde mit KI-Unterstützung (Mistral AI) erstellt.</div>
+    {% else %}
+        <div class="flash flash-info mb-6">
+            Dieser Entwurf wurde <strong>ohne KI</strong> erstellt – dein KI-Limit ist erschöpft.
+            Er basiert auf den vorhandenen Orten des Reiseziels und lässt sich wie jeder Entwurf anpassen.
+        </div>
     {% endif %}
 
     <div class="transparency-banner flex items-start gap-3 mb-6">

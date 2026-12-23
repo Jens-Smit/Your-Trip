@@ -33,9 +33,9 @@ final class PlanController extends AbstractController
     private const int RATE_LIMIT = 20;
     private const int RATE_WINDOW_SECONDS = 3600;
 
-    /** AP-3 + KI-Pflicht: AI generation attempts per user per day; beyond
-     * this limit the session fails transparently (no deterministic fallback
-     * any more, requirement 1). */
+    /** AP-3 + AI limit: AI generation attempts per user per day; beyond
+     * this limit the session falls back to a deterministic default draft
+     * that is transparently labelled as created without AI. */
     private const int AI_RATE_LIMIT = 10;
     private const int AI_RATE_WINDOW_SECONDS = 86400;
 
