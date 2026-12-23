@@ -323,14 +323,21 @@ final class McpEndpointTest extends FunctionalTestCase
     {
         \App\Tests\Support\FakeTourismDataGateway::reset();
         \App\Tests\Support\FakeDestinationImageGateway::reset();
-        $this->seedDestination();
+
+        $destination = TestDestinationFactory::destination('lissabon');
+        $destination->setCoordinates(38.7223, -9.1393);
+        $entityManager = $this->entityManager();
+        $entityManager->persist($destination);
+        $entityManager->flush();
 
         $result = $this->tool('enrich_destination', [
             'destination' => 'lissabon',
             'force' => true,
         ]);
 
-        self::assertSame('lissabon', $result['destination']['slug'] ?? null);
+        $destinationResult = $result['destination'] ?? null;
+        self::assertIsArray($destinationResult);
+        self::assertSame('lissabon', $destinationResult['slug'] ?? null);
         self::assertTrue($result['force'] ?? false);
 
         $runRepository = self::getContainer()->get(GeoImportRunRepository::class);
