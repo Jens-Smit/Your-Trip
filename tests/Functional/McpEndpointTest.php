@@ -685,6 +685,158 @@ final class McpEndpointTest extends FunctionalTestCase
         $entityManager->flush();
     }
 
+    public function testUpdatePlaceSetsImageWithAttributionAndClearsIt(): void
+    {
+        $this->seedDestination();
+
+        $placeRepository = self::getContainer()->get(PlaceRepository::class);
+        \assert($placeRepository instanceof PlaceRepository);
+        $seededPlace = $placeRepository->findOneBy([], ['id' => 'ASC']);
+        \assert($seededPlace instanceof Place);
+        $placeId = $seededPlace->getId();
+        \assert($placeId !== null);
+
+        $result = $this->tool('update_place', [
+            'id' => $placeId,
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Torre_de_Belem.jpg',
+            'imageAttribution' => 'Foto: Max Mustermann',
+            'imageLicense' => 'CC BY-SA 4.0',
+        ]);
+
+        $updatedFields = $result['updatedFields'] ?? [];
+        self::assertIsArray($updatedFields);
+        self::assertContains('imageUrl', $updatedFields);
+
+        $repository = self::getContainer()->get(PlaceRepository::class);
+        \assert($repository instanceof PlaceRepository);
+        $place = $repository->find($placeId);
+        \assert($place instanceof Place);
+        self::assertSame('https://upload.wikimedia.org/wikipedia/commons/1/1f/Torre_de_Belem.jpg', $place->getImageUrl());
+        self::assertSame('Foto: Max Mustermann', $place->getImageAttribution());
+        self::assertSame('CC BY-SA 4.0', $place->getImageLicense());
+
+        $detail = $this->tool('get_place', ['id' => $placeId]);
+        self::assertSame('Foto: Max Mustermann', $detail['imageAttribution'] ?? null);
+        self::assertSame('CC BY-SA 4.0', $detail['imageLicense'] ?? null);
+
+        $this->tool('update_place', ['id' => $placeId, 'imageUrl' => '']);
+
+        $cleared = $repository->find($placeId);
+        \assert($cleared instanceof Place);
+        self::assertNull($cleared->getImageUrl());
+        self::assertNull($cleared->getImageAttribution());
+        self::assertNull($cleared->getImageLicense());
+    }
+
+    public function testUpdatePlaceRejectsImageWithoutLicense(): void
+    {
+        $this->seedDestination();
+
+        $placeRepository = self::getContainer()->get(PlaceRepository::class);
+        \assert($placeRepository instanceof PlaceRepository);
+        $seededPlace = $placeRepository->findOneBy([], ['id' => 'ASC']);
+        \assert($seededPlace instanceof Place);
+        $placeId = $seededPlace->getId();
+        \assert($placeId !== null);
+
+        $response = $this->rpc('tools/call', ['name' => 'update_place', 'arguments' => [
+            'id' => $placeId,
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Torre_de_Belem.jpg',
+            'imageAttribution' => 'Foto: Max Mustermann',
+        ]]);
+
+        $error = $response['error'] ?? [];
+        self::assertIsArray($error);
+        self::assertSame(-32602, $error['code'] ?? null);
+    }
+
+    public function testUpdateActivitySetsImageWithAttributionAndClearsIt(): void
+    {
+        $this->seedDestination();
+
+        $activityRepository = self::getContainer()->get(ActivityRepository::class);
+        \assert($activityRepository instanceof ActivityRepository);
+        $activity = $activityRepository->findOneBy([], ['id' => 'ASC']);
+        \assert($activity instanceof Activity);
+        $id = $activity->getId();
+        \assert($id !== null);
+
+        $result = $this->tool('update_activity', [
+            'id' => $id,
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Surfen.jpg',
+            'imageAttribution' => 'Foto: Erika Muster',
+            'imageLicense' => 'CC BY 4.0',
+        ]);
+
+        $updatedFields = $result['updatedFields'] ?? [];
+        self::assertIsArray($updatedFields);
+        self::assertContains('imageUrl', $updatedFields);
+        self::assertSame('Foto: Erika Muster', $activity->getImageAttribution());
+        self::assertSame('CC BY 4.0', $activity->getImageLicense());
+
+        $detail = $this->tool('get_activity', ['id' => $id]);
+        self::assertSame('Foto: Erika Muster', $detail['imageAttribution'] ?? null);
+        self::assertSame('CC BY 4.0', $detail['imageLicense'] ?? null);
+
+        $this->tool('update_activity', ['id' => $id, 'imageUrl' => '']);
+
+        $cleared = $activityRepository->find($id);
+        \assert($cleared instanceof Activity);
+        self::assertNull($cleared->getImageUrl());
+        self::assertNull($cleared->getImageAttribution());
+        self::assertNull($cleared->getImageLicense());
+    }
+
+    public function testCreatePlaceAndActivityStoreInitialImage(): void
+    {
+        $this->seedDestination();
+
+        $createdPlace = $this->tool('create_place', [
+            'destination' => 'lissabon',
+            'name' => 'Miradouro da Senhora do Monte',
+            'category' => 'viewpoint',
+            'description' => 'Aussichtspunkt mit Panoramablick.',
+            'latitude' => 38.7178,
+            'longitude' => -9.1349,
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Miradouro.jpg',
+            'imageAttribution' => 'Foto: Tourist',
+            'imageLicense' => 'CC BY-SA 4.0',
+        ]);
+
+        $placeId = $createdPlace['id'] ?? null;
+        self::assertIsInt($placeId);
+
+        $repository = self::getContainer()->get(PlaceRepository::class);
+        \assert($repository instanceof PlaceRepository);
+        $place = $repository->find($placeId);
+        \assert($place instanceof Place);
+        self::assertSame('https://upload.wikimedia.org/wikipedia/commons/1/1f/Miradouro.jpg', $place->getImageUrl());
+        self::assertSame('Foto: Tourist', $place->getImageAttribution());
+        self::assertSame('CC BY-SA 4.0', $place->getImageLicense());
+
+        $createdActivity = $this->tool('create_activity', [
+            'destination' => 'lissabon',
+            'name' => 'Tram-Fahrt Linha 28',
+            'category' => 'tour',
+            'latitude' => 38.7118,
+            'longitude' => -9.1400,
+            'imageUrl' => 'https://upload.wikimedia.org/wikipedia/commons/1/1f/Tram28.jpg',
+            'imageAttribution' => 'Foto: Tourist',
+            'imageLicense' => 'CC BY-SA 4.0',
+        ]);
+
+        $activityId = $createdActivity['id'] ?? null;
+        self::assertIsInt($activityId);
+
+        $activityRepository = self::getContainer()->get(ActivityRepository::class);
+        \assert($activityRepository instanceof ActivityRepository);
+        $activity = $activityRepository->find($activityId);
+        \assert($activity instanceof Activity);
+        self::assertSame('https://upload.wikimedia.org/wikipedia/commons/1/1f/Tram28.jpg', $activity->getImageUrl());
+        self::assertSame('Foto: Tourist', $activity->getImageAttribution());
+        self::assertSame('CC BY-SA 4.0', $activity->getImageLicense());
+    }
+
     /**
      * @param array<string, mixed> $params
      *

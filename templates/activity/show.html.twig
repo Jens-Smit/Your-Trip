@@ -32,7 +32,14 @@
         <ul class="text-sm text-muted list-disc list-inside">
             <li>Kategorie: {{ categoryLabels[activity.category] ?? activity.category }}</li>
             <li>Likes: {{ activity.likeCount }}</li>
-            {% if activity.imageUrl %}<li><img src="{{ activity.imageUrl }}" alt="Bild von {{ activity.name }}" loading="lazy" class="mt-2">{% endif %}
+            {% if activity.imageUrl %}
+                <li class="relative">
+                    <img src="{{ activity.imageUrl }}" alt="Bild von {{ activity.name }}" loading="lazy" class="mt-2">
+                    <span class="image-credit-badge" tabindex="0"
+                          title="Bildnachweis: {{ activity.imageAttribution }}{% if activity.imageLicense %} · {{ activity.imageLicense }}{% endif %}"
+                          aria-label="Bildnachweis: {{ activity.imageAttribution }}{% if activity.imageLicense %}, Lizenz: {{ activity.imageLicense }}{% endif %}">i</span>
+                </li>
+            {% endif %}
         </ul>
     </div>
 </div>

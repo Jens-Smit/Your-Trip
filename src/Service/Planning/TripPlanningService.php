@@ -14,10 +14,12 @@ use App\Entity\Place;
 use Psr\Log\LoggerInterface;
 
 /**
- * Orchestrates trip draft generation. AI is mandatory (requirement 1):
- * without a working AI provider the generation fails explicitly instead of
- * degrading to a deterministic template. Plausibility validation and usage
- * accounting (AP-3) always run.
+ * Orchestrates trip draft generation. AI drafts are the regular path; when
+ * the AI limit or token budget is exhausted, a deterministic default draft
+ * is created instead and transparently labelled as built without AI
+ * (Betreiber-Entscheidung, replaces "KI-Pflicht" requirement 1).
+ * Provider failures still fail explicitly. Plausibility validation and
+ * usage accounting (AP-3) always run.
  */
 final class TripPlanningService
 {
@@ -29,6 +31,7 @@ final class TripPlanningService
         private readonly AiUsageGuard $usageGuard,
         private readonly LoggerInterface $logger,
         private readonly string $plannerModel,
+        private readonly DeterministicTripDraftGenerator $fallbackGenerator,
     ) {
     }
 
@@ -48,9 +51,18 @@ final class TripPlanningService
         $aiAllowed = $allowAi && $this->usageGuard->allowsAiCall();
 
         if (!$aiAllowed) {
-            $this->logger->warning('AI generation skipped (rate limit or token budget exhausted); planning fails because AI is mandatory.');
-            $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_ERROR, $startedAt);
-            throw new TripGenerationUnavailableException('KI-Planung derzeit nicht verfuegbar (Limit erreicht).');
+            $this->logger->warning('AI generation skipped (rate limit or token budget exhausted); creating deterministic default draft without AI.');
+            $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_FALLBACK, $startedAt);
+            $draft = $this->fallbackGenerator->generate($destination, $request, $places, $activities);
+
+            return [
+                'draft' => $draft,
+                'warnings' => array_merge(
+                    ['Dieser Entwurf wurde ohne KI erstellt, weil dein KI-Limit erschöpft ist. Er nutzt ausschließlich die vorhandenen Orte des Reiseziels.'],
+                    $this->validator->validate($draft, $places, $activities),
+                ),
+                'usedAi' => false,
+            ];
         }
 
         try {

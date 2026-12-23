@@ -13,11 +13,11 @@
     <form method="get" action="{{ path('app_destination_index') }}" class="filter-form" role="search">
         <div class="grow">
             <label for="destination-query">Suche</label>
-            <input type="search" id="destination-query" name="q" value="{{ query }}" placeholder="Stadt oder Land suchen …">
+            <input type="search" id="destination-query" name="q" value="{{ query }}" placeholder="Stadt oder Land suchen …" data-destination-filter-query>
         </div>
         <div class="sm:max-w-52">
             <label for="destination-country">Land</label>
-            <select id="destination-country" name="country">
+            <select id="destination-country" name="country" data-destination-filter-country>
                 <option value="">Alle Länder</option>
                 {% for countryOption in countries %}
                     <option value="{{ countryOption }}" {% if countryOption == country %}selected{% endif %}>{{ countryOption }}</option>
@@ -29,9 +29,16 @@
 </div>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-    <p class="text-sm text-muted font-medium">{{ destinations|length }} {{ destinations|length == 1 ? 'Reiseziel' : 'Reiseziele' }} gefunden</p>
+    <p class="text-sm text-muted font-medium">
+        <span data-destination-count>{{ destinations|length }}</span> {{ destinations|length == 1 ? 'Reiseziel' : 'Reiseziele' }} gefunden
+    </p>
     <a href="{{ path('app_activity_index') }}" class="text-link">Alle Aktivitäten durchsuchen →</a>
 </div>
+
+{{ include('destination/_map.html.twig', {
+    mapDestinations: mapDestinations,
+    mapTitle: 'Reiseziele auf der Karte',
+}) }}
 
 {% if resolvedViaApi %}
     <p class="flash flash-info" role="status">
@@ -49,13 +56,21 @@
 
 <div class="card-grid card-grid-4">
     {% for destination in destinations %}
-        {{ include('destination/_card.html.twig', { destination: destination, activityCounts: activityCounts }) }}
+        <div data-destination-card
+             data-destination-search="{{ destination.name }} {{ destination.country }} {{ destination.tagline }}"
+             data-destination-country="{{ destinationCountries[destination.slug] ?? destination.country }}">
+            {{ include('destination/_card.html.twig', { destination: destination, activityCounts: activityCounts }) }}
+        </div>
     {% else %}
         <div class="empty-state">
             <p>Kein Reiseziel gefunden. Probiere einen anderen Suchbegriff – neue Ziele legen wir automatisch nach.</p>
             <a class="btn btn-secondary mt-4" href="{{ path('app_destination_index') }}">Alle Reiseziele anzeigen</a>
         </div>
     {% endfor %}
+</div>
+<div class="empty-state" data-destination-empty hidden>
+    <p>Kein Reiseziel entspricht diesem Filter. Probiere einen anderen Suchbegriff – neue Ziele legen wir automatisch nach.</p>
+    <a class="btn btn-secondary mt-4" href="{{ path('app_destination_index') }}">Alle Reiseziele anzeigen</a>
 </div>
 <p class="text-xs text-muted mt-6">
     Karten, Orte und Reiseziele stammen aus offenen Datenquellen –
@@ -65,4 +80,5 @@
 
 {% block javascripts %}
     <script src="{{ asset('js/live-search.js') }}" defer></script>
+    <script src="{{ asset('js/destination-map.js') }}" defer></script>
 {% endblock %}

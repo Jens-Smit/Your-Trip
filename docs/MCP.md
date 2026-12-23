@@ -49,13 +49,13 @@ verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 | get_categories | Lesen | Gültige Kategorien je Entitätstyp |
 | update_destination | Schreiben | Destination überarbeiten (Texte, Land, Metadaten, Wikidata-ID, Website, Titelbild, Veröffentlichung) |
 | enrich_destination | Schreiben | Touristische Anreicherung einer Destination asynchron auslösen (optional mit force) |
-| update_place | Schreiben | Ort überarbeiten (Restaurant, Museum, Kirche, ...) |
-| update_activity | Schreiben | Aktivität überarbeiten (inkl. Deaktivieren über `published`) |
+| update_place | Schreiben | Ort überarbeiten (Restaurant, Museum, Kirche, ...; inkl. Bildpflege) |
+| update_activity | Schreiben | Aktivität überarbeiten (inkl. Deaktivieren über `published`; inkl. Bildpflege) |
 | delete_activity | Schreiben | Aktivität endgültig löschen (Hard Delete; Likes/Kommentare mitgelöscht) |
 | update_accommodation | Schreiben | Unterkunft überarbeiten |
 | create_destination | Schreiben | Destination redaktionell anlegen (eindeutiger Slug, Texte, Koordinaten, Empfehlungstage, Veröffentlichung) |
-| create_place | Schreiben | Ort redaktionell anlegen (Slug automatisch) |
-| create_activity | Schreiben | Aktivität redaktionell anlegen |
+| create_place | Schreiben | Ort redaktionell anlegen (Slug automatisch, optional mit Bild) |
+| create_activity | Schreiben | Aktivität redaktionell anlegen (optional mit Bild) |
 
 Verhalten der Schreib-Tools:
 
@@ -101,6 +101,14 @@ Verhalten der Schreib-Tools:
 - Neu angelegte Aktivitäten ohne externe Quelle bleiben sichtbar, werden
   aber nicht als KI-Planungsreferenz verwendet (siehe
   `ActivityRepository::findReferencableByDestination`).
+- Bildpflege für Orte und Aktivitäten: `update_place`/`update_activity`
+  setzen mit `imageUrl` (http/https) ein Bild, `imageAttribution` und
+  `imageLicense` sind dabei Pflicht; eine leere `imageUrl` löscht das Bild.
+  `create_place`/`create_activity` nehmen dieselben Bildfelder optional
+  direkt beim Anlegen mit. `get_place`/`get_activity` liefern `imageUrl`,
+  `imageAttribution` und `imageLicense` zurück (ansehen), und das
+  Frontend zeigt gepflegte Bilder mit Bildnachweis (Ortsseite,
+  Aktivitätsseite, Ortskarten der Destination).
 
 Typischer Ablauf (Beispiel: alle Restaurants in Lübeck überarbeiten):
 

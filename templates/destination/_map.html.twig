@@ -1,0 +1,25 @@
+{# Öffentliche Übersichtskarte aller (gefilterten) Reiseziele, siehe DestinationMapService. #}
+{% if mapDestinations is defined and mapDestinations is not empty %}
+    <link rel="stylesheet" href="{{ asset('assets/vendor/leaflet/leaflet.css') }}">
+    <script src="{{ asset('assets/vendor/leaflet/leaflet.js') }}" defer></script>
+    <script src="{{ asset('js/destination-map.js') }}" defer></script>
+    <div class="card mb-10" data-destination-map>
+        <div class="flex items-center justify-between gap-3 mb-3">
+            <h2 class="font-display font-bold text-base text-primary">{{ mapTitle|default('Alle Reiseziele auf der Karte') }}</h2>
+            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+        </div>
+        {% if mapShowFilter|default(false) %}
+            <div class="mb-3">
+                <label for="destination-map-search" class="text-xs font-medium text-muted">Karte filtern</label>
+                <input type="search" id="destination-map-search" data-destination-map-search
+                       placeholder="Reiseziel oder Land filtern …" class="w-full">
+            </div>
+        {% endif %}
+        <div id="destination-map" class="trip-map-leaflet" role="img"
+             aria-label="OpenStreetMap-Karte mit Reisezielen"></div>
+        <script id="destination-map-data" type="application/json">{{ { markers: mapDestinations }|json_encode|raw }}</script>
+        <p class="text-xs text-muted mt-2">
+            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+        </p>
+    </div>
+{% endif %}

@@ -108,6 +108,24 @@
     </div>
 </section>
 
+<section class="section-container pb-14">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Interaktive Übersicht</p>
+            <h2 class="section-heading">Alle Reiseziele auf der Karte</h2>
+        </div>
+        <a href="{{ path('app_destination_index') }}" class="text-link">
+            Reiseziele durchsuchen
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+    </div>
+    {{ include('destination/_map.html.twig', {
+        mapDestinations: mapDestinations,
+        mapTitle: 'Alle Reiseziele auf der Karte',
+        mapShowFilter: true,
+    }) }}
+</section>
+
 <section class="bg-secondary/45 border-y border-secondary py-14">
     <div class="section-container">
         <div class="text-center max-w-2xl mx-auto mb-10">

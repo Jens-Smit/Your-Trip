@@ -15,6 +15,7 @@ use App\Repository\DestinationRepository;
 use App\Repository\PlaceRepository;
 use App\Security\RateLimiter;
 use App\Service\Map\ActivityMapService;
+use App\Service\Map\DestinationMapService;
 use App\Service\Social\LikeService;
 use App\Tourism\ActivityCategories;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +39,7 @@ final class DestinationController extends AbstractController
         private readonly DestinationResolver $destinationResolver,
         private readonly RateLimiter $rateLimiter,
         private readonly ActivityMapService $activityMapService,
+        private readonly DestinationMapService $destinationMapService,
         private readonly LikeService $likeService,
     ) {
     }
@@ -90,6 +92,8 @@ final class DestinationController extends AbstractController
             'resolvedViaApi' => $resolvedViaApi,
             'lookupUnavailable' => $lookupUnavailable,
             'activityCounts' => $activityCounts,
+            'mapDestinations' => $this->destinationMapService->buildMarkers($destinations),
+            'destinationCountries' => $this->destinationMapService->countryKeys($destinations),
         ]);
     }
 

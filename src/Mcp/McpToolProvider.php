@@ -8,6 +8,7 @@ use App\Entity\Accommodation;
 use App\Entity\Activity;
 use App\Entity\Destination;
 use App\Entity\Place;
+use App\Media\Contract\EditorialImageHolder;
 use App\Message\EnrichDestinationMessage;
 use App\Repository\AccommodationRepository;
 use App\Repository\ActivityRepository;
@@ -196,7 +197,7 @@ final class McpToolProvider
             ],
             [
                 'name' => 'update_place',
-                'description' => 'Überarbeitet einen Ort (Restaurant, Café, Museum, Kirche, Sehenswürdigkeit usw.): Beschreibung, Öffnungszeiten, Website, Telefon, Küche, Preisniveau, Besuchszeit, Veröffentlichung. Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht.',
+                'description' => 'Überarbeitet einen Ort (Restaurant, Café, Museum, Kirche, Sehenswürdigkeit usw.): Beschreibung, Öffnungszeiten, Website, Telefon, Küche, Preisniveau, Besuchszeit, Veröffentlichung und Bild (Bildpflege: imageUrl setzt oder löscht mit leerer Zeichenkette, imageAttribution und imageLicense sind bei imageUrl Pflicht). Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -209,13 +210,16 @@ final class McpToolProvider
                         'priceLevel' => ['type' => 'string', 'description' => 'Preisniveau (z. B. free, low, medium, high; max. 30 Zeichen, optional; leer löscht)'],
                         'visitDurationMinutes' => ['type' => 'integer', 'description' => 'Typische Besuchszeit in Minuten (optional; 0 löscht)'],
                         'published' => ['type' => 'boolean', 'description' => 'Veröffentlichungsstatus setzen (optional)'],
+                        'imageUrl' => ['type' => 'string', 'description' => 'http(s)-URL eines frei lizenzierten Bilds, optional; erfordert imageAttribution und imageLicense; leer löscht das Bild'],
+                        'imageAttribution' => ['type' => 'string', 'description' => 'Urheber-/Quellenangabe zum Bild (1-200 Zeichen, erforderlich bei imageUrl)'],
+                        'imageLicense' => ['type' => 'string', 'description' => 'Lizenz des Bilds (1-100 Zeichen, erforderlich bei imageUrl)'],
                     ],
                     'required' => ['id'],
                 ],
             ],
             [
                 'name' => 'update_activity',
-                'description' => 'Überarbeitet eine Aktivität: Name, Kategorie, Beschreibung, Öffnungszeiten, Website oder Veröffentlichungsstatus. Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht. published=false deaktiviert die Aktivität: sie verschwindet aus allen öffentlichen Listen, Zählern und der KI-Planungsreferenz, bleibt aber erhalten und kann mit published=true reaktiviert werden.',
+                'description' => 'Überarbeitet eine Aktivität: Name, Kategorie, Beschreibung, Öffnungszeiten, Website, Veröffentlichungsstatus oder Bild (Bildpflege: imageUrl setzt oder löscht mit leerer Zeichenkette, imageAttribution und imageLicense sind bei imageUrl Pflicht). Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht. published=false deaktiviert die Aktivität: sie verschwindet aus allen öffentlichen Listen, Zählern und der KI-Planungsreferenz, bleibt aber erhalten und kann mit published=true reaktiviert werden.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -226,6 +230,9 @@ final class McpToolProvider
                         'openingHours' => ['type' => 'string', 'description' => 'Öffnungszeiten (max. 500 Zeichen, optional; leer löscht)'],
                         'website' => ['type' => 'string', 'description' => 'http(s)-URL, optional; leer löscht'],
                         'published' => ['type' => 'boolean', 'description' => 'Veröffentlichungsstatus setzen; false deaktiviert die Aktivität (optional)'],
+                        'imageUrl' => ['type' => 'string', 'description' => 'http(s)-URL eines frei lizenzierten Bilds, optional; erfordert imageAttribution und imageLicense; leer löscht das Bild'],
+                        'imageAttribution' => ['type' => 'string', 'description' => 'Urheber-/Quellenangabe zum Bild (1-200 Zeichen, erforderlich bei imageUrl)'],
+                        'imageLicense' => ['type' => 'string', 'description' => 'Lizenz des Bilds (1-100 Zeichen, erforderlich bei imageUrl)'],
                     ],
                     'required' => ['id'],
                 ],
@@ -277,7 +284,7 @@ final class McpToolProvider
             ],
             [
                 'name' => 'create_place',
-                'description' => 'Legt einen neuen Ort für eine Destination an (redaktioneller Initialdatenbestand). Der Slug wird automatisch aus dem Namen erzeugt und bei Kollisionen eindeutig gemacht. Der Ort erscheint mit manualOverride und ist veröffentlicht.',
+                'description' => 'Legt einen neuen Ort für eine Destination an (redaktioneller Initialdatenbestand), optional direkt mit frei lizenziertem Bild (imageUrl, imageAttribution, imageLicense). Der Slug wird automatisch aus dem Namen erzeugt und bei Kollisionen eindeutig gemacht. Der Ort erscheint mit manualOverride und ist veröffentlicht.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -293,13 +300,16 @@ final class McpToolProvider
                         'cuisine' => ['type' => 'string', 'description' => 'Küche (max. 100 Zeichen, optional)'],
                         'priceLevel' => ['type' => 'string', 'description' => 'Preisniveau (max. 30 Zeichen, optional)'],
                         'visitDurationMinutes' => ['type' => 'integer', 'description' => 'Typische Besuchszeit in Minuten (optional)'],
+                        'imageUrl' => ['type' => 'string', 'description' => 'http(s)-URL eines frei lizenzierten Bilds, optional; erfordert imageAttribution und imageLicense'],
+                        'imageAttribution' => ['type' => 'string', 'description' => 'Urheber-/Quellenangabe zum Bild (1-200 Zeichen, erforderlich bei imageUrl)'],
+                        'imageLicense' => ['type' => 'string', 'description' => 'Lizenz des Bilds (1-100 Zeichen, erforderlich bei imageUrl)'],
                     ],
                     'required' => ['destination', 'name', 'category', 'description', 'latitude', 'longitude'],
                 ],
             ],
             [
                 'name' => 'create_activity',
-                'description' => 'Legt eine neue Aktivität für eine Destination an (redaktioneller Initialdatenbestand), mit manualOverride. Aktivitäten ohne externe Quelle bleiben sichtbar, werden aber nicht als KI-Planungsreferenz verwendet.',
+                'description' => 'Legt eine neue Aktivität für eine Destination an (redaktioneller Initialdatenbestand), optional direkt mit frei lizenziertem Bild (imageUrl, imageAttribution, imageLicense), mit manualOverride. Aktivitäten ohne externe Quelle bleiben sichtbar, werden aber nicht als KI-Planungsreferenz verwendet.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -311,6 +321,9 @@ final class McpToolProvider
                         'description' => ['type' => 'string', 'description' => 'Beschreibung (max. 4000 Zeichen, optional)'],
                         'openingHours' => ['type' => 'string', 'description' => 'Öffnungszeiten (max. 500 Zeichen, optional)'],
                         'website' => ['type' => 'string', 'description' => 'http(s)-URL, optional)'],
+                        'imageUrl' => ['type' => 'string', 'description' => 'http(s)-URL eines frei lizenzierten Bilds, optional; erfordert imageAttribution und imageLicense'],
+                        'imageAttribution' => ['type' => 'string', 'description' => 'Urheber-/Quellenangabe zum Bild (1-200 Zeichen, erforderlich bei imageUrl)'],
+                        'imageLicense' => ['type' => 'string', 'description' => 'Lizenz des Bilds (1-100 Zeichen, erforderlich bei imageUrl)'],
                     ],
                     'required' => ['destination', 'name', 'category', 'latitude', 'longitude'],
                 ],
@@ -793,6 +806,8 @@ final class McpToolProvider
             $changed[] = 'published';
         }
 
+        $this->applyEditorialImage($arguments, $place, $changed);
+
         if ($changed === []) {
             throw new \InvalidArgumentException('Es wurde kein unterstütztes Feld übergeben.');
         }
@@ -867,6 +882,8 @@ final class McpToolProvider
             $activity->setPublished($published);
             $changed[] = 'published';
         }
+
+        $this->applyEditorialImage($arguments, $activity, $changed);
 
         if ($changed === []) {
             throw new \InvalidArgumentException('Es wurde kein unterstütztes Feld übergeben.');
@@ -1077,6 +1094,9 @@ final class McpToolProvider
             $place->setVisitDurationMinutes($visitDuration);
         }
 
+        $imageChanged = [];
+        $this->applyEditorialImage($arguments, $place, $imageChanged);
+
         $place->markManualOverride();
         $this->entityManager->persist($place);
         $this->entityManager->flush();
@@ -1131,6 +1151,9 @@ final class McpToolProvider
         if ($website !== null && $website !== '') {
             $activity->setWebsite($this->assertUrl('website', $website));
         }
+
+        $imageChanged = [];
+        $this->applyEditorialImage($arguments, $activity, $imageChanged);
 
         $activity->markManualOverride();
         $this->entityManager->persist($activity);
@@ -1231,6 +1254,8 @@ final class McpToolProvider
             'externalId' => $place->getExternalId(),
             'wikidataId' => $place->getWikidataId(),
             'imageUrl' => $place->getImageUrl(),
+            'imageAttribution' => $place->getImageAttribution(),
+            'imageLicense' => $place->getImageLicense(),
             'descriptionSourceKey' => $place->getDescriptionSourceKey(),
             'destination' => $this->destinationReference($place->getDestination()),
         ];
@@ -1273,6 +1298,8 @@ final class McpToolProvider
             'externalId' => $activity->getExternalId(),
             'wikidataId' => $activity->getWikidataId(),
             'imageUrl' => $activity->getImageUrl(),
+            'imageAttribution' => $activity->getImageAttribution(),
+            'imageLicense' => $activity->getImageLicense(),
             'destination' => $this->destinationReference($activity->getDestination()),
         ];
     }
@@ -1542,6 +1569,42 @@ final class McpToolProvider
         }
 
         return $counts;
+    }
+
+    /**
+     * Bildpflege für Orte und Aktivitäten: setzt ein frei lizenziertes
+     * Bild (mit Pflichtangaben zu Urheber und Lizenz) oder löscht es bei
+     * leerer imageUrl.
+     *
+     * @param array<string, mixed> $arguments
+     * @param list<string> $changed
+     */
+    private function applyEditorialImage(array $arguments, EditorialImageHolder $entity, array &$changed): void
+    {
+        $imageUrl = $this->optionalString($arguments, 'imageUrl');
+        if ($imageUrl === null) {
+            return;
+        }
+
+        if ($imageUrl === '') {
+            $entity->clearImage();
+            $changed[] = 'imageUrl';
+
+            return;
+        }
+
+        $attribution = $this->optionalString($arguments, 'imageAttribution');
+        $license = $this->optionalString($arguments, 'imageLicense');
+        if ($attribution === null || $attribution === '' || $license === null || $license === '') {
+            throw new \InvalidArgumentException('imageUrl: imageAttribution und imageLicense sind erforderlich.');
+        }
+
+        $entity->setImage(
+            $this->assertUrl('imageUrl', $imageUrl),
+            $this->assertLength('imageAttribution', $attribution, 1, 200),
+            $this->assertLength('imageLicense', $license, 1, 100),
+        );
+        $changed[] = 'imageUrl';
     }
 
     private function uniquePlaceSlug(string $name): string

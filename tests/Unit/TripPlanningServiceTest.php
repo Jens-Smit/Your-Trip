@@ -10,6 +10,7 @@ use App\Entity\Activity;
 use App\Entity\AiGenerationUsage;
 use App\Service\Geo\DistanceCalculator;
 use App\Service\Planning\AiTripDraftGenerator;
+use App\Service\Planning\DeterministicTripDraftGenerator;
 use App\Service\Planning\AiUsageGuard;
 use App\Service\Planning\AiUsageRecorderInterface;
 use App\Service\Planning\TripDraftValidator;
@@ -56,7 +57,7 @@ final class TripPlanningServiceTest extends TestCase
         self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
     }
 
-    public function testPlanningFailsWhenTokenBudgetIsExhausted(): void
+    public function testExhaustedTokenBudgetCreatesDeterministicFallbackDraft(): void
     {
         $recorder = new AiUsageRecorderSpy();
         $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
@@ -65,36 +66,31 @@ final class TripPlanningServiceTest extends TestCase
         $service = $this->createService($agent, $recorder, $guard);
 
         $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft($destination, new TripPlanningRequest(), TestDestinationFactory::places($destination));
 
-        try {
-            $service->createDraft($destination, new TripPlanningRequest(), []);
-            self::fail('Planning without AI must fail.');
-        } catch (TripGenerationUnavailableException) {
-        }
-
-        self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
+        self::assertFalse($result['usedAi']);
+        self::assertStringContainsString('ohne KI erstellt', $result['draft']->summary);
+        self::assertStringContainsString('ohne KI erstellt', implode(' ', $result['warnings']));
+        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
     }
 
-    public function testPlanningFailsWhenAiNotAllowedPerContext(): void
+    public function testAiNotAllowedPerContextCreatesDeterministicFallbackDraft(): void
     {
         $recorder = new AiUsageRecorderSpy();
         $agent = new FakeTripPlannerAgent('{"summary": "KI", "days": [{"dayIndex": 1, "activities": []}]}');
         $service = $this->createService($agent, $recorder);
 
         $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft(
+            $destination,
+            new TripPlanningRequest(),
+            TestDestinationFactory::places($destination),
+            false,
+        );
 
-        try {
-            $service->createDraft(
-                $destination,
-                new TripPlanningRequest(),
-                TestDestinationFactory::places($destination),
-                false,
-            );
-            self::fail('Planning without AI must fail.');
-        } catch (TripGenerationUnavailableException) {
-        }
-
-        self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
+        self::assertFalse($result['usedAi']);
+        self::assertStringContainsString('KI-Limit erschöpft', implode(' ', $result['warnings']));
+        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
     }
 
     public function testFailureOnInvalidJsonDoesNotLogApiKey(): void
@@ -110,6 +106,7 @@ final class TripPlanningServiceTest extends TestCase
             new AiUsageGuard(new ArrayAdapter(), 500000),
             $logs,
             'gpt-test-model',
+            new DeterministicTripDraftGenerator(),
         );
 
         $destination = TestDestinationFactory::destination();
@@ -178,6 +175,7 @@ final class TripPlanningServiceTest extends TestCase
                 }
             },
             'gpt-test-model',
+            new DeterministicTripDraftGenerator(),
         );
     }
 }
