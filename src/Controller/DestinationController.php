@@ -79,7 +79,7 @@ final class DestinationController extends AbstractController
 
         $activityCounts = [];
         foreach ($destinations as $destination) {
-            $activityCounts[$destination->getSlug()] = $this->activityRepository->countForDestination($destination);
+            $activityCounts[$destination->getSlug()] = $this->activityRepository->countPublishedForDestination($destination);
         }
 
         return $this->render('destination/index.html.twig', [

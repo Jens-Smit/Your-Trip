@@ -96,7 +96,7 @@ final class ActivityController extends AbstractController
     public function show(int $id, #[CurrentUser] ?User $user): Response
     {
         $activity = $this->activityRepository->find($id);
-        if ($activity === null || !$activity->getDestination()->isPublished()) {
+        if ($activity === null || !$activity->isPublished() || !$activity->getDestination()->isPublished()) {
             throw new NotFoundHttpException('Aktivität nicht gefunden.');
         }
 

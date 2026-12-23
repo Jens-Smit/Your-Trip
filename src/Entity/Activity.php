@@ -90,6 +90,9 @@ class Activity
     #[ORM\Column(options: ['default' => 0])]
     private int $rankScore = 0;
 
+    #[ORM\Column]
+    private bool $published = true;
+
     public function __construct(
         Destination $destination,
         string $name,
@@ -170,6 +173,16 @@ class Activity
     {
         $this->latitude = $latitude;
         $this->longitude = $longitude;
+    }
+
+    public function setPublished(bool $published): void
+    {
+        $this->published = $published;
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->published;
     }
 
     public function isManualOverride(): bool

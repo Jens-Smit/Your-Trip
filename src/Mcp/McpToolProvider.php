@@ -215,7 +215,7 @@ final class McpToolProvider
             ],
             [
                 'name' => 'update_activity',
-                'description' => 'Überarbeitet eine Aktivität: Name, Kategorie, Beschreibung, Öffnungszeiten oder Website. Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht.',
+                'description' => 'Überarbeitet eine Aktivität: Name, Kategorie, Beschreibung, Öffnungszeiten, Website oder Veröffentlichungsstatus. Setzt manualOverride. Optionale Textfelder werden mit einer leeren Zeichenkette gelöscht. published=false deaktiviert die Aktivität: sie verschwindet aus allen öffentlichen Listen, Zählern und der KI-Planungsreferenz, bleibt aber erhalten und kann mit published=true reaktiviert werden.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
@@ -225,6 +225,18 @@ final class McpToolProvider
                         'description' => ['type' => 'string', 'description' => 'Neue vollständige Beschreibung (max. 4000 Zeichen, optional; leer löscht)'],
                         'openingHours' => ['type' => 'string', 'description' => 'Öffnungszeiten (max. 500 Zeichen, optional; leer löscht)'],
                         'website' => ['type' => 'string', 'description' => 'http(s)-URL, optional; leer löscht'],
+                        'published' => ['type' => 'boolean', 'description' => 'Veröffentlichungsstatus setzen; false deaktiviert die Aktivität (optional)'],
+                    ],
+                    'required' => ['id'],
+                ],
+            ],
+            [
+                'name' => 'delete_activity',
+                'description' => 'Löscht eine Aktivität endgültig (Hard Delete) – für nicht-touristische oder fehlerhafte Einträge, die nicht nur deaktiviert werden sollen. Likes und Kommentare der Aktivität werden mitgelöscht (Datenbank-CASCADE); referenzierende Trips bleiben unberührt. Nicht rückgängig; für eine reversible Variante update_activity mit published=false verwenden.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'integer', 'description' => 'Numerische ID der Aktivität'],
                     ],
                     'required' => ['id'],
                 ],
@@ -343,6 +355,8 @@ final class McpToolProvider
                 return $this->updatePlace($arguments);
             case 'update_activity':
                 return $this->updateActivity($arguments);
+            case 'delete_activity':
+                return $this->deleteActivity($arguments);
             case 'update_accommodation':
                 return $this->updateAccommodation($arguments);
             case 'create_destination':
@@ -848,6 +862,12 @@ final class McpToolProvider
             $changed[] = 'website';
         }
 
+        $published = $this->optionalBool($arguments, 'published');
+        if ($published !== null) {
+            $activity->setPublished($published);
+            $changed[] = 'published';
+        }
+
         if ($changed === []) {
             throw new \InvalidArgumentException('Es wurde kein unterstütztes Feld übergeben.');
         }
@@ -863,6 +883,32 @@ final class McpToolProvider
             'manualOverride' => true,
             'message' => 'Aktivität aktualisiert.',
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function deleteActivity(array $arguments): array
+    {
+        $activity = $this->activityRepository->find($this->idArgument($arguments));
+        if (!$activity instanceof Activity) {
+            throw new \RuntimeException('Aktivität nicht gefunden.');
+        }
+
+        $reference = [
+            'id' => $activity->getId(),
+            'name' => $activity->getName(),
+            'destination' => $this->destinationReference($activity->getDestination()),
+        ];
+
+        $this->entityManager->remove($activity);
+        $this->entityManager->flush();
+
+        return array_merge($reference, [
+            'message' => 'Aktivität endgültig gelöscht (Likes und Kommentare mitgelöscht).',
+        ]);
     }
 
     /**
@@ -1201,6 +1247,7 @@ final class McpToolProvider
             'category' => $activity->getCategory(),
             'categoryLabel' => ActivityCategories::label($activity->getCategory()),
             'manualOverride' => $activity->isManualOverride(),
+            'published' => $activity->isPublished(),
             'likeCount' => $activity->getLikeCount(),
             'descriptionPreview' => self::preview($activity->getDescription() ?? ''),
         ];
@@ -1222,6 +1269,7 @@ final class McpToolProvider
             'latitude' => $activity->getLatitude(),
             'longitude' => $activity->getLongitude(),
             'manualOverride' => $activity->isManualOverride(),
+            'published' => $activity->isPublished(),
             'externalId' => $activity->getExternalId(),
             'wikidataId' => $activity->getWikidataId(),
             'imageUrl' => $activity->getImageUrl(),

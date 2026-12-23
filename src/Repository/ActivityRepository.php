@@ -59,6 +59,7 @@ final class ActivityRepository extends ServiceEntityRepository
     {
         $queryBuilder = $this->createQueryBuilder('a')
             ->where('a.destination = :destination')
+            ->andWhere('a.published = true')
             ->orderBy('a.likeCount', 'DESC')
             ->addOrderBy('a.rankScore', 'DESC')
             ->addOrderBy('a.name', 'ASC')
@@ -83,6 +84,7 @@ final class ActivityRepository extends ServiceEntityRepository
         $queryBuilder = $this->createQueryBuilder('a')
             ->where('a.destination = :destination')
             ->andWhere('a.externalId IS NOT NULL')
+            ->andWhere('a.published = true')
             ->orderBy('a.likeCount', 'DESC')
             ->addOrderBy('a.rankScore', 'DESC')
             ->addOrderBy('a.name', 'ASC')
@@ -98,6 +100,11 @@ final class ActivityRepository extends ServiceEntityRepository
     public function countForDestination(Destination $destination): int
     {
         return $this->count(['destination' => $destination]);
+    }
+
+    public function countPublishedForDestination(Destination $destination): int
+    {
+        return $this->count(['destination' => $destination, 'published' => true]);
     }
 
     /**
@@ -138,6 +145,7 @@ final class ActivityRepository extends ServiceEntityRepository
             ->select('DISTINCT a.category')
             ->join('a.destination', 'd')
             ->where('d.published = true')
+            ->andWhere('a.published = true')
             ->orderBy('a.category', 'ASC');
 
         if ($destination !== null) {
@@ -165,6 +173,7 @@ final class ActivityRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('a')
             ->join('a.destination', 'd')
             ->where('d.published = true')
+            ->andWhere('a.published = true')
             ->orderBy('a.likeCount', 'DESC')
             ->addOrderBy('a.rankScore', 'DESC')
             ->addOrderBy('a.name', 'ASC')
