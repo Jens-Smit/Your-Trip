@@ -6,6 +6,7 @@ namespace App\Tests\Unit;
 
 use App\Entity\DataSource;
 use App\Entity\Destination;
+use App\Tourism\TeaserFormatter;
 use App\Repository\ActivityRepository;
 use App\Repository\DataSourceRepository;
 use App\Repository\PlaceRepository;
@@ -46,6 +47,7 @@ final class WikiEnrichmentSkipTest extends TestCase
             $this->placeRepository(),
             $this->activityRepository(),
             $this->createMock(EntityManagerInterface::class),
+            new TeaserFormatter(),
             new NullLogger(),
             10,
         );
@@ -85,6 +87,7 @@ final class WikiEnrichmentSkipTest extends TestCase
             $this->placeRepository(),
             $this->activityRepository(),
             $this->createMock(EntityManagerInterface::class),
+            new TeaserFormatter(),
             new NullLogger(),
             10,
         );

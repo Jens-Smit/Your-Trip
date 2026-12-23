@@ -63,7 +63,7 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Kopenhagen', $content);
-        self::assertStringContainsString('GeoNames-API', $content);
+        self::assertStringContainsString('als Reiseziel angelegt', $content);
 
         $repository = self::getContainer()->get(DestinationRepository::class);
         \assert($repository instanceof DestinationRepository);
@@ -81,7 +81,7 @@ final class PublicPagesTest extends FunctionalTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Kein Reiseziel gefunden', $content);
-        self::assertStringContainsString('Live-Suche über GeoNames ist derzeit nicht verfügbar', $content);
+        self::assertStringContainsString('Die Live-Suche ist derzeit nicht verfügbar', $content);
     }
 
     public function testDestinationDetailEnrichesActivitiesOnDemand(): void
