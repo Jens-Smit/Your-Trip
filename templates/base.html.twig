@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}YourTrip – Your journey. Your way.{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}Entdecke, plane und erlebe deine individuelle Reise mit KI-Unterstützung und OpenStreetMap-Daten.{% endblock %}">
+    <title>{% block title %}YourTrip – Deine Reise. Dein Weg.{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Plane deine individuelle Reise in 60 Sekunden: KI-Tagespläne, echte Kostenschätzungen und interaktive Karten – transparent und datensparsam.{% endblock %}">
     <link rel="canonical" href="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
-    <meta property="og:title" content="{% block og_title %}YourTrip – Your journey. Your way.{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}YourTrip – Deine Reise. Dein Weg.{% endblock %}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ app.request.schemeAndHttpHost ~ app.request.pathInfo }}">
     <meta property="og:description" content="{{ block('meta_description') }}">
@@ -27,7 +27,7 @@
             </span>
             <span class="leading-tight">
                 <span class="brand-name">YourTrip</span>
-                <span class="brand-tagline">Your journey. Your way.</span>
+                <span class="brand-tagline">Deine Reise. Dein Weg.</span>
             </span>
         </a>
         <nav aria-label="Hauptnavigation" class="main-nav">
@@ -39,7 +39,7 @@
                 {{ app.user ? 'Angemeldet' : 'Gast' }}
             </span>
             <details class="user-menu">
-                <summary class="user-menu-trigger" aria-label="Benutzermenü">
+                <summary class="user-menu-trigger" aria-label="Benutzermenü: {{ app.user ? 'Konto & Reisen' : 'Anmelden oder registrieren' }}" title="{{ app.user ? 'Dein Konto' : 'Anmelden oder registrieren' }}">
                     <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="8" r="4"/>
                         <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
@@ -90,13 +90,31 @@
 </main>
 
 <footer class="site-footer">
-    <div class="footer-inner">
-        <div class="font-medium">© {{ 'now'|date('Y') }} YourTrip</div>
-        <div class="md:text-center">
+    <div class="footer-inner footer-columns">
+        <div class="footer-brand">
+            <div class="font-medium">© {{ 'now'|date('Y') }} YourTrip</div>
+            <p class="footer-note">Dein Reiseplan in 60 Sekunden – Karten &amp; Orte aus OpenStreetMap (ODbL), KI-Entwürfe datensicher aus der EU erstellt.</p>
+        </div>
+        <div class="footer-col">
+            <p class="footer-heading">Produkt</p>
+            <a href="{{ path('app_home') }}">Start</a>
+            <a href="{{ path('app_destination_index') }}">Reiseziele</a>
+            <a href="{{ path('app_activity_index') }}">Aktivitäten</a>
+            <a href="{{ path('app_pricing') }}">Premium &amp; Preise</a>
+            <a href="{{ path('app_plan_new') }}">Reise planen</a>
+        </div>
+        <div class="footer-col">
+            <p class="footer-heading">Infos</p>
+            <a href="{{ path('app_register') }}">Kostenlos registrieren</a>
+            <a href="{{ path('app_login') }}">Anmelden</a>
+            <a href="{{ path('app_premium_status') }}">Premium-Status &amp; Belege</a>
             <a href="{{ path('app_legal') }}">Impressum &amp; Datenschutz</a>
         </div>
-        <div class="md:text-right text-xs text-white/65">
-            Affiliate-Hinweis: YourTrip empfiehlt Angebote externer Partner und erhält ggf. eine Provision.
+        <div class="footer-col">
+            <p class="footer-heading">Rechtliches &amp; Transparenz</p>
+            <a href="{{ path('app_legal') }}">Impressum</a>
+            <a href="{{ path('app_legal') }}">Datenschutz</a>
+            <p class="footer-note">Affiliate-Hinweis: YourTrip empfiehlt Angebote externer Partner und erhält ggf. eine Provision. Empfehlungen sind immer gekennzeichnet.</p>
         </div>
     </div>
 </footer>
