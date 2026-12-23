@@ -11,6 +11,7 @@ use App\Entity\Place;
 use App\Repository\ActivityRepository;
 use App\Repository\DataSourceRepository;
 use App\Repository\PlaceRepository;
+use App\Tourism\TeaserFormatter;
 use App\Wiki\Contract\WikipediaGatewayInterface;
 use App\Wiki\Contract\WikidataGatewayInterface;
 use App\Wiki\Dto\WikidataFacts;
@@ -37,6 +38,7 @@ final class WikiEnrichmentService
         private readonly PlaceRepository $placeRepository,
         private readonly ActivityRepository $activityRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly TeaserFormatter $teaserFormatter,
         private readonly LoggerInterface $logger,
         /** Obergrenze pro Lauf fuer Place-/Activity-Extrakte (API-Schonung). */
         #[Autowire(param: 'app.wiki.max_item_lookups')]
@@ -219,13 +221,14 @@ final class WikiEnrichmentService
             return false;
         }
 
-        $destination->setDescription($extract);
+        $cleanExtract = $this->teaserFormatter->clean($extract);
+        $destination->setDescription($cleanExtract);
         $destination->setDescriptionProvenance($this->dataSourceRepository->findOrCreate(DataSource::WIKIPEDIA), $now);
         $this->markSourceRun(DataSource::WIKIPEDIA, $now);
 
-        $firstSentence = $this->firstSentence($extract);
-        if ($firstSentence !== null && $destination->getTagline() === self::PLACEHOLDER_TAGLINE) {
-            $destination->setTagline($firstSentence);
+        $teaserTagline = $this->teaserFormatter->tagline($cleanExtract);
+        if ($teaserTagline !== '' && $destination->getTagline() === self::PLACEHOLDER_TAGLINE) {
+            $destination->setTagline($teaserTagline);
         }
 
         return true;
@@ -282,7 +285,8 @@ final class WikiEnrichmentService
         }
 
         if ($extract !== null && trim($extract) !== '') {
-            $item->setDescription(mb_substr(trim($extract), 0, self::PLACE_DESCRIPTION_MAX_LENGTH));
+            $cleanItemExtract = $this->teaserFormatter->clean($extract);
+            $item->setDescription(mb_substr($cleanItemExtract, 0, self::PLACE_DESCRIPTION_MAX_LENGTH));
             $item->setDescriptionSourceKey(DataSource::WIKIPEDIA);
             $this->markSourceRun(DataSource::WIKIPEDIA, $now);
 
@@ -298,15 +302,6 @@ final class WikiEnrichmentService
         }
 
         return false;
-    }
-
-    private function firstSentence(string $extract): ?string
-    {
-        if (preg_match('/^(.{1,300}?(?:\.|!))(?:\s|$)/us', trim($extract), $matches) === 1) {
-            return $matches[1];
-        }
-
-        return null;
     }
 
     private function markSourceRun(string $sourceKey, \DateTimeImmutable $now): void

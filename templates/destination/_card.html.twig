@@ -1,15 +1,19 @@
 <article class="card destination-card">
+    {% set teaser = destination.tagline|teaser_tagline %}
+    {% if teaser is empty %}{% set teaser = destination.description|teaser_tagline %}{% endif %}
     {% if destination.imageUrl %}
         <div class="destination-card-image">
             <img class="destination-image" src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}" loading="lazy">
             <span class="destination-country-badge">{{ destination.country }}</span>
+            <span class="image-credit-badge" tabindex="0"
+                  title="Bildnachweis: {{ destination.imageAttribution }}{% if destination.imageLicense %} · {{ destination.imageLicense }}{% endif %}"
+                  aria-label="Bildnachweis: {{ destination.imageAttribution }}{% if destination.imageLicense %}, Lizenz: {{ destination.imageLicense }}{% endif %}">i</span>
         </div>
-        <small class="destination-image-attribution">{{ destination.imageAttribution }}{% if destination.imageLicense %} · {{ destination.imageLicense }}{% endif %}</small>
     {% endif %}
     <div class="destination-card-body">
         {% if not destination.imageUrl %}<span class="badge badge-secondary mb-2 self-start">{{ destination.country }}</span>{% endif %}
         <h3 class="text-lg">{{ destination.name }}</h3>
-        <p class="text-sm text-muted mt-1 flex-1">{{ destination.tagline }}</p>
+        {% if teaser %}<p class="text-sm text-muted mt-1 flex-1">{{ teaser }}</p>{% endif %}
         <div class="destination-card-meta">
             {% if destination.bestSeason %}<span>{{ destination.bestSeason }}</span>{% endif %}
             {% if activityCounts is defined %}

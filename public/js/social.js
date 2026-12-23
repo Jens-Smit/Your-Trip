@@ -42,8 +42,12 @@
                     var count = document.createElement('span');
                     count.setAttribute('data-like-count', '');
                     count.textContent = result.likeCount;
+                    if (result.likeCount < 5) {
+                        count.classList.add('hidden');
+                    } else {
+                        button.appendChild(document.createTextNode(' Likes'));
+                    }
                     button.appendChild(count);
-                    button.appendChild(document.createTextNode(' Likes'));
                     if (counter) {
                         counter.textContent = result.likeCount;
                     }

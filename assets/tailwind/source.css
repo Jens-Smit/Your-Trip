@@ -523,6 +523,14 @@
         @apply absolute top-3 left-3 px-2.5 py-1 rounded-full bg-primary/85 backdrop-blur
             text-white text-xs font-semibold;
     }
+    .image-credit-badge {
+        @apply absolute top-3 right-3 w-5 h-5 rounded-full bg-white/85 text-primary
+            text-[10px] font-bold flex items-center justify-center cursor-help
+            shadow-sm select-none;
+    }
+    .image-credit-badge-hero {
+        @apply bottom-3 top-auto right-3 bg-black/45 text-white/90;
+    }
     .destination-card-body {
         @apply p-5 flex-1 flex flex-col;
     }
