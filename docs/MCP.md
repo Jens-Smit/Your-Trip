@@ -50,7 +50,8 @@ verwendet dafür weder ihr Planungsmodell noch den eigenen Mistral-API-Key.
 | update_destination | Schreiben | Destination überarbeiten (Texte, Land, Metadaten, Wikidata-ID, Website, Titelbild, Veröffentlichung) |
 | enrich_destination | Schreiben | Touristische Anreicherung einer Destination asynchron auslösen (optional mit force) |
 | update_place | Schreiben | Ort überarbeiten (Restaurant, Museum, Kirche, ...) |
-| update_activity | Schreiben | Aktivität überarbeiten |
+| update_activity | Schreiben | Aktivität überarbeiten (inkl. Deaktivieren über `published`) |
+| delete_activity | Schreiben | Aktivität endgültig löschen (Hard Delete; Likes/Kommentare mitgelöscht) |
 | update_accommodation | Schreiben | Unterkunft überarbeiten |
 | create_destination | Schreiben | Destination redaktionell anlegen (eindeutiger Slug, Texte, Koordinaten, Empfehlungstage, Veröffentlichung) |
 | create_place | Schreiben | Ort redaktionell anlegen (Slug automatisch) |
@@ -91,8 +92,12 @@ Verhalten der Schreib-Tools:
   maximal `WIKI_MAX_ITEM_LOOKUPS` Wikipedia-Lookups für Orte/Aktivitäten
   (Standard 10) und bei fehlgeschlagener Bildsuche ein eskalierender
   Negativ-Cache (1/7/30 Tage).
-- Lösch-Tools gibt es bewusst nicht; Löschungen bleiben im Admin-UI mit
-  CSRF-Schutz.
+- Lösch-Tools gibt es bewusst nur für Aktivitäten (`delete_activity`, Hard
+  Delete mit CASCADE auf Likes/Kommentare, für nicht-touristische Einträge);
+  alle übrigen Löschungen bleiben im Admin-UI mit CSRF-Schutz. Reversibel ist
+  die Deaktivierung: `update_activity` mit `published=false` blendet eine
+  Aktivität aus allen öffentlichen Listen, Zählern und der
+  KI-Planungsreferenz aus, ohne sie zu löschen.
 - Neu angelegte Aktivitäten ohne externe Quelle bleiben sichtbar, werden
   aber nicht als KI-Planungsreferenz verwendet (siehe
   `ActivityRepository::findReferencableByDestination`).
@@ -136,8 +141,8 @@ Der Endpunkt ist als eigener MCP-Connector in Vibe/Le Chat einbindbar
 - Brute-Force-Ratenlimiting ist bewusst nicht implementiert (Entropie des
   Tokens); Anmeldeversuche lassen sich über die Server-Logs (14 Tage
   rotierend) beobachten.
-- Schreibzugriffe sind redaktionell beschränkt (keine Lösch-Tools, keine
-  Konten- oder Abrechnungsdaten).
+- Schreibzugriffe sind redaktionell beschränkt (Lösch-Tool nur für
+  Aktivitäten, keine Konten- oder Abrechnungsdaten).
 
 ## Tests
 

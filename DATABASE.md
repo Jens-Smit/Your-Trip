@@ -11,7 +11,7 @@
 - `Country` (ISO-Code unique, Name, GeoNames-ID, Koordinaten, DataSource-FK, Sync-Zeitstempel)
 - `Region` (Country-FK + Code unique je Land, Name, Typ `admin1|admin2`, GeoNames-ID, Koordinaten, Parent-Region-FK, DataSource-FK)
 - `Accommodation` (Destination-FK, externe ID, DataSource-FK, Name, Typ, Lat/Lon, Adresse, `manualOverride`, Sync-Zeitstempel)
-- `Activity` (Destination-FK, externe ID, DataSource-FK, Name, Kategorie, Lat/Lon, `manualOverride`, Sync-Zeitstempel)
+- `Activity` (Destination-FK, externe ID, DataSource-FK, Name, Kategorie, Lat/Lon, `manualOverride`, `published`, Sync-Zeitstempel)
 - `DataSource` (Schluessel unique, Name, Lizenz, Attribution, Nutzungsbedingungen, letzter Lauf)
 - `GeoImportRun` (Scope `continent|country|enrich`, Quelle, Betreff, Status `running|completed|failed`, Zaehler fuer Laender/Regionen/Staedte/POIs/Unterkuenfte/Aktivitaeten, Fehler, JSON-Detail, Start/Ende)
 

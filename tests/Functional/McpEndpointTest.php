@@ -45,6 +45,7 @@ final class McpEndpointTest extends FunctionalTestCase
         'enrich_destination',
         'update_place',
         'update_activity',
+        'delete_activity',
         'update_accommodation',
         'create_destination',
         'create_place',
@@ -502,6 +503,57 @@ final class McpEndpointTest extends FunctionalTestCase
         $invalidMessage = $invalidError['message'] ?? null;
         self::assertIsString($invalidMessage);
         self::assertStringContainsString('slug', $invalidMessage);
+    }
+
+    public function testUpdateActivityDeactivatesAndHidesFromPublicQueries(): void
+    {
+        $destination = TestDestinationFactory::destination('kiel');
+        $activity = new Activity($destination, 'Hafenrundfahrt', Activity::CATEGORY_TOUR, 54.09, 10.16);
+
+        $entityManager = $this->entityManager();
+        $entityManager->persist($destination);
+        $entityManager->persist($activity);
+        $entityManager->flush();
+
+        $result = $this->tool('update_activity', [
+            'id' => $activity->getId(),
+            'published' => false,
+        ]);
+
+        self::assertSame(['published'], $result['updatedFields'] ?? null);
+
+        $activityRepository = self::getContainer()->get(ActivityRepository::class);
+        \assert($activityRepository instanceof ActivityRepository);
+        $reloaded = $activityRepository->find($activity->getId());
+        \assert($reloaded instanceof Activity);
+        self::assertFalse($reloaded->isPublished());
+        self::assertSame([], $activityRepository->findByDestinationRanked($destination));
+        self::assertSame(0, $activityRepository->countPublishedForDestination($destination));
+        self::assertSame(1, $activityRepository->countForDestination($destination));
+
+        $detail = $this->tool('get_activity', ['id' => $activity->getId()]);
+        self::assertFalse($detail['published'] ?? null);
+    }
+
+    public function testDeleteActivityRemovesRecord(): void
+    {
+        $destination = TestDestinationFactory::destination('kiel');
+        $activity = new Activity($destination, 'Hafenrundfahrt', Activity::CATEGORY_TOUR, 54.09, 10.16);
+
+        $entityManager = $this->entityManager();
+        $entityManager->persist($destination);
+        $entityManager->persist($activity);
+        $entityManager->flush();
+        $activityId = $activity->getId();
+        \assert($activityId !== null);
+
+        $result = $this->tool('delete_activity', ['id' => $activityId]);
+
+        self::assertSame('Hafenrundfahrt', $result['name'] ?? null);
+
+        $activityRepository = self::getContainer()->get(ActivityRepository::class);
+        \assert($activityRepository instanceof ActivityRepository);
+        self::assertNull($activityRepository->find($activityId));
     }
 
     public function testActivityToolsReadUpdateAndCreate(): void
