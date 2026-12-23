@@ -5,16 +5,15 @@
 
 {% block body %}
 <div class="hero">
-    <p class="claim">Alle Reiseziele – ohne KI durchsuchbar</p>
-    <h1>Reiseziele entdecken</h1>
+    <p class="claim">Top-Reiseziele entdecken</p>
+    <h1>Dein nächstes Reiseziel wartet</h1>
     <p class="text-muted mt-2 max-w-2xl">
-        Durchsuche unsere kuratierten Reiseziele auf Basis von GeoNames (CC BY 4.0) und
-        OpenStreetMap (ODbL) über Name, Land oder Stichwort.
+        Stöbere durch kuratierte Städte, Regionen und Geheimtipps – nach Land oder Stichwort.
     </p>
     <form method="get" action="{{ path('app_destination_index') }}" class="filter-form" role="search">
         <div class="grow">
             <label for="destination-query">Suche</label>
-            <input type="search" id="destination-query" name="q" value="{{ query }}" placeholder="z. B. Lissabon, Portugal, Hafenstadt">
+            <input type="search" id="destination-query" name="q" value="{{ query }}" placeholder="Stadt oder Land suchen …">
         </div>
         <div class="sm:max-w-52">
             <label for="destination-country">Land</label>
@@ -36,16 +35,15 @@
 
 {% if resolvedViaApi %}
     <p class="flash flash-info" role="status">
-        „{{ query }}“ wurde über die GeoNames-API oder den Photon-Fallback gefunden und als Reiseziel angelegt.
+        „{{ query }}“ wurde gefunden und als Reiseziel angelegt.
         Sehenswürdigkeiten und Aktivitäten werden automatisch nachgeladen.
     </p>
 {% endif %}
 
 {% if lookupUnavailable %}
     <p class="flash flash-warning" role="status">
-        Die Live-Suche über GeoNames ist derzeit nicht verfügbar (fehlende Konfiguration
-        oder die API ist nicht erreichbar). Auch der Photon-Fallback konnte die Suche nicht
-        abschließen. Es wurden nur vorhandene Reiseziele durchsucht – bitte später erneut versuchen.
+        Die Live-Suche ist derzeit nicht verfügbar. Es wurden vorhandene Reiseziele
+        durchsucht – bitte später erneut versuchen.
     </p>
 {% endif %}
 
@@ -54,11 +52,15 @@
         {{ include('destination/_card.html.twig', { destination: destination, activityCounts: activityCounts }) }}
     {% else %}
         <div class="empty-state">
-            <p>Kein Reiseziel gefunden – auch die Live-Suche über GeoNames/Photon lieferte keinen Treffer.</p>
+            <p>Kein Reiseziel gefunden. Probiere einen anderen Suchbegriff – neue Ziele legen wir automatisch nach.</p>
             <a class="btn btn-secondary mt-4" href="{{ path('app_destination_index') }}">Alle Reiseziele anzeigen</a>
         </div>
     {% endfor %}
 </div>
+<p class="text-xs text-muted mt-6">
+    Karten, Orte und Reiseziele stammen aus offenen Datenquellen –
+    Details dazu unter <a href="{{ path('app_legal') }}#datenquellen" class="underline">Datenquellen &amp; Lizenzen</a>.
+</p>
 {% endblock %}
 
 {% block javascripts %}
