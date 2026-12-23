@@ -8,23 +8,22 @@
     {% if destination.imageUrl %}
         <img src="{{ destination.imageUrl }}" alt="Bild von {{ destination.name }}">
         <div class="destination-detail-overlay"></div>
+        <span class="image-credit-badge image-credit-badge-hero" tabindex="0"
+              title="Bildnachweis: {{ destination.imageAttribution }}{% if destination.imageLicense %} · {{ destination.imageLicense }}{% endif %}"
+              aria-label="Bildnachweis: {{ destination.imageAttribution }}{% if destination.imageLicense %}, Lizenz: {{ destination.imageLicense }}{% endif %}">i</span>
     {% endif %}
     <div class="destination-detail-content">
         <p class="text-xs font-semibold uppercase tracking-widest text-accent">{{ destination.country }}</p>
         <h1>{{ destination.name }}</h1>
-        <p>{{ destination.tagline }}</p>
+        <p>{{ destination.tagline|teaser_tagline }}</p>
     </div>
 </div>
-{% if destination.imageUrl %}
-    <p class="destination-image-attribution px-0 mb-6">Bild: {{ destination.imageAttribution }}{% if destination.imageLicense %} · {{ destination.imageLicense }}{% endif %}</p>
-{% else %}
-    <div class="mb-6"></div>
-{% endif %}
+<div class="mb-6"></div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
     <div class="card lg:col-span-2">
         <h2 class="text-xl mb-3">Überblick</h2>
-        <p class="text-sm text-content">{{ destination.description }}</p>
+        <p class="text-sm text-content">{{ destination.description|teaser }}</p>
         {% if destination.descriptionDataSource %}
             <p class="destination-image-attribution mt-2">Beschreibung: {{ destination.descriptionDataSource.name }} · {{ destination.descriptionDataSource.attribution }}</p>
         {% endif %}
