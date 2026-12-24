@@ -55,8 +55,15 @@
             <legend><span class="wizard-number">3</span> Interessen &amp; Reisestil</legend>
             {{ form_label(form.interests) }}
             {{ form_errors(form.interests) }}
-            <div class="interest-switches">{{ form_widget(form.interests) }}</div>
-            <p class="wizard-help">Aktivitäten wie Kulinarik oder Kultur per Schiebe-Schalter direkt neben der Beschriftung auswählen.</p>
+            <div class="interest-switches">
+                {% for child in form.interests %}
+                    <label class="interest-switch" for="{{ child.vars.id }}">
+                        <span>{{ child.vars.label }}</span>
+                        {{ form_widget(child) }}
+                    </label>
+                {% endfor %}
+            </div>
+            <p class="wizard-help">Aktivitäten wie Kulinarik oder Kultur per Schiebe-Schalter direkt hinter der Beschriftung auswählen.</p>
             {{ form_row(form.notes) }}
         </fieldset>
 
