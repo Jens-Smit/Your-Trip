@@ -10,8 +10,8 @@ use App\Media\Dto\LicensedImage;
 /**
  * Deterministic test double for the destination image gateway. Static
  * storage because the functional test kernel reboots between requests.
- * The lookup chain can be simulated per strategy: byFileTitle, byGeo,
- * byCategory and the text fallback.
+ * The lookup chain can be simulated per strategy: byFileTitle (optional
+ * keyed by exact file title), byGeo, byCategory and the text fallback.
  */
 final class FakeDestinationImageGateway implements DestinationImageGatewayInterface
 {
@@ -20,6 +20,9 @@ final class FakeDestinationImageGateway implements DestinationImageGatewayInterf
     public static ?LicensedImage $image = null;
 
     public static ?LicensedImage $imageByFileTitle = null;
+
+    /** @var array<string, LicensedImage> file title => image */
+    public static array $imagesByFileTitle = [];
 
     public static ?LicensedImage $imageByCoordinates = null;
 
@@ -30,6 +33,7 @@ final class FakeDestinationImageGateway implements DestinationImageGatewayInterf
         self::$fail = false;
         self::$image = null;
         self::$imageByFileTitle = null;
+        self::$imagesByFileTitle = [];
         self::$imageByCoordinates = null;
         self::$imageByCategory = null;
     }
@@ -49,7 +53,7 @@ final class FakeDestinationImageGateway implements DestinationImageGatewayInterf
             throw new \RuntimeException('image gateway unavailable');
         }
 
-        return self::$imageByFileTitle;
+        return self::$imagesByFileTitle[$fileTitle] ?? self::$imageByFileTitle;
     }
 
     public function findImageByCoordinates(float $latitude, float $longitude): ?LicensedImage
