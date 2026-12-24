@@ -126,6 +126,39 @@ final class PlaceRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * Flagship-Ort fuer den Titelbild-Backfill (DestinationImageService):
+     * der aelteste redaktionell gepflegte, veroeffentlichte Ort aus den
+     * Sehenswuerdigkeits-Kategorien (SightCategories) mit Wikidata-ID.
+     * Stolpersteine, Gedenktafeln und Gedenksteine bleiben ausgeschlossen,
+     * weil sie als Titelbild ungeeignet sind; die deterministische
+     * ID-Reihenfolge haelt aufeinanderfolgende Laeufe stabil.
+     */
+    public function findFlagshipForDestinationImage(Destination $destination): ?Place
+    {
+        $queryBuilder = $this->createQueryBuilder('p')
+            ->where('p.destination = :destination')
+            ->andWhere('p.published = true')
+            ->andWhere('p.manualOverride = true')
+            ->andWhere('p.category IN (:categories)')
+            ->andWhere('p.wikidataId IS NOT NULL')
+            ->andWhere('p.name NOT LIKE :stolperstein')
+            ->andWhere('p.name NOT LIKE :gedenktafel')
+            ->andWhere('p.name NOT LIKE :gedenkstein')
+            ->orderBy('p.id', 'ASC')
+            ->setMaxResults(1)
+            ->setParameter('destination', $destination)
+            ->setParameter('categories', \App\Tourism\SightCategories::all())
+            ->setParameter('stolperstein', '%Stolperstein%')
+            ->setParameter('gedenktafel', '%Gedenktafel%')
+            ->setParameter('gedenkstein', '%Gedenkstein%');
+
+        /** @var list<Place> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result[0] ?? null;
+    }
+
     public function countWithImage(): int
     {
         return (int) $this->createQueryBuilder('p')
