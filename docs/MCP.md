@@ -79,6 +79,13 @@ Verhalten der Schreib-Tools:
   Titelbild, setzt den Negativ-Cache der Bildsuche zurück und stuft das
   bisherige Galerie-Hauptbild ab, sodass der Bild-Backfill (`app:images:backfill`)
   ein neues, zur korrekten Entity passendes Motiv nachlädt.
+  Ein vorhandenes manuelles Titelbild überschreibt der automatische
+  Bild-Backfill nie: `manualOverride` schützt es dauerhaft, nur
+  `resetImage` startet die Kette erneut. Ohne manuelles Bild bevorzugt die
+  Kette das P18-Motiv des redaktionell gepflegten Wahrzeichens der
+  Destination (Flagship-Place, siehe
+  `PlaceRepository::findFlagshipForDestinationImage`) vor dem oft
+  generischen Stadtbild.
 - `enrich_destination` löst die Anreicherung einer Destination aus
   (Overpass/Photon für Orte, Unterkünfte, Aktivitäten; Wikidata/Wikipedia für
   Fakten und Texte; Wikimedia Commons für das Titelbild). Der Aufruf
