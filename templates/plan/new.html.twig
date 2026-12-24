@@ -29,20 +29,15 @@
             <p class="wizard-help">Bekannte Ziele werden direkt verwendet, unbekannte automatisch über GeoNames oder Photon angelegt und angereichert.</p>
             <div class="travel-range mt-4">
                 <span class="travel-range-label" id="travel-range-label">Reisezeit</span>
-                <div class="travel-range-inputs">
-                    <div class="travel-range-field">
-                        {{ form_label(form.startDate, null, { label_attr: { class: 'sr-only' } }) }}
-                        {{ form_errors(form.startDate) }}
-                        {{ form_widget(form.startDate, { attr: { 'aria-labelledby': 'travel-range-label' } }) }}
-                    </div>
-                    <span class="travel-range-separator" aria-hidden="true">bis</span>
-                    <div class="travel-range-field">
-                        {{ form_label(form.endDate, null, { label_attr: { class: 'sr-only' } }) }}
-                        {{ form_errors(form.endDate) }}
-                        {{ form_widget(form.endDate, { attr: { 'aria-labelledby': 'travel-range-label' } }) }}
-                    </div>
-                </div>
-                <p class="wizard-help">Start- und Enddatum der Zeitspanne in einem Feld: Das Enddatum wird automatisch mit dem Startdatum synchronisiert und kann danach angepasst werden.</p>
+                {{ form_errors(form.startDate) }}
+                {{ form_errors(form.endDate) }}
+                <button type="button" id="travel-range-button" class="travel-range-button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="travel-range-label">
+                    <span id="travel-range-button-label">Kommen und Gehen auswählen</span>
+                </button>
+                <div id="travel-range-calendar" class="travel-range-calendar hidden" role="dialog" aria-label="Reisezeitraum auswählen"></div>
+                {{ form_widget(form.startDate, { attr: { class: 'hidden', tabindex: '-1' } }) }}
+                {{ form_widget(form.endDate, { attr: { class: 'hidden', tabindex: '-1' } }) }}
+                <p class="wizard-help">Ein Feld, zwei Klicks: Im Kalender zuerst das Kommen-, dann das Gehen-Datum auswählen.</p>
             </div>
         </fieldset>
 

@@ -664,19 +664,64 @@
     }
 
     .travel-range {
-        @apply mb-4;
+        @apply relative mb-4;
     }
     .travel-range-label {
         @apply block font-semibold text-sm mb-1;
     }
-    .travel-range-inputs {
-        @apply flex items-stretch gap-2;
+    .travel-range-button {
+        @apply w-full flex items-center justify-between gap-3 text-left bg-surface border border-gray-200
+            rounded-xl px-3 py-2 text-sm text-content cursor-pointer transition;
     }
-    .travel-range-field {
-        @apply flex-1 min-w-0;
+    .travel-range-button::after {
+        content: "";
+        display: inline-block;
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid var(--color-muted);
+        flex-shrink: 0;
     }
-    .travel-range-separator {
-        @apply self-center text-sm font-semibold text-muted shrink-0;
+    .travel-range-calendar {
+        @apply absolute left-0 z-20 mt-2 w-80 max-w-full bg-surface border border-gray-100
+            rounded-2xl shadow-card-hover p-4;
+    }
+    .travel-range-header {
+        @apply flex items-center justify-between mb-2;
+    }
+    .travel-range-title {
+        @apply font-display font-bold text-sm text-primary;
+    }
+    .travel-range-nav {
+        @apply w-7 h-7 rounded-lg text-sm font-bold text-primary bg-secondary hover:bg-accent-soft
+            cursor-pointer shrink-0 inline-flex items-center justify-center;
+    }
+    .travel-range-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+    }
+    .travel-range-dow {
+        @apply text-center text-xs font-semibold text-muted py-1;
+    }
+    .travel-range-day {
+        @apply h-9 rounded-lg text-sm font-medium text-content cursor-pointer;
+    }
+    .travel-range-day:hover {
+        @apply bg-accent-soft;
+    }
+    .travel-range-day-disabled {
+        @apply text-muted opacity-40 cursor-not-allowed;
+    }
+    .travel-range-day-disabled:hover {
+        @apply bg-transparent;
+    }
+    .travel-range-day-in-range {
+        @apply bg-secondary text-primary rounded-none;
+    }
+    .travel-range-day-selected {
+        @apply bg-primary text-white font-bold;
     }
 
     .interest-switches {
