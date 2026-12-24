@@ -37,6 +37,33 @@ final class DeterministicTripDraftGeneratorTest extends TestCase
         }
     }
 
+    public function testFollowsFixedDailyPattern(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $places = TestDestinationFactory::places($destination);
+        $request = new TripPlanningRequest();
+        $request->startDate = new \DateTimeImmutable('2026-06-01');
+        $request->endDate = new \DateTimeImmutable('2026-06-02');
+
+        $generator = new DeterministicTripDraftGenerator();
+        $draft = $generator->generate($destination, $request, $places);
+
+        $firstDay = $draft->days[0]->activities;
+        self::assertStringStartsWith('Ankunft & erster Eindruck: ', $firstDay[0]->title);
+        self::assertSame(600, $firstDay[0]->startMinutes);
+
+        $titles = array_map(static fn ($activity) => $activity->title, $draft->days[0]->activities);
+        self::assertStringStartsWith('Morgens – Sehenswuerdigkeit: ', $titles[1]);
+        self::assertStringStartsWith('Mittags – Kulinarik & Staerkung: ', $titles[2]);
+        self::assertStringStartsWith('Nachmittags – Aktivitaet & Entdeckung: ', $titles[3]);
+        self::assertStringStartsWith('Abends – Entspannung & Ausklang: ', $titles[4]);
+
+        $lastDay = $draft->days[1]->activities;
+        $lastTitle = end($lastDay)->title;
+        self::assertStringStartsWith('Abreise & Abschied: ', $lastTitle);
+        self::assertSame(1020, end($lastDay)->startMinutes);
+    }
+
     public function testGeneratesEmptyDaysWithoutPlaces(): void
     {
         $destination = new Destination('leer', 'Leer', 'Land', 't', 'd', 's', 2);
