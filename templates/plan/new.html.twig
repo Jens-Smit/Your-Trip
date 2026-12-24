@@ -27,11 +27,23 @@
             <legend><span class="wizard-number">1</span> Ziel &amp; Zeitraum</legend>
             {{ form_row(form.destinationQuery) }}
             <p class="wizard-help">Bekannte Ziele werden direkt verwendet, unbekannte automatisch über GeoNames oder Photon angelegt und angereichert.</p>
-            <div class="form-grid mt-4">
-                {{ form_row(form.startDate) }}
-                {{ form_row(form.endDate) }}
+            <div class="travel-range mt-4">
+                <span class="travel-range-label" id="travel-range-label">Reisezeit</span>
+                <div class="travel-range-inputs">
+                    <div class="travel-range-field">
+                        {{ form_label(form.startDate, null, { label_attr: { class: 'sr-only' } }) }}
+                        {{ form_errors(form.startDate) }}
+                        {{ form_widget(form.startDate, { attr: { 'aria-labelledby': 'travel-range-label' } }) }}
+                    </div>
+                    <span class="travel-range-separator" aria-hidden="true">bis</span>
+                    <div class="travel-range-field">
+                        {{ form_label(form.endDate, null, { label_attr: { class: 'sr-only' } }) }}
+                        {{ form_errors(form.endDate) }}
+                        {{ form_widget(form.endDate, { attr: { 'aria-labelledby': 'travel-range-label' } }) }}
+                    </div>
+                </div>
+                <p class="wizard-help">Start- und Enddatum der Zeitspanne in einem Feld: Das Enddatum wird automatisch mit dem Startdatum synchronisiert und kann danach angepasst werden.</p>
             </div>
-            <p class="wizard-help">Das Enddatum wird automatisch mit dem Startdatum synchronisiert und kann danach angepasst werden.</p>
         </fieldset>
 
         <fieldset class="wizard-section">
@@ -46,7 +58,10 @@
 
         <fieldset class="wizard-section">
             <legend><span class="wizard-number">3</span> Interessen &amp; Reisestil</legend>
-            {{ form_row(form.interests) }}
+            {{ form_label(form.interests) }}
+            {{ form_errors(form.interests) }}
+            <div class="interest-switches">{{ form_widget(form.interests) }}</div>
+            <p class="wizard-help">Aktivitäten wie Kulinarik oder Kultur per Schiebe-Schalter direkt neben der Beschriftung auswählen.</p>
             {{ form_row(form.notes) }}
         </fieldset>
 

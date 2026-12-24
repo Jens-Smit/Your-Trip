@@ -18,7 +18,18 @@ use App\Entity\Place;
  */
 final class DeterministicTripDraftGenerator implements TripDraftGeneratorInterface
 {
-    private const int MAX_ACTIVITIES_PER_DAY = 4;
+    /** Fixes the daily fallback pattern: label template, start time and duration. */
+    private const array DAILY_PATTERN = [
+        ['Morgens – Sehenswuerdigkeit: %s', 9 * 60, 90],
+        ['Mittags – Kulinarik & Staerkung: %s', 12 * 60 + 30, 60],
+        ['Nachmittags – Aktivitaet & Entdeckung: %s', 15 * 60, 120],
+        ['Abends – Entspannung & Ausklang: %s', 19 * 60, 90],
+    ];
+
+    private const int ARRIVAL_START_MINUTES = 10 * 60;
+    private const int ARRIVAL_DURATION_MINUTES = 60;
+    private const int DEPARTURE_START_MINUTES = 17 * 60;
+    private const int DEPARTURE_DURATION_MINUTES = 60;
 
     /**
      * @param list<Place> $places
@@ -32,27 +43,45 @@ final class DeterministicTripDraftGenerator implements TripDraftGeneratorInterfa
 
         for ($dayIndex = 1; $dayIndex <= $daysCount; ++$dayIndex) {
             $activitiesForDay = [];
-            $startMinutes = 9 * 60;
 
-            for ($slot = 0; $slot < self::MAX_ACTIVITIES_PER_DAY; ++$slot) {
+            if ($placeCount > 0 && $dayIndex === 1) {
+                $place = $places[$placeIndex % $placeCount];
+                ++$placeIndex;
+                $activitiesForDay[] = $this->patternActivity(
+                    sprintf('Ankunft & erster Eindruck: %s', $place->getName()),
+                    'Ankunft, einchecken und das Reiseziel auf einen ersten Streifzug kennenlernen (ohne KI geplant).',
+                    $place,
+                    self::ARRIVAL_START_MINUTES,
+                    self::ARRIVAL_DURATION_MINUTES,
+                );
+            }
+
+            foreach (self::DAILY_PATTERN as [$labelTemplate, $startMinutes, $duration]) {
                 if ($placeCount === 0) {
                     break;
                 }
 
                 $place = $places[$placeIndex % $placeCount];
                 ++$placeIndex;
-
-                $duration = $place->getVisitDurationMinutes() ?? 90;
-                $activitiesForDay[] = new TripDraftActivity(
-                    $place->getName(),
+                $activitiesForDay[] = $this->patternActivity(
+                    sprintf($labelTemplate, $place->getName()),
                     sprintf('Besuch: %s (Schaetzung ohne KI, bitte Oeffnungszeiten pruefen).', $place->getName()),
-                    $place->getSlug(),
+                    $place,
                     $startMinutes,
                     $duration,
-                    null,
                 );
+            }
 
-                $startMinutes += $duration + 30;
+            if ($placeCount > 0 && $dayIndex === $daysCount) {
+                $place = $places[$placeIndex % $placeCount];
+                ++$placeIndex;
+                $activitiesForDay[] = $this->patternActivity(
+                    sprintf('Abreise & Abschied: %s', $place->getName()),
+                    'Letzter Blick zurueck, Gepaeck aufnehmen und Heimreise antreten (ohne KI geplant).',
+                    $place,
+                    self::DEPARTURE_START_MINUTES,
+                    self::DEPARTURE_DURATION_MINUTES,
+                );
             }
 
             $days[] = new TripDraftDay($dayIndex, $activitiesForDay);
@@ -65,5 +94,17 @@ final class DeterministicTripDraftGenerator implements TripDraftGeneratorInterfa
         );
 
         return new TripDraft($summary, $days, $request->getTripDurationDays(), $request->budgetTotalMinor, $request->currency);
+    }
+
+    private function patternActivity(string $title, string $description, Place $place, int $startMinutes, int $duration): TripDraftActivity
+    {
+        return new TripDraftActivity(
+            $title,
+            $description,
+            $place->getSlug(),
+            $startMinutes,
+            $duration,
+            null,
+        );
     }
 }
