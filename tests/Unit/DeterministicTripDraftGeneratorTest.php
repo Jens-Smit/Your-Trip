@@ -59,9 +59,9 @@ final class DeterministicTripDraftGeneratorTest extends TestCase
         self::assertStringStartsWith('Abends – Entspannung & Ausklang: ', $titles[4]);
 
         $lastDay = $draft->days[1]->activities;
-        $lastTitle = end($lastDay)->title;
-        self::assertStringStartsWith('Abreise & Abschied: ', $lastTitle);
-        self::assertSame(1020, end($lastDay)->startMinutes);
+        $departure = $lastDay[count($lastDay) - 1];
+        self::assertStringStartsWith('Abreise & Abschied: ', $departure->title);
+        self::assertSame(1020, $departure->startMinutes);
     }
 
     public function testGeneratesEmptyDaysWithoutPlaces(): void
