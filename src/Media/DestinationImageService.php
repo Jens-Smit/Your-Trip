@@ -11,6 +11,8 @@ use App\Media\Contract\DestinationImageGatewayInterface;
 use App\Media\Dto\LicensedImage;
 use App\Message\FetchDestinationImagesMessage;
 use App\Repository\DestinationImageRepository;
+use App\Repository\PlaceRepository;
+use App\Wiki\Contract\WikidataGatewayInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -22,11 +24,19 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * (sync:// in tests); failures are negatively cached with an escalating
  * retry window (1, 7, then 30 days) and never break the page.
  *
+ * Manuell gepflegte Titelbilder (manualOverride, z. B. per Admin-MCP
+ * gesetzt) ueberschreibt der automatische Backfill nie: Mit vorhandenem
+ * Bild gilt die Destination als immer frisch. Nur resetImage leert das
+ * Bild und startet die Kette erneut.
+ *
  * Lookup chain (deterministic, text search only as last resort):
- * 1. Wikidata P18 file title of the linked entity (most precise source),
- * 2. Commons geo search around the destination coordinates,
- * 3. Commons category (e.g. from Wikidata P373),
- * 4. text search (previous behaviour).
+ * 1. Wikidata P18 file title of the flagship place (redaktionell
+ *    gepflegtes Wahrzeichen der Destination, bevorzugt vor dem oft
+ *    generischen Stadtbild; siehe PlaceRepository::findFlagshipForDestinationImage),
+ * 2. Wikidata P18 file title of the linked entity (most precise source),
+ * 3. Commons geo search around the destination coordinates,
+ * 4. Commons category (e.g. from Wikidata P373),
+ * 5. text search (previous behaviour).
  *
  * Found images are additionally persisted in the destination_image galerie
  * (main image mirrored onto destination.imageUrl).
@@ -43,6 +53,8 @@ final class DestinationImageService
         private readonly EntityManagerInterface $entityManager,
         private readonly MessageBusInterface $messageBus,
         private readonly DestinationImageRepository $imageRepository,
+        private readonly PlaceRepository $placeRepository,
+        private readonly WikidataGatewayInterface $wikidataGateway,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -114,6 +126,12 @@ final class DestinationImageService
 
     private function findImage(Destination $destination): ?LicensedImage
     {
+        $image = $this->findFlagshipPlaceImage($destination);
+
+        if ($image !== null) {
+            return $image;
+        }
+
         if ($destination->getImageFileTitle() !== null) {
             $image = $this->gateway->findImageByFileTitle($destination->getImageFileTitle());
 
@@ -149,8 +167,8 @@ final class DestinationImageService
             return null;
         }
 
-        // Phase 4: Plausibilitaet fuer den letzten Fallback (Textsuche) -
-        // Titel-lose Treffer (Test-Fakes) bleiben zulässig, Titel-Treffer
+        // Phase 5: Plausibilitaet fuer den letzten Fallback (Textsuche) -
+        // Titel-lose Treffer (Test-Fakes) bleiben zulaessig, Titel-Treffer
         // muessen einen normalisierten Namens-Token teilen, sonst wird der
         // Fehltreffer verworfen und der Negativ-Cache uebernimmt.
         if ($image !== null && !$this->plausibleForDestination($image, $destination)) {
@@ -160,6 +178,55 @@ final class DestinationImageService
             ]);
 
             return null;
+        }
+
+        return $image;
+    }
+
+    /**
+     * Schritt 1 der Bildkette: P18-Motiv des Flagship-Places der
+     * Destination (redaktionell gepflegtes Wahrzeichen mit Wikidata-ID,
+     * siehe PlaceRepository::findFlagshipForDestinationImage). Ohne
+     * Treffer laeuft die Kette mit dem Stadtbild weiter; ein Fehler hier
+     * bricht den Lauf nie.
+     */
+    private function findFlagshipPlaceImage(Destination $destination): ?LicensedImage
+    {
+        $flagship = $this->placeRepository->findFlagshipForDestinationImage($destination);
+
+        if ($flagship === null) {
+            return null;
+        }
+
+        $qid = $flagship->getWikidataId();
+
+        if ($qid === null) {
+            return null;
+        }
+
+        try {
+            $facts = $this->wikidataGateway->findFacts($qid);
+        } catch (\Throwable $exception) {
+            $this->logger->info('Flagship place Wikidata lookup failed (image chain continues).', [
+                'slug' => $destination->getSlug(),
+                'place' => $flagship->getName(),
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        if ($facts === null || $facts->imageFileTitle === null) {
+            return null;
+        }
+
+        $image = $this->gateway->findImageByFileTitle($facts->imageFileTitle);
+
+        if ($image !== null) {
+            $this->logger->info('Destination image taken from flagship place.', [
+                'slug' => $destination->getSlug(),
+                'place' => $flagship->getName(),
+            ]);
         }
 
         return $image;
@@ -238,6 +305,13 @@ final class DestinationImageService
 
     private function isFresh(Destination $destination): bool
     {
+        // Manuell gepflegte Titelbilder (Admin-MCP/Admin-UI) ueberschreibt
+        // der automatische Backfill nie: Mit vorhandenem Bild gilt die
+        // Destination als immer frisch; resetImage startet die Kette neu.
+        if ($destination->isManualOverride() && $destination->getImageUrl() !== null) {
+            return true;
+        }
+
         $fetchedAt = $destination->getImageFetchedAt();
 
         if ($fetchedAt === null) {

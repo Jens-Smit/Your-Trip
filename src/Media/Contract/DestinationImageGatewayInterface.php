@@ -11,7 +11,8 @@ use App\Media\Dto\LicensedImage;
  * open media APIs and must return the license and attribution together
  * with the image URL.
  *
- * The lookup chain (Wikidata P18 file title, Commons geosearch around the
+ * The lookup chain (P18 file title of the destination's flagship place,
+ * P18 file title of the destination entity, Commons geosearch around the
  * destination coordinates, Commons category, text search as last resort)
  * is deterministic: every strategy either returns a licensed image or null.
  */
@@ -23,7 +24,7 @@ interface DestinationImageGatewayInterface
     public function findImage(string $destinationName, string $country): ?LicensedImage;
 
     /**
-     * Resolves a concrete file title (e.g. the Wikidata P18 value) on
+     * Resolves a concrete file title (e.g. a Wikidata P18 value) on
      * Wikimedia Commons including license and attribution metadata.
      */
     public function findImageByFileTitle(string $fileTitle): ?LicensedImage;
