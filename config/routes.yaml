@@ -3,7 +3,10 @@ controllers:
     type: attribute
 
 # AnalyticsBundle: Collect- und Statistik-Endpunkte. Bundle-Routen werden
-# nicht automatisch geladen; der Prefix folgt der Konfiguration
-# (jenssmit_analytics.route_prefix, Standard /analytics).
+# nicht automatisch geladen; getPath() des Bundles zeigt auf src/, deshalb
+# liegt der Controller-Import unter @JenssmitAnalyticsBundle/Controller/.
+# Der Prefix folgt der Konfiguration (jenssmit_analytics.route_prefix).
 jenssmit_analytics:
-    resource: '@JenssmitAnalyticsBundle/config/routes.php'
+    resource: '@JenssmitAnalyticsBundle/Controller/'
+    type: attribute
+    prefix: '%jenssmit_analytics.route_prefix%'
