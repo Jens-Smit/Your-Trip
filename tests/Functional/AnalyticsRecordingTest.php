@@ -71,9 +71,11 @@ final class AnalyticsRecordingTest extends FunctionalTestCase
 
     private function pageViewCount(): int
     {
-        return (int) $this->connection()->fetchOne(
+        $value = $this->connection()->fetchOne(
             'SELECT COUNT(*) FROM jenssmit_page_view',
         );
+
+        return \is_numeric($value) ? (int) $value : 0;
     }
 
     private function lastRecordedPath(): ?string
@@ -87,10 +89,7 @@ final class AnalyticsRecordingTest extends FunctionalTestCase
 
     private function connection(): Connection
     {
-        $connection = $this->entityManager()->getConnection();
-        \assert($connection instanceof Connection);
-
-        return $connection;
+        return $this->entityManager()->getConnection();
     }
 
     private function createAdmin(string $email): User
