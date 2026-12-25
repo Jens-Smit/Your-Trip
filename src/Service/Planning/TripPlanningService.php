@@ -18,7 +18,8 @@ use Psr\Log\LoggerInterface;
  * the AI limit or token budget is exhausted, a deterministic default draft
  * is created instead and transparently labelled as built without AI
  * (Betreiber-Entscheidung, replaces "KI-Pflicht" requirement 1).
- * Provider failures still fail explicitly. Plausibility validation and
+ * Provider failures fall back to the same deterministic default draft so the
+ * user always receives a usable travel plan. Plausibility validation and
  * usage accounting (AP-3) always run.
  */
 final class TripPlanningService
@@ -52,27 +53,30 @@ final class TripPlanningService
 
         if (!$aiAllowed) {
             $this->logger->warning('AI generation skipped (rate limit or token budget exhausted); creating deterministic default draft without AI.');
-            $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_FALLBACK, $startedAt);
-            $draft = $this->fallbackGenerator->generate($destination, $request, $places, $activities);
 
-            return [
-                'draft' => $draft,
-                'warnings' => array_merge(
-                    ['Dieser Entwurf wurde ohne KI erstellt, weil dein KI-Limit erschöpft ist. Er nutzt ausschließlich die vorhandenen Orte des Reiseziels.'],
-                    $this->validator->validate($draft, $places, $activities),
-                ),
-                'usedAi' => false,
-            ];
+            return $this->createFallbackDraft(
+                $destination,
+                $request,
+                $places,
+                $activities,
+                'Dieser Entwurf wurde ohne KI erstellt, weil dein KI-Limit erschöpft ist. Er nutzt ausschließlich die vorhandenen Orte des Reiseziels.',
+            );
         }
 
         try {
             $draft = $this->aiGenerator->generate($destination, $request, $places, $activities);
         } catch (\Throwable $exception) {
-            $this->logger->warning('AI trip draft generation failed; planning fails because AI is mandatory.', [
+            $this->logger->warning('AI trip draft generation failed; creating deterministic default draft without AI.', [
                 'exception' => $exception->getMessage(),
             ]);
-            $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_ERROR, $startedAt);
-            throw new TripGenerationUnavailableException('KI-Planung fehlgeschlagen.', 0, $exception);
+
+            return $this->createFallbackDraft(
+                $destination,
+                $request,
+                $places,
+                $activities,
+                'Dieser Entwurf wurde ohne KI erstellt, weil die KI-Planung nicht erreichbar war (Anbieter nicht erreichbar oder Limit erreicht). Er nutzt ausschließlich die vorhandenen Orte des Reiseziels.',
+            );
         }
 
         $tokenUsage = $this->agent->lastTokenUsage();
@@ -85,6 +89,33 @@ final class TripPlanningService
             'draft' => $draft,
             'warnings' => $warnings,
             'usedAi' => true,
+        ];
+    }
+
+    /**
+     * @param list<Place>     $places
+     * @param list<Activity> $activities
+     *
+     * @return array{draft: TripDraft, warnings: list<string>, usedAi: bool}
+     */
+    private function createFallbackDraft(
+        Destination $destination,
+        TripPlanningRequest $request,
+        array $places,
+        array $activities,
+        string $warning,
+    ): array {
+        $startedAt = microtime(true);
+        $this->recordUsage(false, AiGenerationUsage::PURPOSE_TRIP_PLANNER, AiGenerationUsage::STATUS_FALLBACK, $startedAt);
+        $draft = $this->fallbackGenerator->generate($destination, $request, $places, $activities);
+
+        return [
+            'draft' => $draft,
+            'warnings' => array_merge(
+                [$warning],
+                $this->validator->validate($draft, $places, $activities),
+            ),
+            'usedAi' => false,
         ];
     }
 

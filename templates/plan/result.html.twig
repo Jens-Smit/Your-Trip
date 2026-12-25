@@ -36,8 +36,7 @@
         {% if session.message %}
             {{ session.message }}
         {% else %}
-            Die Reiseplanung ist fehlgeschlagen, weil keine KI-Planung möglich war
-            (Anbieter nicht erreichbar oder Limit erreicht).
+            Die Reiseplanung ist leider fehlgeschlagen.
         {% endif %}
         Du kannst die Planung <a href="{{ path('app_plan_new') }}" class="font-semibold underline">hier</a> neu starten.
     </div>
@@ -57,7 +56,8 @@
         <div class="flash flash-info mb-6">Dieser Entwurf wurde mit KI-Unterstützung (Mistral AI) erstellt.</div>
     {% else %}
         <div class="flash flash-info mb-6">
-            Dieser Entwurf wurde <strong>ohne KI</strong> erstellt – dein KI-Limit ist erschöpft.
+            Dieser Entwurf wurde <strong>ohne KI</strong> erstellt – die KI-Planung war nicht verfügbar
+            (Limit erreicht oder Anbieter nicht erreichbar).
             Er basiert auf den vorhandenen Orten des Reiseziels und lässt sich wie jeder Entwurf anpassen.
         </div>
     {% endif %}
