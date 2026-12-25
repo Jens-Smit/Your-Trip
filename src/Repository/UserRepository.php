@@ -74,12 +74,15 @@ final class UserRepository extends ServiceEntityRepository
                 ->setParameter('query', '%' . mb_strtolower($query) . '%');
         }
 
-        /** @var array<int, array{0: User, 1: ?Subscription}> $rows */
-        $rows = $queryBuilder->select('u', 's')->getQuery()->getResult();
+        $result = $queryBuilder->select('u', 's')->getQuery()->getResult();
 
-        return array_map(
-            static fn (array $row): array => ['user' => $row[0], 'subscription' => $row[1] ?? null],
-            $rows,
-        );
+        $entries = [];
+        foreach ($result as $row) {
+            $entries[] = \is_array($row)
+                ? ['user' => $row[0], 'subscription' => $row[1] ?? null]
+                : ['user' => $row, 'subscription' => null];
+        }
+
+        return $entries;
     }
 }
