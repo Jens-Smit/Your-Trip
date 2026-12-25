@@ -57,14 +57,15 @@ final class UserRepository extends ServiceEntityRepository
     }
 
     /**
-     * Admin-Liste der Nutzer inkl. Abo-Status (LEFT JOIN, ein Abo je Nutzer).
+     * Admin-Liste der Nutzer inkl. Abo-Status. Nutzer und Abos werden in
+     * zwei getrennten Queries geladen (ein Abo je Nutzer), damit die
+     * Objekt-Hydration nicht vom DB-Treiber abhaengt.
      *
-     * @return array<int, array{user: User, subscription: ?Subscription}>
+     * @return array<int, array{user: User, subscription: Subscription|null}>
      */
     public function adminList(?string $query, int $limit, int $offset): array
     {
         $queryBuilder = $this->createQueryBuilder('u')
-            ->leftJoin(Subscription::class, 's', 'WITH', 's.user = u')
             ->orderBy('u.id', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
@@ -74,13 +75,30 @@ final class UserRepository extends ServiceEntityRepository
                 ->setParameter('query', '%' . mb_strtolower($query) . '%');
         }
 
-        $result = $queryBuilder->select('u', 's')->getQuery()->getResult();
+        /** @var list<User> $users */
+        $users = $queryBuilder->getQuery()->getResult();
+
+        $subscriptionsByUser = [];
+        if ($users !== []) {
+            /** @var list<Subscription> $subscriptions */
+            $subscriptions = $this->getEntityManager()
+                ->getRepository(Subscription::class)
+                ->findBy(['user' => $users]);
+
+            foreach ($subscriptions as $subscription) {
+                $userId = $subscription->getUser()->getId();
+                if ($userId !== null) {
+                    $subscriptionsByUser[$userId] = $subscription;
+                }
+            }
+        }
 
         $entries = [];
-        foreach ($result as $row) {
-            $entries[] = \is_array($row)
-                ? ['user' => $row[0], 'subscription' => $row[1] ?? null]
-                : ['user' => $row, 'subscription' => null];
+        foreach ($users as $user) {
+            $entries[] = [
+                'user' => $user,
+                'subscription' => $subscriptionsByUser[$user->getId()] ?? null,
+            ];
         }
 
         return $entries;
