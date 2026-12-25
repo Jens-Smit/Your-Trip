@@ -2,9 +2,13 @@ jenssmit_analytics:
     # site_key ist keine Geheimnis, sondern die Datenpartition je Website
     # (Regex-validiert, daher als Literal statt %env()%-Platzhalter).
     site_key: yourtrip
-    # Fallback-Default ist ein ausschliesslicher Dev-/CI-Wert; Produktion
-    # injiziert ANALYTICS_HASH_SECRET (mindestens 16 Zeichen) per Deployment.
-    hash_secret: '%env(default:dev-only-analytics-hash-secret-32:ANALYTICS_HASH_SECRET)%'
+    # Der Praefix 'yourtrip-' ist erforderlich: Symfony validiert reine
+    # %env()% Platzhalter zur Compile-Zeit mit einem leeren Dummy-Wert, den
+    # die Mindestlaengen-Validierung des Bundles ablehnen wuerde. Das zur
+    # Laufzeit wirksame Secret ist 'yourtrip-' + ANALYTICS_HASH_SECRET
+    # (bzw. der Dev-/CI-Fallback); Produktion setzt ANALYTICS_HASH_SECRET
+    # (mindestens 16 Zeichen) per Deployment-Umgebung.
+    hash_secret: 'yourtrip-%env(default:dev-only-analytics-hash-secret-32:ANALYTICS_HASH_SECRET)%'
     page_view_mode: server
     retention_days: 90
     track_only_successful: true
