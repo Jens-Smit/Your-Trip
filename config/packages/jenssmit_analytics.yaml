@@ -1,7 +1,9 @@
 jenssmit_analytics:
-    # Fallback-Defaults sind ausschliesslich Dev-/CI-Werte; Produktionswerte
-    # werden immer per Deployment-Umgebung injiziert (ANALYTICS_* in .env.example).
-    site_key: '%env(default:yourtrip_dev:ANALYTICS_SITE_KEY)%'
+    # site_key ist keine Geheimnis, sondern die Datenpartition je Website
+    # (Regex-validiert, daher als Literal statt %env()%-Platzhalter).
+    site_key: yourtrip
+    # Fallback-Default ist ein ausschliesslicher Dev-/CI-Wert; Produktion
+    # injiziert ANALYTICS_HASH_SECRET (mindestens 16 Zeichen) per Deployment.
     hash_secret: '%env(default:dev-only-analytics-hash-secret-32:ANALYTICS_HASH_SECRET)%'
     page_view_mode: server
     retention_days: 90
