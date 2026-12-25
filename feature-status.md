@@ -11,7 +11,7 @@
 | Place-Detail | tested | Unsichere Angaben als Schätzung gekennzeichnet |
 | Reiseplanungs-Wizard (3 Formulargruppen, Validierung) | tested | Alle bisherigen Felder serverseitig validiert; optisch gruppiert in Ziel/Zeitraum, Reisende/Budget und Interessen; Schnellerfassung auf der Startseite füllt Ziel, Startdatum und Erwachsene per GET vor, ohne eine Session zu erzeugen; Datums-Synchronisation via JS |
 | Anonyme Planungssession + Status-Endpunkt | tested | sync-Messenger im Dev/Test; Prod: Doctrine-Transport |
-| KI-Generierung (symfony/ai-bundle, OpenAI) | implemented | Agent `trip_planner`; bei erschöpftem KI-Limit/Token-Budget deterministischer Default-Entwurf ohne KI (`DeterministicTripDraftGenerator`), transparent als „ohne KI erstellt“ gekennzeichnet; Anbieterfehler scheitern weiterhin explizit |
+| KI-Generierung (symfony/ai-bundle, OpenAI) | implemented | Agent `trip_planner`; bei erschöpftem KI-Limit/Token-Budget oder KI-Anbieterfehler deterministischer Default-Entwurf ohne KI (`DeterministicTripDraftGenerator`), transparent als „ohne KI erstellt“ gekennzeichnet (dokumentierte Betreiber-Entscheidung: kein harter KI-Pflicht-Fehler mehr) |
 | Strukturelle Validierung der KI-Ausgabe | tested | `AiTripDraftGenerator` + Unit-Tests |
 | Plausibilitätsprüfung (Zeiten, Distanzen, Budget) | tested | `TripDraftValidator`, Haversine |
 | Registrierung/Login | tested | Passwort-Mindestlänge 12, CSRF |

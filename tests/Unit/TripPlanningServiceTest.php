@@ -14,7 +14,6 @@ use App\Service\Planning\DeterministicTripDraftGenerator;
 use App\Service\Planning\AiUsageGuard;
 use App\Service\Planning\AiUsageRecorderInterface;
 use App\Service\Planning\TripDraftValidator;
-use App\Service\Planning\TripGenerationUnavailableException;
 use App\Service\Planning\TripPlanningService;
 use App\Tests\Support\FailingTripPlannerAgent;
 use App\Tests\Support\FakeTripPlannerAgent;
@@ -39,22 +38,21 @@ final class TripPlanningServiceTest extends TestCase
         self::assertSame('KI-Plan', $result['draft']->summary);
     }
 
-    public function testPlanningFailsWhenAgentFails(): void
+    public function testProviderFailureCreatesDeterministicFallbackDraft(): void
     {
         $recorder = new AiUsageRecorderSpy();
         $service = $this->createService(new FailingTripPlannerAgent(), $recorder);
 
         $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft($destination, new TripPlanningRequest(), TestDestinationFactory::places($destination));
 
-        try {
-            $service->createDraft($destination, new TripPlanningRequest(), TestDestinationFactory::places($destination));
-            self::fail('Planning without AI must fail.');
-        } catch (TripGenerationUnavailableException) {
-        }
-
+        self::assertFalse($result['usedAi']);
+        self::assertStringContainsString('ohne KI erstellt', $result['draft']->summary);
+        self::assertStringContainsString('ohne KI erstellt', implode(' ', $result['warnings']));
+        self::assertStringContainsString('nicht erreichbar', implode(' ', $result['warnings']));
         self::assertCount(1, $recorder->recordings);
         self::assertFalse($recorder->recordings[0]['usedAi']);
-        self::assertSame(AiGenerationUsage::STATUS_ERROR, $recorder->recordings[0]['resultStatus']);
+        self::assertSame(AiGenerationUsage::STATUS_FALLBACK, $recorder->recordings[0]['resultStatus']);
     }
 
     public function testExhaustedTokenBudgetCreatesDeterministicFallbackDraft(): void
@@ -110,12 +108,9 @@ final class TripPlanningServiceTest extends TestCase
         );
 
         $destination = TestDestinationFactory::destination();
+        $result = $service->createDraft($destination, new TripPlanningRequest(), []);
 
-        try {
-            $service->createDraft($destination, new TripPlanningRequest(), []);
-        } catch (TripGenerationUnavailableException) {
-            // expected: planning is not possible without AI
-        }
+        self::assertFalse($result['usedAi']);
 
         foreach ($logs->entries as $entry) {
             self::assertStringNotContainsString('sk-', $entry);
