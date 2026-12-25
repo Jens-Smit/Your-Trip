@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "75d3703e174db2cc9ea3b982237fe1f3",
+    "content-hash": "e4993839775cf431e85b2ec86eb1ef13",
     "packages": [
         {
             "name": "composer/ca-bundle",
@@ -1627,6 +1627,89 @@
             },
             "time": "2025-03-19T14:43:43+00:00",
             "published-time": "2025-03-19T14:50:06+00:00"
+        },
+        {
+            "name": "jenssmit/analytics-bundle",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:Jens-Smit/AnalyticsBundle.git",
+                "reference": "fd5cf1925a2f795d1336b8aceadb5935d7ba627b"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Jens-Smit/AnalyticsBundle/zipball/fd5cf1925a2f795d1336b8aceadb5935d7ba627b",
+                "reference": "fd5cf1925a2f795d1336b8aceadb5935d7ba627b",
+                "shasum": ""
+            },
+            "require": {
+                "doctrine/dbal": "^4.0",
+                "doctrine/doctrine-bundle": "^2.13 || ^3.0",
+                "doctrine/orm": "^3.0",
+                "php": ">=8.2",
+                "psr/cache": "^3.0",
+                "symfony/console": "^6.4 || ^7.0 || ^8.0",
+                "symfony/framework-bundle": "^6.4 || ^7.0 || ^8.0",
+                "symfony/lock": "^6.4 || ^7.0 || ^8.0",
+                "symfony/messenger": "^6.4 || ^7.0 || ^8.0",
+                "symfony/security-bundle": "^6.4 || ^7.0 || ^8.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.28",
+                "maxmind-db/reader": "^1.0 || ^2.0",
+                "phpstan/phpstan": "^2.0",
+                "phpunit/phpunit": "^10.5",
+                "symfony/phpunit-bridge": "^6.4 || ^7.0 || ^8.0",
+                "symfony/var-exporter": "^6.4 || ^7.0 || ^8.0"
+            },
+            "suggest": {
+                "ext-maxminddb": "Für die optionale Geodaten-Erfassung (record_geodata) mit einer MaxMind .mmdb-Datenbank.",
+                "maxmind-db/reader": "Pure-PHP-Alternative zu ext-maxminddb für die optionale Geodaten-Erfassung.",
+                "symfony/messenger": "Für asynchrones Recording (RecordPageViewMessage); synchroner Modus bleibt Standard."
+            },
+            "default-branch": true,
+            "type": "symfony-bundle",
+            "extra": {
+                "symfony": {
+                    "require": "^6.4 || ^7.0 || ^8.0",
+                    "allow-contrib": false
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Jenssmit\\AnalyticsBundle\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Jenssmit\\AnalyticsBundle\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "cs-check": [
+                    "php-cs-fixer fix --dry-run --diff"
+                ],
+                "cs-fix": [
+                    "php-cs-fixer fix"
+                ],
+                "stan": [
+                    "phpstan analyse"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jens Smit",
+                    "homepage": "https://jenssmit.de"
+                }
+            ],
+            "description": "Cookiefreies Web-Analytics-Bundle für Symfony mit Mandantentrennung und datensparsamer Erfassung",
+            "time": "2026-12-02T06:58:17+00:00"
         },
         {
             "name": "masterminds/html5",
@@ -5685,6 +5768,89 @@
             ],
             "time": "2026-12-16T08:28:15+00:00",
             "published-time": "2026-12-16T08:30:42+00:00"
+        },
+        {
+            "name": "symfony/lock",
+            "version": "v8.1.14",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/lock.git",
+                "reference": "c2a10d210f53572dc5b7685ff028529af1d33848"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/lock/zipball/c2a10d210f53572dc5b7685ff028529af1d33848",
+                "reference": "c2a10d210f53572dc5b7685ff028529af1d33848",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1",
+                "psr/log": "^1|^2|^3"
+            },
+            "conflict": {
+                "doctrine/dbal": "<4.3"
+            },
+            "require-dev": {
+                "doctrine/dbal": "^4.3",
+                "predis/predis": "^1.1|^2.0",
+                "symfony/serializer": "^6.4|^7.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Lock\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jérémy Derussé",
+                    "email": "jeremy@derusse.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Creates and manages locks, a mechanism to provide exclusive access to a shared resource",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "cas",
+                "flock",
+                "locking",
+                "mutex",
+                "redlock",
+                "semaphore"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/lock/tree/v8.1.14"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-09T07:50:47+00:00",
+            "published-time": "2026-12-10T12:14:54+00:00"
         },
         {
             "name": "symfony/mailer",
@@ -11892,6 +12058,7 @@
     "aliases": [],
     "minimum-stability": "beta",
     "stability-flags": {
+        "jenssmit/analytics-bundle": 20,
         "symfony/ai-mistral-platform": 10
     },
     "prefer-stable": true,

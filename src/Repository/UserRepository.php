@@ -38,4 +38,47 @@ final class UserRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['passwordResetTokenHash' => $tokenHash]);
     }
+
+    public function adminCountAll(): int
+    {
+        return (int) $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    public function adminCountVerified(): int
+    {
+        return (int) $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->andWhere('u.isVerified = :verified')
+            ->setParameter('verified', true)
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Admin-Liste der Nutzer inkl. Abo-Status (LEFT JOIN, ein Abo je Nutzer).
+     *
+     * @return array<int, array{user: User, subscription: ?Subscription}>
+     */
+    public function adminList(?string $query, int $limit, int $offset): array
+    {
+        $queryBuilder = $this->createQueryBuilder('u')
+            ->leftJoin(\App\Entity\Subscription::class, 's', 'WITH', 's.user = u')
+            ->orderBy('u.id', 'DESC')
+            ->setMaxResults($limit)
+            ->setFirstResult($offset);
+
+        if ($query !== null && $query !== '') {
+            $queryBuilder->andWhere('LOWER(u.email) LIKE :query')
+                ->setParameter('query', '%' . mb_strtolower($query) . '%');
+        }
+
+        /** @var array<int, array{0: User, 1: ?Subscription}> $rows */
+        $rows = $queryBuilder->select('u', 's')->getQuery()->getResult();
+
+        return array_map(
+            static fn (array $row): array => ['user' => $row[0], 'subscription' => $row[1] ?? null],
+            $rows,
+        );
+    }
 }

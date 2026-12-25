@@ -62,4 +62,29 @@ final class InvoiceRepository extends ServiceEntityRepository
 
         return sprintf('%s-%d-%04d', self::NUMBER_PREFIX, $year, $sequence);
     }
+
+    public function adminCountAll(): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COUNT(i.id)')
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    public function adminSumCents(\DateTimeImmutable $since): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COALESCE(SUM(i.amountCents), 0)')
+            ->andWhere('i.issuedAt >= :since')
+            ->setParameter('since', $since)
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    /** @return list<Invoice> */
+    public function adminLatest(int $limit, int $offset): array
+    {
+        /** @var list<Invoice> $result */
+        $result = $this->findBy([], ['issuedAt' => 'DESC'], $limit, $offset);
+
+        return $result;
+    }
 }

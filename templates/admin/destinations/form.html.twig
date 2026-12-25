@@ -1,9 +1,9 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/base.html.twig' %}
 
 {% block title %}{{ title }} – YourTrip{% endblock %}
+{% block admin_title %}{{ title }}{% endblock %}
 
-{% block body %}
-<h1>{{ title }}</h1>
+{% block admin_body %}
 
 {% if destination %}
     <p class="muted">Slug: <code>{{ destination.slug }}</code></p>

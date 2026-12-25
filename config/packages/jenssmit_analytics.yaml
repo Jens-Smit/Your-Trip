@@ -1,0 +1,17 @@
+jenssmit_analytics:
+    site_key: '%env(ANALYTICS_SITE_KEY)%'
+    hash_secret: '%env(ANALYTICS_HASH_SECRET)%'
+    page_view_mode: server
+    retention_days: 90
+    track_only_successful: true
+    excluded_paths:
+        - '/admin'
+        - '/analytics'
+        - '/health'
+        - '/_profiler'
+        - '/_wdt'
+    stats_role: ROLE_ADMIN
+    route_prefix: '/analytics'
+    exclude_bots: true
+    respect_dnt: true
+    respect_gpc: true

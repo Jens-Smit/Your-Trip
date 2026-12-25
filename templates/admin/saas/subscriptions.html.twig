@@ -1,0 +1,55 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}SaaS: Abos &amp; Laufzeiten{% endblock %}
+{% block admin_title %}SaaS: Abos &amp; Laufzeiten{% endblock %}
+
+{% block admin_actions %}
+<nav class="admin-chips" aria-label="Status-Filter">
+    <a href="{{ path('app_admin_saas_subscriptions') }}" class="{{ status == '' ? 'is-active' : '' }}">Alle ({{ totalCount }})</a>
+    {% for s in statuses %}
+        <a href="{{ path('app_admin_saas_subscriptions', { status: s }) }}" class="{{ status == s ? 'is-active' : '' }}">{{ s }}</a>
+    {% endfor %}
+</nav>
+{% endblock %}
+
+{% block admin_body %}
+<p class="muted mb-4">
+    {{ activeCount }} aktive, {{ canceledCount }} gekündigte (Premium bis Restlaufzeit), {{ pastDueCount }} überfällige Abos.
+    Statusänderungen erfolgen ausschließlich über die Mollie-Webhooks, nicht manuell.
+</p>
+
+<div class="card">
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Nutzer</th><th>Paket</th><th>Status</th><th>Laufzeit ab</th><th>Nächste Abrechnung</th><th>Gekündigt am</th></tr>
+            </thead>
+            <tbody>
+            {% for subscription in subscriptions %}
+                <tr>
+                    <td data-label="Nutzer">{{ subscription.user.email }}</td>
+                    <td data-label="Paket">{{ subscription.plan.name }}</td>
+                    <td data-label="Status">
+                        <span class="admin-badge {{ subscription.status == 'active' ? 'admin-badge--ok' : (subscription.status == 'past_due' ? 'admin-badge--err' : 'admin-badge--warn') }}">{{ subscription.status }}</span>
+                    </td>
+                    <td data-label="Laufzeit ab">{{ subscription.currentPeriodStart ? subscription.currentPeriodStart|date('d.m.Y') : '–' }}</td>
+                    <td data-label="Nächste Abrechnung">{{ subscription.nextBillingDate ? subscription.nextBillingDate|date('d.m.Y') : '–' }}</td>
+                    <td data-label="Gekündigt am">{{ subscription.cancelledAt ? subscription.cancelledAt|date('d.m.Y') : '–' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="admin-empty">Keine Abos in dieser Auswahl.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% set lastPage = ((filteredCount / pageSize)|round(0, 'ceil')) %}
+    {% if lastPage > 1 %}
+        <nav class="admin-pagination" aria-label="Seitennavigation">
+            {% for p in 1..lastPage %}
+                <a class="{{ p == page ? 'is-active' : '' }}" href="{{ path('app_admin_saas_subscriptions', { status: status, page: p }) }}">{{ p }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

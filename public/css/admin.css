@@ -1,0 +1,428 @@
+/*
+ * Admin-Bereich: uebersichtliche, mobil-taugliche Oberflaeche.
+ * Bewusst als eigenes plain CSS (kein Tailwind-Build noetig).
+ * Mobile-first; ab 48rem Desktop-Layout.
+ */
+
+.admin-shell {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+    align-items: start;
+}
+
+@media (min-width: 48rem) {
+    .admin-shell {
+        grid-template-columns: 15rem 1fr;
+        gap: 2rem;
+    }
+}
+
+.admin-nav {
+    background: var(--color-surface);
+    border: 1px solid var(--color-gray-100);
+    border-radius: 1rem;
+    box-shadow: 0 4px 20px -2px rgb(23 59 74 / 0.08), 0 2px 6px -1px rgb(23 59 74 / 0.04);
+    overflow: hidden;
+}
+
+.admin-nav-title {
+    display: block;
+    padding: .875rem 1rem .5rem;
+    font-family: var(--font-display);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.admin-nav-links {
+    display: flex;
+    flex-direction: row;
+    gap: .25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0 .5rem .75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.admin-nav-links::-webkit-scrollbar {
+    display: none;
+}
+
+@media (min-width: 48rem) {
+    .admin-nav-links {
+        flex-direction: column;
+        overflow-x: visible;
+    }
+}
+
+.admin-nav-links a {
+    display: block;
+    flex-shrink: 0;
+    padding: .5rem .75rem;
+    border-radius: .5rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--color-content);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color .15s ease-in-out, color .15s ease-in-out;
+}
+
+.admin-nav-links a:hover {
+    background: var(--color-secondary-soft);
+    color: var(--color-primary);
+}
+
+.admin-nav-links a.is-active {
+    background: var(--color-primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+.admin-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+    .admin-page-header {
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+}
+
+.admin-page-header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 800;
+}
+
+.admin-page-header .muted {
+    margin: 0;
+    font-size: .875rem;
+}
+
+.admin-sections {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+}
+
+@media (min-width: 48rem) {
+    .admin-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+.admin-stat {
+    background: var(--color-surface);
+    border: 1px solid var(--color-gray-100);
+    border-radius: 1rem;
+    padding: 1rem;
+    box-shadow: 0 4px 20px -2px rgb(23 59 74 / 0.08), 0 2px 6px -1px rgb(23 59 74 / 0.04);
+}
+
+.admin-stat-value {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-primary);
+    line-height: 1.2;
+}
+
+.admin-stat-label {
+    display: block;
+    margin-top: .25rem;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.admin-quick-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: .75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-quick-links a {
+    display: block;
+    padding: .75rem 1rem;
+    background: var(--color-secondary-soft);
+    border-radius: .75rem;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.admin-quick-links a:hover {
+    background: var(--color-accent-soft);
+}
+
+.admin-filter {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+@media (min-width: 48rem) {
+    .admin-filter {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .admin-filter input,
+    .admin-filter select {
+        width: auto;
+    }
+
+    .admin-filter .btn {
+        width: auto;
+    }
+}
+
+.admin-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.admin-chips a {
+    display: inline-block;
+    padding: .375rem .75rem;
+    border: 1px solid var(--color-gray-200);
+    border-radius: 9999px;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--color-content);
+    text-decoration: none;
+    background: var(--color-surface);
+}
+
+.admin-chips a.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+}
+
+/*
+ * Responsive Tabellen: mobil werden Zeilen zu Karten (data-label),
+ * ab 48rem eine echte Tabelle.
+ */
+.admin-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 47.99rem) {
+    .admin-table,
+    .admin-table thead,
+    .admin-table tbody,
+    .admin-table tr,
+    .admin-table td {
+        display: block;
+    }
+
+    .admin-table thead {
+        display: none;
+    }
+
+    .admin-table tr {
+        border: 1px solid var(--color-gray-100);
+        border-radius: .75rem;
+        background: var(--color-surface);
+        padding: .5rem .75rem;
+        margin-bottom: .75rem;
+    }
+
+    .admin-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        padding: .375rem 0;
+        border: 0;
+        text-align: right;
+        font-size: .875rem;
+    }
+
+    .admin-table td::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-weight: 600;
+        color: var(--color-muted);
+        text-align: left;
+        font-size: .75rem;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+}
+
+@media (min-width: 48rem) {
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: .875rem;
+    }
+
+    .admin-table th {
+        text-align: left;
+        padding: .5rem .75rem;
+        font-size: .75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--color-muted);
+        border-bottom: 1px solid var(--color-gray-200);
+    }
+
+    .admin-table td {
+        padding: .5rem .75rem;
+        border-bottom: 1px solid var(--color-gray-100);
+    }
+
+    .admin-table tr:last-child td {
+        border-bottom: 0;
+    }
+}
+
+/* CSS-Balkendiagramm fuer die Analytics-Zeitreihe (kein JS noetig). */
+.admin-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 8rem;
+    padding-top: .5rem;
+}
+
+.admin-chart-bar {
+    flex: 1 1 0;
+    min-width: 3px;
+    background: var(--color-primary);
+    border-radius: 2px 2px 0 0;
+}
+
+.admin-chart-bar--visitor {
+    background: var(--color-accent);
+}
+
+.admin-chart-axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: .25rem;
+    font-size: .75rem;
+    color: var(--color-muted);
+}
+
+.admin-rank-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-rank-list li {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--color-gray-100);
+    font-size: .875rem;
+}
+
+.admin-rank-list li:last-child {
+    border-bottom: 0;
+}
+
+.admin-rank-bar {
+    height: .5rem;
+    border-radius: 9999px;
+    background: var(--color-accent);
+    flex-shrink: 0;
+}
+
+.admin-badge {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: 9999px;
+    font-size: .75rem;
+    font-weight: 600;
+    background: var(--color-secondary);
+    color: var(--color-primary);
+}
+
+.admin-badge--ok {
+    background: #e2f2e8;
+    color: #1d6a3a;
+}
+
+.admin-badge--warn {
+    background: var(--color-accent-soft);
+    color: #8a5a12;
+}
+
+.admin-badge--err {
+    background: #fbe9e7;
+    color: #9c3323;
+}
+
+.admin-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: 1rem;
+    font-size: .875rem;
+}
+
+.admin-pagination a {
+    padding: .25rem .5rem;
+    border-radius: .5rem;
+    text-decoration: none;
+    color: var(--color-primary);
+}
+
+.admin-pagination a.is-active {
+    background: var(--color-primary);
+    color: #fff;
+    font-weight: 600;
+}
+
+.admin-empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: .875rem;
+}
+
+/* Ergaenzende Utilities (im kompilierten app.css nicht enthalten). */
+.admin-grow {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.admin-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

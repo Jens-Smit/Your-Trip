@@ -1,0 +1,41 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}SaaS: Rechnungen{% endblock %}
+{% block admin_title %}SaaS: Rechnungen{% endblock %}
+
+{% block admin_body %}
+<p class="muted mb-4">{{ invoiceCount|number_format(0, ',', '.') }} Belege insgesamt (Belegpflicht nach § 14 UStG).</p>
+
+<div class="card">
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>Nummer</th><th>Nutzer</th><th>Paket</th><th>Betrag</th><th>Ausgestellt</th><th>Leistungszeitraum</th></tr>
+            </thead>
+            <tbody>
+            {% for invoice in invoices %}
+                <tr>
+                    <td data-label="Nummer">{{ invoice.number }}</td>
+                    <td data-label="Nutzer">{{ invoice.subscription.user.email }}</td>
+                    <td data-label="Paket">{{ invoice.subscription.plan.name }}</td>
+                    <td data-label="Betrag">{{ (invoice.amountCents / 100)|number_format(2, ',', '.') }} €</td>
+                    <td data-label="Ausgestellt">{{ invoice.issuedAt|date('d.m.Y') }}</td>
+                    <td data-label="Leistungszeitraum">{{ invoice.periodStart|date('d.m.Y') }} – {{ invoice.periodEnd|date('d.m.Y') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="admin-empty">Noch keine Rechnungen vorhanden.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% set lastPage = ((invoiceCount / pageSize)|round(0, 'ceil')) %}
+    {% if lastPage > 1 %}
+        <nav class="admin-pagination" aria-label="Seitennavigation">
+            {% for p in 1..lastPage %}
+                <a class="{{ p == page ? 'is-active' : '' }}" href="{{ path('app_admin_saas_invoices', { page: p }) }}">{{ p }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}
