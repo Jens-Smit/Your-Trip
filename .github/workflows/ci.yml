@@ -58,6 +58,11 @@ jobs:
           php bin/console doctrine:migrations:migrate --no-interaction
           # AnalyticsBundle-Tabellen (idempotent, ohne eigenes Migrationssystem)
           php bin/console analytics:install
+          # Drift-Regression: Migrationen muessen das komplette Entity-Schema
+          # liefern (auch Indizes/Spaltennamen); --skip-sync haette den
+          # trip_day_id-Drift (RI-7) nie gefunden, weil Tests ihr Schema per
+          # SchemaTool aus den Metadaten bauen.
+          php bin/console doctrine:schema:validate
 
       - name: Doctrine mapping validation
         run: php bin/console doctrine:schema:validate --skip-sync

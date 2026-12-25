@@ -26,7 +26,7 @@ class TripRouteSegment
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'routeSegments')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'trip_day_id', nullable: false, onDelete: 'CASCADE')]
     private TripDay $day;
 
     #[ORM\ManyToOne]
