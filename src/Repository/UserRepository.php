@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Subscription;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -63,7 +64,7 @@ final class UserRepository extends ServiceEntityRepository
     public function adminList(?string $query, int $limit, int $offset): array
     {
         $queryBuilder = $this->createQueryBuilder('u')
-            ->leftJoin(\App\Entity\Subscription::class, 's', 'WITH', 's.user = u')
+            ->leftJoin(Subscription::class, 's', 'WITH', 's.user = u')
             ->orderBy('u.id', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
