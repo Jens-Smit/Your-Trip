@@ -1,9 +1,9 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/base.html.twig' %}
 
 {% block title %}Affiliate-Verwaltung – YourTrip{% endblock %}
+{% block admin_title %}Affiliate-Partner{% endblock %}
 
-{% block body %}
-<h1>Affiliate-Partner</h1>
+{% block admin_body %}
 
 <p><a class="btn btn-accent" href="{{ path('app_admin_affiliate_partner_new') }}">Partner hinzufügen</a></p>
 

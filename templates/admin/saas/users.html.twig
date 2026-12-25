@@ -1,0 +1,53 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}SaaS: Nutzer{% endblock %}
+{% block admin_title %}SaaS: Nutzer{% endblock %}
+
+{% block admin_body %}
+<p class="muted mb-4">{{ userCount|number_format(0, ',', '.') }} Nutzer registriert, davon {{ verifiedUserCount }} verifiziert.</p>
+
+<div class="card">
+    <form class="admin-filter" method="get" action="{{ path('app_admin_saas_users') }}">
+        <label for="q" class="sr-only">Suche (E-Mail)</label>
+        <input type="search" name="q" id="q" value="{{ query }}" placeholder="Suche (E-Mail)">
+        <button type="submit" class="btn">Suchen</button>
+    </form>
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>E-Mail</th><th>Verifiziert</th><th>Abo-Status</th><th>Paket</th><th>Nächste Abrechnung</th></tr>
+            </thead>
+            <tbody>
+            {% for entry in users %}
+                {% set subscription = entry.subscription %}
+                <tr>
+                    <td data-label="E-Mail">{{ entry.user.email }}</td>
+                    <td data-label="Verifiziert">{{ entry.user.isVerified ? 'ja' : 'nein' }}</td>
+                    <td data-label="Abo-Status">
+                        {% if subscription %}
+                            <span class="admin-badge {{ subscription.status == 'active' ? 'admin-badge--ok' : (subscription.status == 'past_due' ? 'admin-badge--err' : 'admin-badge--warn') }}">{{ subscription.status }}</span>
+                        {% else %}
+                            <span class="admin-badge">free</span>
+                        {% endif %}
+                    </td>
+                    <td data-label="Paket">{{ subscription ? subscription.plan.name : '–' }}</td>
+                    <td data-label="Nächste Abrechnung">{{ subscription and subscription.nextBillingDate ? subscription.nextBillingDate|date('d.m.Y') : '–' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="admin-empty">Keine Nutzer gefunden.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% set lastPage = ((userCount / pageSize)|round(0, 'ceil')) %}
+    {% if lastPage > 1 %}
+        <nav class="admin-pagination" aria-label="Seitennavigation">
+            {% for p in 1..lastPage %}
+                <a class="{{ p == page ? 'is-active' }}" href="{{ path('app_admin_saas_users', { q: query, page: p }) }}">{{ p }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

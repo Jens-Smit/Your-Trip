@@ -1,4 +1,9 @@
 parameters:
+    # AnalyticsBundle: nicht-geheimer Dev-/CI-Default fuer das tagesbezogene
+    # IP-Pseudonym (HMAC). Produktion setzt ANALYTICS_HASH_SECRET (mindestens
+    # 16 Zeichen) per Deployment-Umgebung; das effektive Secret erhaelt den
+    # Praefix 'yourtrip-' (siehe jenssmit_analytics.yaml).
+    env(ANALYTICS_HASH_SECRET): 'dev-only-analytics-hash-secret-32'
     # Requirement 4: Default-Endpoint fuer frei lizenzierte Bilder; kann per
     # Env ueberschrieben werden. Der Default stellt sicher, dass Deployment-
     # Umgebungen ohne zusaetzliche Env-Variable funktionieren (kein 500 auf

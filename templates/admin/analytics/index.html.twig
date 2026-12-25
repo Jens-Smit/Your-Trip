@@ -1,0 +1,124 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Analytics{% endblock %}
+{% block admin_title %}Analytics{% endblock %}
+
+{% block admin_actions %}
+<nav class="admin-chips" aria-label="Zeitraum">
+    {% for period in periods %}
+        <a href="{{ path('app_admin_analytics', { days: period }) }}" class="{{ days == period ? 'is-active' : '' }}">{{ period }} Tage</a>
+    {% endfor %}
+</nav>
+{% endblock %}
+
+{% block admin_body %}
+<p class="muted mb-4">
+    Datensparsame Webanalyse (AnalyticsBundle): Seitenaufrufe werden serverseitig ohne Cookies erfasst,
+    IP-Adressen gekürzt und tagesbezogen pseudonymisiert. DNT und Sec-GPC werden respektiert.
+</p>
+
+{% set maxViews = 1 %}
+{% for point in timeseries %}
+    {% if point.views > maxViews %}{% set maxViews = point.views %}{% endif %}
+{% endfor %}
+
+<div class="admin-stats mb-6">
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ summary.views|number_format(0, ',', '.') }}</span>
+        <span class="admin-stat-label">Seitenaufrufe ({{ days }} Tage)</span>
+    </div>
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ summary.visits|number_format(0, ',', '.') }}</span>
+        <span class="admin-stat-label">Besuchstage</span>
+    </div>
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ summary.views_per_day|number_format(2, ',', '.') }}</span>
+        <span class="admin-stat-label">Aufrufe pro Tag</span>
+    </div>
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ timeseries|length ? timeseries|first.date : '–' }}</span>
+        <span class="admin-stat-label">Zeitreihe ab (heute {{ 'now'|date('d.m.Y') }})</span>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <h2>Aufrufe pro Tag</h2>
+    <div class="admin-chart" role="img" aria-label="Balkendiagramm der Seitenaufrufe der letzten {{ days }} Tage">
+        {% for point in timeseries %}
+            <span class="admin-chart-bar" style="height: {{ (point.views / maxViews * 100)|round }}%" title="{{ point.date }}: {{ point.views }} Aufrufe, {{ point.visitors }} Besuchstage"></span>
+        {% endfor %}
+    </div>
+    <div class="admin-chart-axis">
+        <span>{{ timeseries|length ? timeseries|first.date : '' }}</span>
+        <span>{{ timeseries|length ? timeseries|last.date : '' }}</span>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <h2>Top-Seiten</h2>
+    {% if topPages.items %}
+        <ul class="admin-rank-list">
+            {% for item in topPages.items %}
+                <li>
+                    <span class="admin-grow admin-truncate">{{ item.name }}</span>
+                    <span class="admin-rank-bar" style="width: {{ (item.share * 2)|round }}px" aria-hidden="true"></span>
+                    <span class="text-xs text-muted">{{ item.views|number_format(0, ',', '.') }} ({{ item.share|number_format(1, ',', '.') }} %)</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="admin-empty">Noch keine Daten erfasst.</p>
+    {% endif %}
+</div>
+
+<div class="card mb-4">
+    <h2>Traffic-Quellen</h2>
+    {% if sources.items %}
+        <ul class="admin-rank-list">
+            {% for item in sources.items %}
+                <li>
+                    <span class="admin-grow">{{ item.name }}</span>
+                    <span class="admin-rank-bar" style="width: {{ (item.share * 2)|round }}px" aria-hidden="true"></span>
+                    <span class="text-xs text-muted">{{ item.views|number_format(0, ',', '.') }} ({{ item.share|number_format(1, ',', '.') }} %)</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="admin-empty">Noch keine Daten erfasst.</p>
+    {% endif %}
+</div>
+
+<div class="card mb-4">
+    <h2>Referrer</h2>
+    {% if referrers.items %}
+        <ul class="admin-rank-list">
+            {% for item in referrers.items %}
+                <li>
+                    <span class="admin-grow">{{ item.name }}</span>
+                    <span class="admin-rank-bar" style="width: {{ (item.share * 2)|round }}px" aria-hidden="true"></span>
+                    <span class="text-xs text-muted">{{ item.views|number_format(0, ',', '.') }} ({{ item.share|number_format(1, ',', '.') }} %)</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="admin-empty">Noch keine Daten erfasst.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Geräte</h2>
+    {% if devices.items %}
+        <ul class="admin-rank-list">
+            {% for item in devices.items %}
+                <li>
+                    <span class="admin-grow">{{ item.name }}</span>
+                    <span class="admin-rank-bar" style="width: {{ (item.share * 2)|round }}px" aria-hidden="true"></span>
+                    <span class="text-xs text-muted">{{ item.views|number_format(0, ',', '.') }} ({{ item.share|number_format(1, ',', '.') }} %)</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="admin-empty">Noch keine Daten erfasst.</p>
+    {% endif %}
+</div>
+{% endblock %}

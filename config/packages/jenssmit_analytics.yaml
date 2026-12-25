@@ -1,0 +1,25 @@
+jenssmit_analytics:
+    # site_key ist keine Geheimnis, sondern die Datenpartition je Website
+    # (Regex-validiert, daher als Literal statt %env()%-Platzhalter).
+    site_key: yourtrip
+    # Der Praefix 'yourtrip-' ist erforderlich: Symfony validiert reine
+    # %env()% Platzhalter in Bundle-Konfigurationen zur Compile-Zeit mit
+    # einem leeren Dummy-Wert, den die Mindestlaengen-Validierung des
+    # Bundles ablehnen wuerde. Das zur Laufzeit wirksame Secret ist
+    # 'yourtrip-' + ANALYTICS_HASH_SECRET (Default in services.yaml;
+    # Produktion setzt ANALYTICS_HASH_SECRET per Deployment-Umgebung).
+    hash_secret: 'yourtrip-%env(ANALYTICS_HASH_SECRET)%'
+    page_view_mode: server
+    retention_days: 90
+    track_only_successful: true
+    excluded_paths:
+        - '/admin'
+        - '/analytics'
+        - '/health'
+        - '/_profiler'
+        - '/_wdt'
+    stats_role: ROLE_ADMIN
+    route_prefix: '/analytics'
+    exclude_bots: true
+    respect_dnt: true
+    respect_gpc: true

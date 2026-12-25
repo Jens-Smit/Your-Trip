@@ -1,0 +1,42 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Admin-Übersicht{% endblock %}
+{% block admin_title %}Admin-Übersicht{% endblock %}
+
+{% block admin_body %}
+<p class="muted mb-4">Kennzahlen der Plattform und Schnellzugriff auf alle Teilbereiche. Umsatz der letzten {{ recentPeriodDays }} Tage.</p>
+
+<div class="admin-stats mb-6">
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ userCount|number_format(0, ',', '.') }}</span>
+        <span class="admin-stat-label">Nutzer (davon {{ verifiedUserCount }} verifiziert)</span>
+    </div>
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ activeSubscriptionCount|number_format(0, ',', '.') }}</span>
+        <span class="admin-stat-label">Aktive Abos ({{ canceledSubscriptionCount }} gekündigt, {{ pastDueSubscriptionCount }} überfällig)</span>
+    </div>
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ (revenueCents30d / 100)|number_format(2, ',', '.') }} €</span>
+        <span class="admin-stat-label">Umsatz {{ recentPeriodDays }} Tage ({{ invoiceCount }} Rechnungen gesamt)</span>
+    </div>
+    <div class="admin-stat">
+        <span class="admin-stat-value">{{ pendingCommentCount|number_format(0, ',', '.') }}</span>
+        <span class="admin-stat-label">Kommentare in Moderation</span>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Bereiche</h2>
+    <ul class="admin-quick-links">
+        <li><a href="{{ path('app_admin_analytics') }}">Analytics-Dashboard</a></li>
+        <li><a href="{{ path('app_admin_saas_users') }}">SaaS: Nutzer &amp; Abos</a></li>
+        <li><a href="{{ path('app_admin_saas_invoices') }}">SaaS: Rechnungen</a></li>
+        <li><a href="{{ path('app_admin_saas_plans') }}">SaaS: Pakete</a></li>
+        <li><a href="{{ path('app_admin_destinations_index') }}">Destinationen ({{ destinationCount }})</a></li>
+        <li><a href="{{ path('app_admin_comments_index') }}">Kommentar-Moderation</a></li>
+        <li><a href="{{ path('app_admin_affiliate_index') }}">Affiliate-Partner</a></li>
+        <li><a href="{{ path('app_admin_mcp_tokens') }}">KI-Tokens</a></li>
+        <li><a href="{{ path('app_admin_logs') }}">Logs</a></li>
+    </ul>
+</div>
+{% endblock %}

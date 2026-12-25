@@ -49,4 +49,34 @@ final class SubscriptionRepository extends ServiceEntityRepository
 
         return $result;
     }
+
+    public function adminCountByStatus(?string $status = null): int
+    {
+        $queryBuilder = $this->createQueryBuilder('s')
+            ->select('COUNT(s.id)');
+
+        if ($status !== null && $status !== '') {
+            $queryBuilder->andWhere('s.status = :status')->setParameter('status', $status);
+        }
+
+        return (int) $queryBuilder->getQuery()->getSingleScalarResult();
+    }
+
+    /** @return list<Subscription> */
+    public function adminList(?string $status, int $limit, int $offset): array
+    {
+        $queryBuilder = $this->createQueryBuilder('s')
+            ->orderBy('s.createdAt', 'DESC')
+            ->setMaxResults($limit)
+            ->setFirstResult($offset);
+
+        if ($status !== null && $status !== '') {
+            $queryBuilder->andWhere('s.status = :status')->setParameter('status', $status);
+        }
+
+        /** @var list<Subscription> $result */
+        $result = $queryBuilder->getQuery()->getResult();
+
+        return $result;
+    }
 }

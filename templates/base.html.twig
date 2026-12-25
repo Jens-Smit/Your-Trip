@@ -12,6 +12,7 @@
     <meta property="og:description" content="{{ block('meta_description') }}">
     <meta property="og:site_name" content="YourTrip">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    {% block stylesheets %}{% endblock %}
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased">
 {% set currentRoute = app.request.attributes.get('_route') %}
@@ -53,7 +54,10 @@
                         <a href="{{ path('app_premium_status') }}">Premium-Status &amp; Belege</a>
                         <a href="{{ path('app_account') }}">Konto</a>
                         {% if is_granted('ROLE_ADMIN') %}
-                            <a href="{{ path('app_admin_destinations_index') }}">Admin</a>
+                            <a href="{{ path('app_admin_index') }}">Admin-Übersicht</a>
+                            <a href="{{ path('app_admin_analytics') }}">Analytics</a>
+                            <a href="{{ path('app_admin_saas_users') }}">SaaS-Verwaltung</a>
+                            <a href="{{ path('app_admin_destinations_index') }}">Destinationen</a>
                             <a href="{{ path('app_admin_logs') }}">Logs</a>
                             <a href="{{ path('app_admin_mcp_tokens') }}">KI-Tokens</a>
                         {% endif %}

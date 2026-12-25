@@ -88,6 +88,18 @@ final class ActivityCommentRepository extends ServiceEntityRepository
         return $result;
     }
 
+    public function adminCountByStatus(?string $status = null): int
+    {
+        $queryBuilder = $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)');
+
+        if ($status !== null && $status !== '') {
+            $queryBuilder->andWhere('c.status = :status')->setParameter('status', $status);
+        }
+
+        return (int) $queryBuilder->getQuery()->getSingleScalarResult();
+    }
+
     /**
      * Safety net for failed individual moderations: pending comments older
      * than the given threshold get re-checked by the daily batch.

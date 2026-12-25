@@ -1,9 +1,9 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/base.html.twig' %}
 
 {% block title %}Destination-Manager – YourTrip{% endblock %}
+{% block admin_title %}Destination-Manager{% endblock %}
 
-{% block body %}
-<h1>Destination-Manager</h1>
+{% block admin_body %}
 
 <p><a class="btn" href="{{ path('app_admin_destinations_new') }}">Destination anlegen</a></p>
 
