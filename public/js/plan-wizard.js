@@ -93,7 +93,8 @@
         prev.className = 'travel-range-nav';
         prev.setAttribute('aria-label', 'Voriger Monat');
         prev.textContent = '\u2039';
-        prev.addEventListener('click', function () {
+        prev.addEventListener('click', function (event) {
+            event.stopPropagation();
             viewDate = new Date(year, month - 1, 1);
             render();
         });
@@ -107,7 +108,8 @@
         next.className = 'travel-range-nav';
         next.setAttribute('aria-label', 'Naechster Monat');
         next.textContent = '\u203a';
-        next.addEventListener('click', function () {
+        next.addEventListener('click', function (event) {
+            event.stopPropagation();
             viewDate = new Date(year, month + 1, 1);
             render();
         });
@@ -158,6 +160,7 @@
     }
 
     function onDayPick(event) {
+        event.stopPropagation();
         var date = parseIso(event.currentTarget.dataset.iso);
 
         if (!date || date < minDate) {
