@@ -56,6 +56,8 @@ jobs:
         run: |
           php bin/console doctrine:database:create --if-not-exists
           php bin/console doctrine:migrations:migrate --no-interaction
+          # AnalyticsBundle-Tabellen (idempotent, ohne eigenes Migrationssystem)
+          php bin/console analytics:install
 
       - name: Doctrine mapping validation
         run: php bin/console doctrine:schema:validate --skip-sync
@@ -351,6 +353,7 @@ jobs:
           app() { docker run --rm --network yourtrip-ci --env-file ci-app.env -v "$PWD/ci-app.env:/var/www/app/.env:ro" -v yourtrip-ci-var:/var/www/app/var yourtrip:ci-messenger php "$@"; }
           app bin/console doctrine:database:create --if-not-exists
           app bin/console doctrine:migrations:migrate --no-interaction
+          app bin/console analytics:install
           app bin/console messenger:setup-transports
           app bin/console app:fixtures:load destinations/luebeck.json
           # Die Fixture hinterlegt nur Place-Koordinaten; Produktions-Destinationen

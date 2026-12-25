@@ -67,6 +67,8 @@ jobs:
           TRUSTED_PROXIES: ${{ secrets.TRUSTED_PROXIES }}
           MOLLIE_API_KEY: ${{ secrets.MOLLIE_API_KEY }}
           GEONAMES_USERNAME: ${{ secrets.GEONAMES_USERNAME }}
+          ANALYTICS_SITE_KEY: ${{ secrets.ANALYTICS_SITE_KEY }}
+          ANALYTICS_HASH_SECRET: ${{ secrets.ANALYTICS_HASH_SECRET }}
           OVERPASS_ENDPOINT: ${{ secrets.OVERPASS_ENDPOINT }}
           PHOTON_BASE_URL: ${{ secrets.PHOTON_BASE_URL }}
           WIKIMEDIA_API_ENDPOINT: ${{ secrets.WIKIMEDIA_API_ENDPOINT }}
@@ -101,6 +103,15 @@ jobs:
             # Geo-/Tourismus-Datenquellen: GeoNames für Bulk-Import und
             # primaere On-Demand-Suche, Photon/Overpass/Wikimedia optional.
             printf 'GEONAMES_USERNAME=%s\n' "$(clean "${GEONAMES_USERNAME:-}")"
+            # AnalyticsBundle: Zeilen nur bei gesetztem Secret schreiben; sonst
+            # greifen die Fallback-Defaults der Bundle-Konfiguration. Fuer
+            # Produktion ANALYTICS_HASH_SECRET als Secret setzen (>= 16 Zeichen).
+            if [ -n "$(clean "${ANALYTICS_SITE_KEY:-}")" ]; then
+              printf 'ANALYTICS_SITE_KEY=%s\n' "$(clean "$ANALYTICS_SITE_KEY")"
+            fi
+            if [ -n "$(clean "${ANALYTICS_HASH_SECRET:-}")" ]; then
+              printf 'ANALYTICS_HASH_SECRET=%s\n' "$(clean "$ANALYTICS_HASH_SECRET")"
+            fi
             printf 'OVERPASS_ENDPOINT=%s\n' "$(clean "${OVERPASS_ENDPOINT:-https://overpass-api.de/api/interpreter}")"
             printf 'PHOTON_BASE_URL=%s\n' "$(clean "${PHOTON_BASE_URL:-https://photon.komoot.io}")"
             printf 'WIKIMEDIA_API_ENDPOINT=%s\n' "$(clean "${WIKIMEDIA_API_ENDPOINT:-https://commons.wikimedia.org/w/api.php}")"
@@ -281,6 +292,7 @@ jobs:
         run: |
           ssh -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && \
             docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction && \
+            docker compose exec -T php php bin/console analytics:install && \
             docker compose exec -T php php bin/console app:user:promote 'j.smit@hotmail.de' || echo 'WARNUNG: Admin-Freigabe j.smit@hotmail.de fehlgeschlagen - Deploy laeuft weiter.' && \
             docker compose exec -T php php bin/console app:deployment:check && \
             curl -fsS 'http://127.0.0.1:18080/health' && curl -fsS 'http://127.0.0.1:18080/health/ready' && \

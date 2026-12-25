@@ -1,6 +1,8 @@
 jenssmit_analytics:
-    site_key: '%env(ANALYTICS_SITE_KEY)%'
-    hash_secret: '%env(ANALYTICS_HASH_SECRET)%'
+    # Fallback-Defaults sind ausschliesslich Dev-/CI-Werte; Produktionswerte
+    # werden immer per Deployment-Umgebung injiziert (ANALYTICS_* in .env.example).
+    site_key: '%env(default:yourtrip_dev:ANALYTICS_SITE_KEY)%'
+    hash_secret: '%env(default:dev-only-analytics-hash-secret-32:ANALYTICS_HASH_SECRET)%'
     page_view_mode: server
     retention_days: 90
     track_only_successful: true
