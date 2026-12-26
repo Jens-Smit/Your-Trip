@@ -33,6 +33,45 @@
                     <h2 class="font-display font-bold text-lg text-primary">Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h2>
                     <span class="text-xs text-muted">{{ day.activities|length }} Einträge</span>
                 </div>
+
+                {% set dayMap = dayMaps[day.dayIndex] ?? null %}
+                {% if dayMap %}
+                    {% include 'trips/_day_map.html.twig' with { map: dayMap, day: day } only %}
+                {% endif %}
+
+                {% set proposal = dayProposals[day.dayIndex] ?? null %}
+                {% if proposal %}
+                    <div class="card mb-3">
+                        <h3 class="font-display font-bold text-base text-primary mb-2">KI-Vorschlag für Tag {{ day.dayIndex }}</h3>
+                        <p class="text-xs text-muted mb-2">Deine Anweisung: „{{ proposal.instruction }}“ – der Vorschlag ändert deine Reise erst nach Bestätigung.</p>
+                        <div class="space-y-1.5 mb-3">
+                            {% for activity in proposal.activities %}
+                                <p class="text-sm">
+                                    <strong>{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }}</strong> – {{ activity.title }}
+                                    {% if activity.placeSlug %} <span class="text-muted">(Ort: {{ activity.placeSlug }})</span>{% endif %}
+                                    {% if activity.estimatedCostMinor %} · {{ (activity.estimatedCostMinor / 100)|number_format(2, ',', '.') }} {{ trip.currency }} (Schätzung){% endif %}
+                                </p>
+                            {% endfor %}
+                        </div>
+                        {% if proposal.warnings|length > 0 %}
+                            <div class="flash flash-error mb-3">
+                                <strong>Transparenz-Hinweise des Plausibilitätschecks:</strong>
+                                <ul>{% for warning in proposal.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+                            </div>
+                        {% endif %}
+                        <div class="flex flex-wrap gap-2">
+                            <form action="{{ path('app_trip_day_ai_confirm', { id: trip.id, dayIndex: day.dayIndex }) }}" method="post">
+                                <input type="hidden" name="_token" value="{{ csrf_token('trip_day_ai_confirm') }}">
+                                <button class="btn" type="submit">Vorschlag übernehmen</button>
+                            </form>
+                            <form action="{{ path('app_trip_day_ai_cancel', { id: trip.id, dayIndex: day.dayIndex }) }}" method="post">
+                                <input type="hidden" name="_token" value="{{ csrf_token('trip_day_ai_cancel') }}">
+                                <button class="btn btn-secondary" type="submit">Verwerfen</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+
                 <div class="space-y-2.5">
                     {% for activity in day.activities %}
                         <article class="activity mb-0 flex items-start justify-between gap-3">
@@ -63,6 +102,22 @@
                         <p class="text-sm text-muted">Keine Aktivitäten an diesem Tag.</p>
                     {% endfor %}
                 </div>
+
+                {% if aiDayEnabled and not (dayProposals[day.dayIndex] ?? null) %}
+                    <div class="mt-3">
+                        <details>
+                            <summary class="btn btn-secondary btn-sm inline-block cursor-pointer">Tag {{ day.dayIndex }} per KI anpassen</summary>
+                            <form action="{{ path('app_trip_day_ai_propose', { id: trip.id, dayIndex: day.dayIndex }) }}" method="post" class="mt-2">
+                                <input type="hidden" name="_token" value="{{ csrf_token('trip_day_ai') }}">
+                                <div class="field">
+                                    <label for="day-ai-instruction-{{ day.dayIndex }}">Wie soll Tag {{ day.dayIndex }} angepasst werden?</label>
+                                    <input type="text" id="day-ai-instruction-{{ day.dayIndex }}" name="instruction" placeholder="z. B. weniger Fußwege, mehr Zeit im Museum" required>
+                                </div>
+                                <div class="form-actions"><button class="btn btn-sm" type="submit">KI-Vorschlag erstellen</button></div>
+                            </form>
+                        </details>
+                    </div>
+                {% endif %}
             </section>
         {% endfor %}
     </div>
@@ -76,6 +131,14 @@
                 <div class="field"><label for="dayIndex">Tag</label><input type="number" id="dayIndex" name="dayIndex" value="1" min="1" required></div>
                 <div class="field"><label for="startMinutes">Start (Minuten ab Mitternacht)</label><input type="number" id="startMinutes" name="startMinutes" value="540" min="0" max="1439" required></div>
                 <div class="field"><label for="durationMinutes">Dauer (Minuten)</label><input type="number" id="durationMinutes" name="durationMinutes" value="90" min="15" required></div>
+                <div class="field"><label for="placeSlug">Ort (optional)</label>
+                    <select id="placeSlug" name="placeSlug">
+                        <option value="">– kein Ort / ohne Kartenposition –</option>
+                        {% for place in places %}
+                            <option value="{{ place.slug }}">{{ place.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
             <div class="form-actions"><button class="btn" type="submit">Hinzufügen</button></div>
         </form>

@@ -10,7 +10,7 @@ use App\Repository\TripPlanningSessionRepository;
 
 final class SaveTripTest extends FunctionalTestCase
 {
-    public function testLoggedInUserCanSaveDraftToAccount(): void
+    public function testResultPageSavesDraftToAccountAutomatically(): void
     {
         $this->seedDestination();
         $user = $this->createUser('reisende@example.com');
@@ -18,8 +18,8 @@ final class SaveTripTest extends FunctionalTestCase
 
         $token = $this->planTrip();
 
-        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
-        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
+        $this->client->request('GET', '/plan/'.$token);
+        self::assertResponseIsSuccessful();
 
         $repository = self::getContainer()->get(TripRepository::class);
         \assert($repository instanceof TripRepository);
@@ -37,7 +37,7 @@ final class SaveTripTest extends FunctionalTestCase
         self::assertInstanceOf(Trip::class, $savedTrip);
         self::assertNotNull($savedTrip->getUser());
 
-        self::assertResponseRedirects('/trips/'.$trip->getId());
+        self::assertStringContainsString('Tagesplanung bearbeiten', (string) $this->client->getResponse()->getContent());
     }
 
     public function testSavedTripIsVisibleToOwner(): void
@@ -48,12 +48,22 @@ final class SaveTripTest extends FunctionalTestCase
 
         $token = $this->planTrip();
 
-        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
-        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
-        $this->client->followRedirect();
+        $this->client->request('GET', '/plan/'.$token);
+        $tripId = $this->tripIdForToken($token);
+        $this->client->request('GET', '/trips/'.$tripId);
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Reise nach Lissabon');
+    }
+
+    private function tripIdForToken(string $token): string
+    {
+        $sessionRepository = self::getContainer()->get(TripPlanningSessionRepository::class);
+        \assert($sessionRepository instanceof TripPlanningSessionRepository);
+        $session = $sessionRepository->findOneByToken($token);
+        \assert($session !== null && $session->getTrip() !== null && $session->getTrip()->getId() !== null);
+
+        return (string) $session->getTrip()->getId();
     }
 
     private function planTrip(): string

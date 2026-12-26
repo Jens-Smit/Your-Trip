@@ -9,15 +9,27 @@
         <div class="flex flex-wrap items-center gap-2 mb-2">
             <span class="badge badge-secondary">Entwurf</span>
             {% if session.usedAi %}<span class="badge badge-info">KI-unterstützt (Mistral AI)</span>{% elseif session.trip %}<span class="badge badge-secondary">Ohne KI erstellt (Basis-Entwurf)</span>{% endif %}
+            {% if session.trip and session.trip.user %}<span class="badge badge-info">In „Meine Reisen“ gespeichert</span>{% endif %}
         </div>
         <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-primary">Dein Reiseentwurf</h1>
-        {% if session.trip %}<p class="text-sm text-muted mt-1">{{ session.trip.title }} – erst nach deiner Bestätigung wird die Reise dauerhaft gespeichert.</p>{% endif %}
+        {% if session.trip %}
+            <p class="text-sm text-muted mt-1">
+                {% if session.trip.user %}Die Reise ist in deinem Konto gespeichert und kann dort bearbeitet werden.{% else %}{{ session.trip.title }} – erst nach deiner Bestätigung wird die Reise dauerhaft gespeichert.{% endif %}
+            </p>
+        {% endif %}
     </div>
     {% if session.trip %}
-        <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
-            <input type="hidden" name="_token" value="{{ csrf_token('plan_save') }}">
-            <button class="btn" type="submit">Reise in meinem Konto speichern</button>
-        </form>
+        {% if session.trip.user %}
+            <div class="flex flex-col sm:flex-row gap-2">
+                <a class="btn" href="{{ path('app_trip_show', { id: session.trip.id }) }}">Reise öffnen</a>
+                <a class="btn btn-secondary" href="{{ path('app_trip_itinerary', { id: session.trip.id }) }}">Tagesplanung bearbeiten</a>
+            </div>
+        {% else %}
+            <form action="{{ path('app_plan_save', { token: session.token }) }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('plan_save') }}">
+                <button class="btn" type="submit">Reise in meinem Konto speichern</button>
+            </form>
+        {% endif %}
     {% endif %}
 </div>
 

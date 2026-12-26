@@ -50,38 +50,13 @@ final class TripMapService
 
         foreach ($trip->getDays() as $day) {
             \assert($day instanceof TripDay);
-            $dayPlaces = [];
-            $dayActivities = [];
-            foreach ($day->getActivities() as $activity) {
-                $place = $activity->getPlace();
-                if ($place === null) {
-                    continue;
-                }
-
-                $dayPlaces[] = $place;
-                $dayActivities[] = $activity;
-                $markers[] = new MapMarker(
-                    $place->getLatitude(),
-                    $place->getLongitude(),
-                    $activity->getTitle(),
-                    $activity->getKind() === \App\Entity\TripActivity::KIND_MEAL ? 'meal' : 'activity',
-                );
+            [$dayMarkers, $dayRoute] = $this->buildDayMarkersAndRoute($day, $chainSegmentsByDay[$day->getId()] ?? []);
+            foreach ($dayMarkers as $marker) {
+                $markers[] = $marker;
             }
 
-            if (count($dayPlaces) >= 2) {
-                $points = [];
-                $labels = [];
-                foreach ($dayPlaces as $place) {
-                    $points[] = ['lat' => $place->getLatitude(), 'lon' => $place->getLongitude()];
-                    $labels[] = $place->getName();
-                }
-
-                $realRoute = $this->buildRoutedDay($day, $dayActivities, $chainSegmentsByDay[$day->getId()] ?? []);
-                if ($realRoute !== null) {
-                    $routes[] = $realRoute;
-                } else {
-                    $routes[] = new MapRoute($points, $labels, $day->getDayIndex());
-                }
+            if ($dayRoute !== null) {
+                $routes[] = $dayRoute;
             }
         }
 
@@ -153,6 +128,84 @@ final class TripMapService
             $destination?->getName() ?? '',
             $transitMarkers,
         );
+    }
+
+    /**
+     * View model for a single day: markers for the day's place-bound
+     * activities and the day's tour route. Only the requested day is
+     * included, so each day can render its own map.
+     *
+     * @param list<TripRouteSegment> $routeSegments RI-7: echte Strecken, wenn vorhanden
+     */
+    public function buildDayMap(Trip $trip, TripDay $day, array $routeSegments = []): TripMapView
+    {
+        $markers = [];
+        $routes = [];
+
+        $chainSegments = [];
+        foreach ($routeSegments as $segment) {
+            \assert($segment instanceof TripRouteSegment);
+            if ($segment->getFromActivity() !== null && $segment->getToActivity() !== null && $segment->getGeometry() !== null) {
+                $chainSegments[] = $segment;
+            }
+        }
+
+        [$markers, $route] = $this->buildDayMarkersAndRoute($day, $chainSegments);
+        if ($route !== null) {
+            $routes[] = $route;
+        }
+
+        $destination = $trip->getDestination();
+
+        return new TripMapView(
+            $markers,
+            $routes,
+            $destination?->getLatitude(),
+            $destination?->getLongitude(),
+            $destination?->getName() ?? '',
+        );
+    }
+
+    /**
+     * @param list<TripRouteSegment> $chainSegments
+     *
+     * @return array{0: list<MapMarker>, 1: MapRoute|null}
+     */
+    private function buildDayMarkersAndRoute(TripDay $day, array $chainSegments): array
+    {
+        $markers = [];
+        $dayPlaces = [];
+        $dayActivities = [];
+        foreach ($day->getActivities() as $activity) {
+            $place = $activity->getPlace();
+            if ($place === null) {
+                continue;
+            }
+
+            $dayPlaces[] = $place;
+            $dayActivities[] = $activity;
+            $markers[] = new MapMarker(
+                $place->getLatitude(),
+                $place->getLongitude(),
+                $activity->getTitle(),
+                $activity->getKind() === \App\Entity\TripActivity::KIND_MEAL ? 'meal' : 'activity',
+            );
+        }
+
+        if (count($dayPlaces) < 2) {
+            return [$markers, null];
+        }
+
+        $points = [];
+        $labels = [];
+        foreach ($dayPlaces as $place) {
+            $points[] = ['lat' => $place->getLatitude(), 'lon' => $place->getLongitude()];
+            $labels[] = $place->getName();
+        }
+
+        $realRoute = $this->buildRoutedDay($day, $dayActivities, $chainSegments);
+
+        return [$markers, $realRoute ?? new MapRoute($points, $labels, $day->getDayIndex())];
     }
 
     /**
