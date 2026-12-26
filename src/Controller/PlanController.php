@@ -132,6 +132,22 @@ final class PlanController extends AbstractController
         $session = $this->findSession($token, $user);
 
         $trip = $session->getTrip();
+
+        // Nutzerwunsch: auch Basis-Entwürfe (ohne KI) landen verlässlich
+        // unter "Meine Reisen", damit sie dort bearbeitet werden können.
+        // Der Entwurf wird daher bei der ersten Anzeige automatisch dem
+        // Konto zugeordnet (soweit das Tarif-Limit es erlaubt); der
+        // Bestätigungs-Button bleibt als Fallback für den Limit-Fall.
+        $autoSaved = false;
+        if ($session->getStatus() === 'completed' && $trip !== null && $trip->getUser() === null) {
+            if ($this->premiumService->isPremiumActive($user)
+                || $this->tripRepository->countByUser($user) < $this->premiumService->freeMaxTrips()) {
+                $trip->setUser($user);
+                $this->tripRepository->save($trip);
+                $autoSaved = true;
+                $this->addFlash('success', 'Die Reise wurde automatisch in deinem Konto gespeichert und kann unter „Meine Reisen“ bearbeitet werden.');
+            }
+        }
         $map = null;
         $accommodations = [];
         $gastronomy = [];
@@ -156,6 +172,7 @@ final class PlanController extends AbstractController
         $response = $this->render('plan/result.html.twig', [
             'session' => $session,
             'map' => $map,
+            'autoSaved' => $autoSaved,
             'accommodations' => array_slice($accommodations, 0, 5),
             'gastronomy' => array_slice($gastronomy, 0, 5),
             'lodgingOffer' => $lodgingOffer,

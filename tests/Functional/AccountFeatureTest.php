@@ -185,8 +185,8 @@ final class AccountFeatureTest extends FunctionalTestCase
         $location = (string) $this->client->getResponse()->headers->get('Location');
         $token = (string) preg_replace('#^/plan/([a-f0-9]{64})$#', '$1', $location);
 
-        $saveToken = $this->csrfTokenFromForm('GET', '/plan/'.$token);
-        $this->client->request('POST', '/plan/'.$token.'/save', ['_token' => $saveToken]);
+        $this->client->request('GET', '/plan/'.$token);
+        self::assertResponseIsSuccessful();
 
         $tripRepository = self::getContainer()->get(\App\Repository\TripRepository::class);
         \assert($tripRepository instanceof \App\Repository\TripRepository);

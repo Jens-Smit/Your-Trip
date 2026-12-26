@@ -1,0 +1,30 @@
+{% if map %}
+    <link rel="stylesheet" href="{{ asset('assets/vendor/leaflet/leaflet.css') }}">
+    <script src="{{ asset('assets/vendor/leaflet/leaflet.js') }}" defer></script>
+    <script src="{{ asset('js/day-map.js') }}" defer></script>
+    <div class="trip-map card mb-4" aria-label="Karte des Tages">
+        <div class="flex items-center justify-between gap-3 mb-3">
+            <h3 class="font-display font-bold text-base text-primary">Tages-Karte: Tag {{ day.dayIndex }}{% if day.date %} – {{ day.date|date('d.m.Y') }}{% endif %}</h3>
+            <span class="text-[11px] text-muted">© OpenStreetMap (ODbL)</span>
+        </div>
+        <div class="trip-map-leaflet" data-day-map style="height: 320px;" role="img" aria-label="OpenStreetMap-Karte von {{ map.destinationName }} mit den Orten des Tages"></div>
+        <script class="day-map-data" type="application/json">{
+            "markers": [
+                {%- for marker in map.markers -%}
+                {"lat": {{ marker.lat }}, "lon": {{ marker.lon }}, "label": {{ marker.label|json_encode|raw }}, "kind": "{{ marker.kind }}"}{% if not loop.last %},{% endif %}
+                {%- endfor -%}
+            ],
+            "routes": [
+                {%- for route in map.routes -%}
+                {"dayIndex": {{ route.dayIndex }}{% if route.source %}, "source": "{{ route.source }}"{% endif %}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
+                {%- endfor -%}
+            ],
+            "centerLat": {{ map.centerLat is not null ? map.centerLat : 'null' }},
+            "centerLon": {{ map.centerLon is not null ? map.centerLon : 'null' }}
+        }</script>
+        <p class="text-xs text-muted mt-2">
+            Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
+            {% if map.hasRoutedRoutes %}Die Tagesroute ist eine berechnete Strecke (OpenRouteService).{% else %}Die Tagesroute ist eine Luftlinie zwischen den Orten – keine berechnete Straße, kein ÖPNV- oder Fußweg.{% endif %}
+        </p>
+    </div>
+{% endif %}

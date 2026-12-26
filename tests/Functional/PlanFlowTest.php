@@ -74,7 +74,7 @@ final class PlanFlowTest extends FunctionalTestCase
         self::assertSame('completed', $session->getStatus());
         self::assertNotNull($session->getTrip());
         self::assertSame(2, $session->getTrip()->getAdults());
-        self::assertNull($session->getTrip()->getUser(), 'Der Entwurf gehoert erst nach dem Speichern zum Nutzer.');
+        self::assertNotNull($session->getTrip()->getUser(), 'Der Entwurf wird beim Anzeigen des Ergebnisses automatisch unter "Meine Reisen" gespeichert.');
         self::assertTrue($session->isOwnedBy($user), 'Die Sitzung gehoert dem planenden Nutzer.');
     }
 

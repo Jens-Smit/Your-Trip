@@ -13,6 +13,7 @@ use App\Entity\TripDay;
 use App\Entity\TripLodging;
 use App\Entity\User;
 use App\Repository\AccommodationRepository;
+use App\Repository\ActivityRepository;
 use App\Repository\AffiliateOfferRepository;
 use App\Repository\PlaceRepository;
 use App\Repository\TripActivityRepository;
@@ -20,6 +21,9 @@ use App\Repository\TripLodgingRepository;
 use App\Repository\TransitStopRepository;
 use App\Repository\TripRepository;
 use App\Repository\TripRouteSegmentRepository;
+use App\Security\RateLimiter;
+use App\Service\Trip\AiDayAdapter;
+use App\Service\Trip\AiDayUnavailableException;
 use App\Tourism\GastronomyCategories;
 use App\Tourism\SightCategories;
 use App\Security\TripVoter;
@@ -41,6 +45,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class TripController extends AbstractController
 {
+    private const int AI_DAY_RATE_LIMIT = 10;
+    private const int AI_DAY_RATE_WINDOW_SECONDS = 86400;
+
     public function __construct(
         private readonly TripRepository $tripRepository,
         private readonly TripActivityRepository $activityRepository,
@@ -58,6 +65,9 @@ final class TripController extends AbstractController
         private readonly TripRouteSegmentRepository $routeSegmentRepository,
         private readonly AccommodationOfferMatcher $accommodationOfferMatcher,
         private readonly AffiliateOfferRepository $affiliateOfferRepository,
+        private readonly AiDayAdapter $aiDayAdapter,
+        private readonly RateLimiter $rateLimiter,
+        private readonly ActivityRepository $enrichmentActivityRepository,
     ) {
     }
 
@@ -140,11 +150,128 @@ final class TripController extends AbstractController
             ? $this->affiliateOfferRepository->findAdvertisedTransportForDestination($destination)
             : [];
 
+        $places = $destination !== null ? $this->placeRepository->findByDestination($destination) : [];
+        $routeSegments = $this->routeSegmentRepository->findByTrip($trip);
+
+        $dayMaps = [];
+        $dayProposals = [];
+        foreach ($trip->getDays() as $day) {
+            \assert($day instanceof TripDay);
+            $dayMaps[$day->getDayIndex()] = $this->tripMapService->buildDayMap($trip, $day, $routeSegments);
+            $proposal = $this->aiDayAdapter->fetchProposal($trip, $day);
+            if ($proposal !== null) {
+                $dayProposals[$day->getDayIndex()] = $proposal;
+            }
+        }
+
         return $this->render('trips/itinerary.html.twig', [
             'trip' => $trip,
             'transportOffers' => $transportOffers,
+            'dayMaps' => $dayMaps,
+            'dayProposals' => $dayProposals,
+            'places' => $places,
+            'aiDayEnabled' => $destination !== null,
         ]);
     }
+
+    /**
+     * KI-Vorschlag für einen einzelnen Tag erstellen. Die Reise bleibt
+     * unberändert; der Vorschlag wird angezeigt und muss bestätigt werden.
+     */
+    #[Route('/trips/{id}/days/{dayIndex}/ai/propose', name: 'app_trip_day_ai_propose', requirements: ['id' => '\\d+', 'dayIndex' => '\\d+'], methods: ['POST'])]
+    public function proposeDayAi(int $id, int $dayIndex, Request $request, #[CurrentUser] User $user): Response
+    {
+        $trip = $this->findOwnedTrip($id);
+        $day = $this->findDayByIndex($trip, $dayIndex);
+        $this->assertCsrfTokenValid('trip_day_ai', (string) $request->request->get('_token', ''));
+
+        if (!$this->rateLimiter->allow('ai_day.user.' . $user->getId(), self::AI_DAY_RATE_LIMIT, self::AI_DAY_RATE_WINDOW_SECONDS)) {
+            $this->addFlash('error', 'Zu viele KI-Anpassungen. Bitte versuche es später erneut.');
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
+
+        $destination = $trip->getDestination();
+        if ($destination === null) {
+            $this->addFlash('error', 'Für diese Reise steht keine KI-Anpassung zur Verfügung.');
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
+
+        $instruction = trim((string) $request->request->get('instruction', ''));
+        if ($instruction === '') {
+            $this->addFlash('error', 'Bitte beschreibe kurz, wie der Tag angepasst werden soll.');
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
+
+        $places = $this->placeRepository->findByDestination($destination);
+        $activities = $this->enrichmentActivityRepository->findReferencableByDestination($destination);
+
+        try {
+            $proposal = $this->aiDayAdapter->propose($trip, $day, $instruction, $places, $activities);
+            $this->aiDayAdapter->storeProposal($trip, $day, $proposal);
+            $this->addFlash('success', sprintf('KI-Vorschlag für Tag %d erstellt. Bitte prüfe und bestätige ihn.', $dayIndex));
+        } catch (AiDayUnavailableException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+    }
+
+    #[Route('/trips/{id}/days/{dayIndex}/ai/confirm', name: 'app_trip_day_ai_confirm', requirements: ['id' => '\\d+', 'dayIndex' => '\\d+'], methods: ['POST'])]
+    public function confirmDayAi(int $id, int $dayIndex, Request $request): Response
+    {
+        $trip = $this->findOwnedTrip($id);
+        $day = $this->findDayByIndex($trip, $dayIndex);
+        $this->assertCsrfTokenValid('trip_day_ai_confirm', (string) $request->request->get('_token', ''));
+
+        $proposal = $this->aiDayAdapter->fetchProposal($trip, $day);
+        if ($proposal === null) {
+            $this->addFlash('error', 'Es liegt kein KI-Vorschlag für diesen Tag vor.');
+
+            return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+        }
+
+        $destination = $trip->getDestination();
+        $places = $destination !== null ? $this->placeRepository->findByDestination($destination) : [];
+        $activities = $destination !== null
+            ? $this->enrichmentActivityRepository->findReferencableByDestination($destination)
+            : [];
+
+        $this->aiDayAdapter->apply($trip, $day, $proposal, $places, $activities);
+        $this->aiDayAdapter->clearProposal($trip, $day);
+        $this->messageBus->dispatch(new GenerateTripRouteSegmentsMessage((int) $trip->getId()));
+
+        $this->addFlash('success', sprintf('Tag %d wurde gemäß deinem KI-Vorschlag angepasst.', $dayIndex));
+
+        return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+    }
+
+    #[Route('/trips/{id}/days/{dayIndex}/ai/cancel', name: 'app_trip_day_ai_cancel', requirements: ['id' => '\\d+', 'dayIndex' => '\\d+'], methods: ['POST'])]
+    public function cancelDayAi(int $id, int $dayIndex, Request $request): Response
+    {
+        $trip = $this->findOwnedTrip($id);
+        $day = $this->findDayByIndex($trip, $dayIndex);
+        $this->assertCsrfTokenValid('trip_day_ai_cancel', (string) $request->request->get('_token', ''));
+
+        $this->aiDayAdapter->clearProposal($trip, $day);
+        $this->addFlash('success', sprintf('KI-Vorschlag für Tag %d verworfen. Die Reise wurde nicht geändert.', $dayIndex));
+
+        return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+    }
+
+    private function findDayByIndex(Trip $trip, int $dayIndex): TripDay
+    {
+        foreach ($trip->getDays() as $day) {
+            if ($day->getDayIndex() === $dayIndex) {
+                return $day;
+            }
+        }
+
+        throw new NotFoundHttpException('Dieser Tag gehört nicht zu deiner Reise.');
+    }
+
 
     #[Route('/trips/{id}/activities/{activityId}/delete', name: 'app_trip_activity_delete', requirements: ['id' => '\d+', 'activityId' => '\d+'], methods: ['POST'])]
     public function deleteActivity(int $id, int $activityId, Request $request): Response
@@ -238,6 +365,19 @@ final class TripController extends AbstractController
         }
 
         $activity = new TripActivity($day, $input->title, $input->startMinutes, $input->durationMinutes);
+
+        $placeSlug = trim((string) $request->request->get('placeSlug', ''));
+        if ($placeSlug !== '') {
+            $place = $this->placeRepository->findOneBySlug($placeSlug);
+            if (!$place instanceof Place || $place->getDestination() !== $trip->getDestination()) {
+                $this->addFlash('error', 'Dieser Ort gehört nicht zum Reiseziel deiner Reise.');
+
+                return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+            }
+
+            $activity->setPlace($place);
+        }
+
         $day->addActivity($activity);
         $this->activityRepository->save($activity);
         $this->messageBus->dispatch(new GenerateTripRouteSegmentsMessage((int) $trip->getId()));
