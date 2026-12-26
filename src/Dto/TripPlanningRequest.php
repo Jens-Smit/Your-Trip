@@ -21,6 +21,23 @@ final class TripPlanningRequest
         self::MOBILITY_BIKE,
     ];
 
+    /** Deutsche Anzeigename der Verkehrsmittel (auch für Karten-Hinweise). */
+    private const array MOBILITY_LABELS = [
+        self::MOBILITY_WALK => 'Zu Fuß',
+        self::MOBILITY_PUBLIC => 'Öffentliche Verkehrsmittel (Wege als Fußwege)',
+        self::MOBILITY_CAR => 'PKW',
+        self::MOBILITY_BIKE => 'Fahrrad',
+    ];
+
+    public static function mobilityLabel(?string $mobility): ?string
+    {
+        if ($mobility === null) {
+            return null;
+        }
+
+        return self::MOBILITY_LABELS[$mobility] ?? null;
+    }
+
     public ?string $destinationSlug = null;
 
     #[Assert\NotBlank(message: 'Bitte gib ein Reiseziel ein (z. B. Stadt oder Ort).')]

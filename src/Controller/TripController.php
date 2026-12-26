@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Dto\TripActivityInput;
+use App\Dto\TripPlanningRequest;
 use App\Entity\Accommodation;
 use App\Entity\Place;
 use App\Entity\Trip;
@@ -33,6 +34,7 @@ use App\Service\Trip\PlannedPlaceValidator;
 use App\Service\Trip\TripExportService;
 use App\Service\Trip\TripMapService;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -155,9 +157,11 @@ final class TripController extends AbstractController
 
         $dayMaps = [];
         $dayProposals = [];
+        $dayDefaults = [];
         foreach ($trip->getDays() as $day) {
             \assert($day instanceof TripDay);
             $dayMaps[$day->getDayIndex()] = $this->tripMapService->buildDayMap($trip, $day, $routeSegments);
+            $dayDefaults[$day->getDayIndex()] = $this->defaultStartMinutes($day);
             $proposal = $this->aiDayAdapter->fetchProposal($trip, $day);
             if ($proposal !== null) {
                 $dayProposals[$day->getDayIndex()] = $proposal;
@@ -169,9 +173,33 @@ final class TripController extends AbstractController
             'transportOffers' => $transportOffers,
             'dayMaps' => $dayMaps,
             'dayProposals' => $dayProposals,
+            'dayDefaults' => $dayDefaults,
             'places' => $places,
+            'route_mode' => TripPlanningRequest::mobilityLabel($trip->getMobility()),
             'aiDayEnabled' => $destination !== null,
         ]);
+    }
+
+    /**
+     * Default-Startzeit für das Hinzufügen-Popup: nach dem Ende der
+     * letzten Aktivität des Tages, auf 30 Minuten aufgerundet;
+     * ohne Aktivitäten 09:00.
+     */
+    private function defaultStartMinutes(TripDay $day): int
+    {
+        $lastEnd = 0;
+        foreach ($day->getActivities() as $activity) {
+            \assert($activity instanceof TripActivity);
+            $lastEnd = max($lastEnd, $activity->getStartMinutes() + $activity->getDurationMinutes());
+        }
+
+        if ($lastEnd === 0) {
+            return 540;
+        }
+
+        $start = (int) (ceil($lastEnd / 30) * 30);
+
+        return max(480, min($start, 1380));
     }
 
     /**
@@ -259,6 +287,152 @@ final class TripController extends AbstractController
         $this->addFlash('success', sprintf('KI-Vorschlag für Tag %d verworfen. Die Reise wurde nicht geändert.', $dayIndex));
 
         return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+    }
+
+    /**
+     * Such-Endpunkt für das Tages-Popup: durchsucht die Orte und die
+     * angereicherten Aktivitäten des Reiseziels (Volltext + Kategorie),
+     * inklusive Kartenposition und Standard-Dauer.
+     */
+    #[Route('/trips/{id}/days/{dayIndex}/search', name: 'app_trip_day_search', requirements: ['id' => '\d+', 'dayIndex' => '\d+'], methods: ['GET'])]
+    public function daySearch(int $id, int $dayIndex, Request $request): JsonResponse
+    {
+        $trip = $this->findOwnedTrip($id);
+        $this->findDayByIndex($trip, $dayIndex);
+
+        $destination = $trip->getDestination();
+        if ($destination === null) {
+            $response = $this->json(['items' => [], 'categories' => []]);
+            $response->headers->set('Cache-Control', 'no-store, private');
+
+            return $response;
+        }
+
+        $query = trim((string) $request->query->get('q', ''));
+        $category = trim((string) $request->query->get('category', ''));
+
+        $items = [];
+        $categories = [];
+
+        foreach ($this->placeRepository->findByDestination($destination) as $place) {
+            \assert($place instanceof Place);
+            $categories[$place->getCategory()] = true;
+
+            if ($category !== '' && $place->getCategory() !== $category) {
+                continue;
+            }
+
+            if ($query !== '' && mb_stripos($place->getName(), $query) === false) {
+                continue;
+            }
+
+            $items[] = [
+                'type' => 'place',
+                'ref' => $place->getSlug(),
+                'name' => $place->getName(),
+                'category' => $place->getCategory(),
+                'lat' => $place->getLatitude(),
+                'lon' => $place->getLongitude(),
+                'durationMinutes' => $place->getVisitDurationMinutes() ?? 90,
+                'description' => $place->getDescription(),
+            ];
+        }
+
+        foreach ($this->enrichmentActivityRepository->findReferencableByDestination($destination) as $enrichment) {
+            \assert($enrichment instanceof \App\Entity\Activity);
+            $externalId = $enrichment->getExternalId();
+            if ($externalId === null) {
+                continue;
+            }
+
+            $categories[$enrichment->getCategory()] = true;
+
+            if ($category !== '' && $enrichment->getCategory() !== $category) {
+                continue;
+            }
+
+            if ($query !== '' && mb_stripos($enrichment->getName(), $query) === false) {
+                continue;
+            }
+
+            $items[] = [
+                'type' => 'activity',
+                'ref' => $externalId,
+                'name' => $enrichment->getName(),
+                'category' => $enrichment->getCategory(),
+                'lat' => $enrichment->getLatitude(),
+                'lon' => $enrichment->getLongitude(),
+                'durationMinutes' => 90,
+                'description' => null,
+            ];
+        }
+
+        $categoryNames = array_keys($categories);
+        sort($categoryNames);
+
+        $response = $this->json(['items' => $items, 'categories' => $categoryNames]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    /**
+     * Drag-and-Drop-Reihenfolge eines Tages. Die Startzeiten passen sich
+     * an: die erste Aktivität behält ihre Startzeit, jede weitere beginnt
+     * direkt nach dem Ende der vorherigen.
+     */
+    #[Route('/trips/{id}/days/{dayIndex}/reorder', name: 'app_trip_day_reorder', requirements: ['id' => '\d+', 'dayIndex' => '\d+'], methods: ['POST'])]
+    public function reorderDay(int $id, int $dayIndex, Request $request): JsonResponse
+    {
+        $trip = $this->findOwnedTrip($id);
+        $day = $this->findDayByIndex($trip, $dayIndex);
+        $this->assertCsrfTokenValid('trip_day_reorder', (string) $request->request->get('_token', ''));
+
+        $orderedIds = $request->request->all('activityIds');
+        if ($orderedIds === [] || in_array('', $orderedIds, true)) {
+            return $this->json(['error' => 'Ungültige Reihenfolge.'], 422);
+        }
+
+        $activitiesById = [];
+        foreach ($day->getActivities() as $activity) {
+            \assert($activity instanceof TripActivity);
+            $activitiesById[(int) $activity->getId()] = $activity;
+        }
+
+        $ordered = [];
+        foreach ($orderedIds as $idValue) {
+            if (!is_string($idValue) || !ctype_digit($idValue) || !isset($activitiesById[(int) $idValue])) {
+                return $this->json(['error' => 'Die Reihenfolge passt nicht zu diesem Tag.'], 422);
+            }
+
+            $ordered[] = $activitiesById[(int) $idValue];
+        }
+
+        if (count($ordered) !== count($activitiesById)) {
+            return $this->json(['error' => 'Die Reihenfolge passt nicht zu diesem Tag.'], 422);
+        }
+
+        $previous = null;
+        foreach ($ordered as $activity) {
+            if ($previous instanceof TripActivity) {
+                $startMinutes = $previous->getStartMinutes() + $previous->getDurationMinutes();
+                if ($startMinutes + $activity->getDurationMinutes() > 1440) {
+                    return $this->json(['error' => 'Diese Reihenfolge passt nicht in einen Tag (Ende nach 24:00 Uhr).'], 422);
+                }
+
+                $activity->setStartMinutes($startMinutes);
+            }
+
+            $previous = $activity;
+        }
+
+        $this->entityManager->flush();
+        $this->messageBus->dispatch(new GenerateTripRouteSegmentsMessage((int) $trip->getId()));
+
+        $response = $this->json(['ok' => true]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 
     private function findDayByIndex(Trip $trip, int $dayIndex): TripDay
@@ -376,6 +550,28 @@ final class TripController extends AbstractController
             }
 
             $activity->setPlace($place);
+        }
+
+        $activityExternalId = trim((string) $request->request->get('activityExternalId', ''));
+        if ($activityExternalId !== '') {
+            $enrichment = null;
+            $destination = $trip->getDestination();
+            if ($destination !== null) {
+                foreach ($this->enrichmentActivityRepository->findReferencableByDestination($destination) as $candidate) {
+                    if ($candidate->getExternalId() === $activityExternalId) {
+                        $enrichment = $candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (!$enrichment instanceof \App\Entity\Activity) {
+                $this->addFlash('error', 'Diese Aktivität gehört nicht zum Reiseziel deiner Reise.');
+
+                return $this->redirectToRoute('app_trip_itinerary', ['id' => $id]);
+            }
+
+            $activity->setActivity($enrichment);
         }
 
         $day->addActivity($activity);

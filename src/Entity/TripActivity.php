@@ -127,6 +127,12 @@ class TripActivity
         return $this->startMinutes;
     }
 
+    /** Drag-and-Drop-Reihenfolge: neue Startzeit nach dem Verschieben. */
+    public function setStartMinutes(int $startMinutes): void
+    {
+        $this->startMinutes = max(0, min(1439, $startMinutes));
+    }
+
     public function getDurationMinutes(): int
     {
         return $this->durationMinutes;

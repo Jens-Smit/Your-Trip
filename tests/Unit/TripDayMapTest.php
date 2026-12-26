@@ -55,6 +55,31 @@ final class TripDayMapTest extends TestCase
         self::assertSame(1, $day1Map->routes[0]->dayIndex);
     }
 
+    public function testDayMapRoutesCarryTheTripsMobility(): void
+    {
+        $destination = TestDestinationFactory::destination();
+        $destination->setCoordinates(38.72, -9.14);
+        $places = TestDestinationFactory::places($destination);
+
+        $trip = new Trip('Testreise', 2, 0);
+        $trip->setDestination($destination);
+        $trip->setMobility('rental_car');
+
+        $day = new TripDay($trip, 1);
+        $activity1 = new TripActivity($day, 'Ort A besuchen', 540, 90);
+        $activity1->setPlace($places[0]);
+        $activity2 = new TripActivity($day, 'Ort B besuchen', 720, 90);
+        $activity2->setPlace($places[1]);
+        $day->addActivity($activity1);
+        $day->addActivity($activity2);
+        $trip->addDay($day);
+
+        $map = (new TripMapService())->buildDayMap($trip, $day);
+
+        self::assertCount(1, $map->routes);
+        self::assertSame('rental_car', $map->routes[0]->mobility, 'Die Tagesroute trägt das Verkehrsmittel der Reise.');
+    }
+
     public function testDayMapWithoutPlacesHasNoRouteButCenter(): void
     {
         $destination = TestDestinationFactory::destination();
