@@ -7,6 +7,13 @@
         return element.innerHTML;
     }
 
+    var MOBILITY_STYLES = {
+        walk: { color: '#2563eb', dashArray: null, label: 'Zu Fuß' },
+        public_transport: { color: '#2563eb', dashArray: '8 6', label: 'Öffentliche Verkehrsmittel (Weg als Fußweg)' },
+        rental_car: { color: '#d97706', dashArray: null, label: 'PKW' },
+        bike: { color: '#2a7f62', dashArray: null, label: 'Fahrrad' }
+    };
+
     function initMap(container) {
         if (typeof window.L === 'undefined') {
             return;
@@ -73,7 +80,19 @@
             });
 
             if (points.length >= 2) {
-                window.L.polyline(points, { color: '#2563eb', weight: 3, opacity: 0.75 }).addTo(map);
+                var style = MOBILITY_STYLES[route.mobility] || MOBILITY_STYLES.walk;
+                var info = style.label;
+                if (route.source === 'ors' && typeof route.distanceMeters === 'number' && typeof route.durationSeconds === 'number') {
+                    info += ' · ' + (route.distanceMeters / 1000).toFixed(1).replace('.', ',') + ' km · ca. ' + Math.round(route.durationSeconds / 60) + ' Min.';
+                } else {
+                    info += ' · Luftlinie (kein berechneter Weg)';
+                }
+                window.L.polyline(points, {
+                    color: style.color,
+                    dashArray: style.dashArray,
+                    weight: 3,
+                    opacity: 0.8
+                }).addTo(map).bindTooltip(info);
             }
         });
 

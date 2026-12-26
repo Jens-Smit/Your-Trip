@@ -16,7 +16,7 @@
             ],
             "routes": [
                 {%- for route in map.routes -%}
-                {"dayIndex": {{ route.dayIndex }}{% if route.source %}, "source": "{{ route.source }}"{% endif %}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
+                {"dayIndex": {{ route.dayIndex }}{% if route.source %}, "source": "{{ route.source }}", "distanceMeters": {{ route.distanceMeters }}, "durationSeconds": {{ route.durationSeconds }}{% endif %}{% if route.mobility %}, "mobility": "{{ route.mobility }}"{% endif %}, "points": [{% for point in route.points %}{"lat": {{ point.lat }}, "lon": {{ point.lon }}}{% if not loop.last %}, {% endif %}{% endfor %}]}{% if not loop.last %},{% endif %}
                 {%- endfor -%}
             ],
             "centerLat": {{ map.centerLat is not null ? map.centerLat : 'null' }},
@@ -24,7 +24,8 @@
         }</script>
         <p class="text-xs text-muted mt-2">
             Kartendaten: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL).
-            {% if map.hasRoutedRoutes %}Die Tagesroute ist eine berechnete Strecke (OpenRouteService).{% else %}Die Tagesroute ist eine Luftlinie zwischen den Orten – keine berechnete Straße, kein ÖPNV- oder Fußweg.{% endif %}
+            {% if map.hasRoutedRoutes %}Die Wege sind gemäß deinem Verkehrsmittel berechnete Strecken (OpenRouteService).{% else %}Die Wege sind Luftlinien zwischen den Orten – keine berechneten Straßen-, ÖPNV- oder Fußwege.{% endif %}
+            {% if route_mode is defined and route_mode %}<br>Wege gemäß Verkehrsmittel: {{ route_mode }}.{% endif %}
         </p>
     </div>
 {% endif %}

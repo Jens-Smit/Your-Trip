@@ -36,7 +36,7 @@
 
                 {% set dayMap = dayMaps[day.dayIndex] ?? null %}
                 {% if dayMap %}
-                    {% include 'trips/_day_map.html.twig' with { map: dayMap, day: day } only %}
+                    {% include 'trips/_day_map.html.twig' with { map: dayMap, day: day, route_mode: route_mode } only %}
                 {% endif %}
 
                 {% set proposal = dayProposals[day.dayIndex] ?? null %}
@@ -72,9 +72,10 @@
                     </div>
                 {% endif %}
 
-                <div class="space-y-2.5">
+                <div class="space-y-2.5" data-day-sort="{{ day.dayIndex }}" data-reorder-url="{{ path('app_trip_day_reorder', { id: trip.id, dayIndex: day.dayIndex }) }}">
+                    <input type="hidden" class="day-reorder-token" value="{{ csrf_token('trip_day_reorder') }}">
                     {% for activity in day.activities %}
-                        <article class="activity mb-0 flex items-start justify-between gap-3">
+                        <article class="activity mb-0 flex items-start justify-between gap-3" draggable="true" data-activity-id="{{ activity.id }}" style="cursor: grab;">
                             <div>
                                 <p class="activity-time">{{ '%02d:%02d'|format(activity.startMinutes // 60, activity.startMinutes % 60) }} – {{ '%02d:%02d'|format(activity.endMinutes // 60, activity.endMinutes % 60) }}</p>
                                 <h3 class="activity-title">{{ activity.title }} {% if activity.kind == 'meal' %}<span class="badge badge-secondary">Mahlzeit</span>{% endif %}</h3>
@@ -103,6 +104,8 @@
                     {% endfor %}
                 </div>
 
+                <button type="button" class="btn btn-sm mt-3" data-open-day-picker="{{ day.dayIndex }}" data-default-start="{{ dayDefaults[day.dayIndex] ?? 540 }}">+ Aktivität / Ort hinzufügen</button>
+
                 {% if aiDayEnabled and not (dayProposals[day.dayIndex] ?? null) %}
                     <div class="mt-3">
                         <details>
@@ -122,26 +125,43 @@
         {% endfor %}
     </div>
 
-    <div class="card">
-        <h2 class="font-display font-bold text-base text-primary mb-4">+ Aktivität hinzufügen</h2>
-        <form action="{{ path('app_trip_activity_add', { id: trip.id }) }}" method="post">
-            <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_add') }}">
-            <div class="form-grid">
-                <div class="field sm:col-span-2"><label for="title">Titel</label><input type="text" id="title" name="title" required></div>
-                <div class="field"><label for="dayIndex">Tag</label><input type="number" id="dayIndex" name="dayIndex" value="1" min="1" required></div>
-                <div class="field"><label for="startMinutes">Start (Minuten ab Mitternacht)</label><input type="number" id="startMinutes" name="startMinutes" value="540" min="0" max="1439" required></div>
-                <div class="field"><label for="durationMinutes">Dauer (Minuten)</label><input type="number" id="durationMinutes" name="durationMinutes" value="90" min="15" required></div>
-                <div class="field"><label for="placeSlug">Ort (optional)</label>
-                    <select id="placeSlug" name="placeSlug">
-                        <option value="">– kein Ort / ohne Kartenposition –</option>
-                        {% for place in places %}
-                            <option value="{{ place.slug }}">{{ place.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
+    <div id="day-activity-picker" style="position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.55); display: none; align-items: flex-start; justify-content: center; padding: 2rem 1rem; overflow-y: auto;" data-picker-modal>
+        <div class="card" style="width: 100%; max-width: 56rem;" role="dialog" aria-modal="true" aria-labelledby="picker-heading">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <h2 class="font-display font-bold text-lg text-primary" id="picker-heading">Aktivität oder Ort für <span data-picker-day-label>Tag 1</span></h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-picker-close>Schließen</button>
             </div>
-            <div class="form-actions"><button class="btn" type="submit">Hinzufügen</button></div>
-        </form>
+
+            <div class="field mb-3">
+                <label for="picker-search">Suchen</label>
+                <input type="search" id="picker-search" placeholder="z. B. Museum, Restaurant, Surfen …" autocomplete="off">
+            </div>
+
+            <div id="picker-filters" class="flex flex-wrap gap-2 mb-3"></div>
+
+            <div class="flex flex-col lg:flex-row gap-4 mb-4">
+                <div id="picker-results" style="flex: 1 1 16rem; max-height: 18rem; overflow-y: auto;" class="space-y-2"></div>
+                <div id="picker-map" class="trip-map-leaflet" style="flex: 1 1 20rem; height: 18rem;"></div>
+            </div>
+
+            <form action="{{ path('app_trip_activity_add', { id: trip.id }) }}" method="post" id="picker-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('trip_activity_add') }}">
+                <input type="hidden" name="dayIndex" value="1" data-picker-day-index>
+                <input type="hidden" name="startMinutes" value="540" data-picker-start-minutes>
+                <input type="hidden" name="placeSlug" value="" data-picker-place-slug>
+                <input type="hidden" name="activityExternalId" value="" data-picker-activity-id>
+                <div class="form-grid">
+                    <div class="field sm:col-span-2"><label for="picker-title">Titel</label><input type="text" id="picker-title" name="title" required placeholder="z. B. Museumsbesuch"></div>
+                    <div class="field"><label for="picker-time">Startzeit</label><input type="time" id="picker-time" value="09:00" step="300" required></div>
+                    <div class="field"><label for="picker-duration">Dauer (Minuten)</label><input type="number" id="picker-duration" name="durationMinutes" value="90" min="15" required></div>
+                </div>
+                <p class="text-xs text-muted mt-1">Wähle oben ein Suchergebnis aus – Titel, Ort und Standard-Dauer werden automatisch übernommen. Die Startzeit ist ein Vorschlag und lässt sich anpassen.</p>
+                <div class="form-actions"><button class="btn" type="submit">Zum Tag hinzufügen</button></div>
+            </form>
+        </div>
     </div>
+
+    <script src="{{ asset('js/day-activity-picker.js') }}" data-picker-search-url="{{ path('app_trip_day_search', { id: trip.id, dayIndex: 'DAY' }) }}" defer></script>
+    <script src="{{ asset('js/day-sort.js') }}" defer></script>
 </div>
 {% endblock %}

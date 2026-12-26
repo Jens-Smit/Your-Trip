@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
-/** Connected straight-line segments between the places of one day. */
+/** Connected segments between the places of one day. */
 final class MapRoute
 {
     /**
@@ -19,6 +19,8 @@ final class MapRoute
         public readonly ?string $source = null,
         public readonly ?int $distanceMeters = null,
         public readonly ?int $durationSeconds = null,
+        /** Verkehrsmittel der Reise (walk/public_transport/rental_car/bike); null = unbekannt. */
+        public readonly ?string $mobility = null,
     ) {
     }
 }

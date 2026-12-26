@@ -50,7 +50,7 @@ final class TripMapService
 
         foreach ($trip->getDays() as $day) {
             \assert($day instanceof TripDay);
-            [$dayMarkers, $dayRoute] = $this->buildDayMarkersAndRoute($day, $chainSegmentsByDay[$day->getId()] ?? []);
+            [$dayMarkers, $dayRoute] = $this->buildDayMarkersAndRoute($day, $chainSegmentsByDay[$day->getId()] ?? [], $trip->getMobility());
             foreach ($dayMarkers as $marker) {
                 $markers[] = $marker;
             }
@@ -150,7 +150,7 @@ final class TripMapService
             }
         }
 
-        [$markers, $route] = $this->buildDayMarkersAndRoute($day, $chainSegments);
+        [$markers, $route] = $this->buildDayMarkersAndRoute($day, $chainSegments, $trip->getMobility());
         if ($route !== null) {
             $routes[] = $route;
         }
@@ -171,7 +171,7 @@ final class TripMapService
      *
      * @return array{0: list<MapMarker>, 1: MapRoute|null}
      */
-    private function buildDayMarkersAndRoute(TripDay $day, array $chainSegments): array
+    private function buildDayMarkersAndRoute(TripDay $day, array $chainSegments, ?string $mobility = null): array
     {
         $markers = [];
         $dayPlaces = [];
@@ -203,9 +203,9 @@ final class TripMapService
             $labels[] = $place->getName();
         }
 
-        $realRoute = $this->buildRoutedDay($day, $dayActivities, $chainSegments);
+        $realRoute = $this->buildRoutedDay($day, $dayActivities, $chainSegments, $mobility);
 
-        return [$markers, $realRoute ?? new MapRoute($points, $labels, $day->getDayIndex())];
+        return [$markers, $realRoute ?? new MapRoute($points, $labels, $day->getDayIndex(), null, null, null, $mobility)];
     }
 
     /**
@@ -216,7 +216,7 @@ final class TripMapService
      * @param list<TripActivity>     $activities
      * @param list<TripRouteSegment> $segments
      */
-    private function buildRoutedDay(TripDay $day, array $activities, array $segments): ?MapRoute
+    private function buildRoutedDay(TripDay $day, array $activities, array $segments, ?string $mobility = null): ?MapRoute
     {
         if (count($activities) < 2 || $segments === []) {
             return null;
@@ -255,6 +255,6 @@ final class TripMapService
 
         $labels[] = $activities[count($activities) - 1]->getTitle();
 
-        return new MapRoute($points, $labels, $day->getDayIndex(), TripRouteSegment::SOURCE_ORS, $distanceMeters, $durationSeconds);
+        return new MapRoute($points, $labels, $day->getDayIndex(), TripRouteSegment::SOURCE_ORS, $distanceMeters, $durationSeconds, $mobility);
     }
 }

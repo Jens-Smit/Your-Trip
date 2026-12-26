@@ -276,6 +276,149 @@ final class TripDayEditTest extends FunctionalTestCase
         self::assertSame('Tag 1 Altstadt', $first->getTitle());
     }
 
+    public function testDaySearchReturnsPlacesWithCategories(): void
+    {
+        $this->seedDestination();
+
+        $user = $this->createUser('day-search@example.com');
+        $entityManager = $this->entityManager();
+
+        $destination = $entityManager->getRepository(Destination::class)->findOneBy(['slug' => 'lissabon']);
+        \assert($destination instanceof Destination);
+
+        $trip = $this->createTrip($entityManager, $user, $destination, true);
+        $this->loginUser($user);
+
+        $this->client->request('GET', '/trips/'.(string) $trip->getId().'/days/1/search', ['q' => 'Torre']);
+        self::assertResponseIsSuccessful();
+
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true);
+        \assert(is_array($data));
+        $items = $data['items'] ?? [];
+        \assert(is_array($items));
+        self::assertCount(1, $items);
+        self::assertSame('place', $items[0]['type'] ?? null);
+        self::assertSame('torre-de-belem', $items[0]['ref'] ?? null);
+        self::assertSame('sight', $items[0]['category'] ?? null);
+        self::assertIsArray($data['categories'] ?? null);
+        self::assertContains('sight', $data['categories']);
+    }
+
+    public function testReorderAdjustsStartTimesSequentially(): void
+    {
+        $this->seedDestination();
+
+        $user = $this->createUser('day-reorder@example.com');
+        $entityManager = $this->entityManager();
+
+        $destination = $entityManager->getRepository(Destination::class)->findOneBy(['slug' => 'lissabon']);
+        \assert($destination instanceof Destination);
+
+        $trip = $this->createTrip($entityManager, $user, $destination, true);
+        $tripId = (string) $trip->getId();
+
+        $day = $trip->getDays()->filter(
+            static fn (TripDay $candidate): bool => $candidate->getDayIndex() === 1,
+        )->first();
+        \assert($day instanceof TripDay);
+
+        $first = [...$day->getActivities()][0] ?? null;
+        \assert($first instanceof TripActivity);
+        $second = new TripActivity($day, 'Zweiter Stop', 720, 60);
+        $day->addActivity($second);
+        $entityManager->persist($second);
+        $entityManager->flush();
+
+        $this->loginUser($user);
+
+        $reorderToken = $this->csrfTokenFromForm(
+            'GET',
+            '/trips/'.$tripId.'/itinerary',
+            'input.day-reorder-token',
+        );
+
+        $this->client->request('POST', '/trips/'.$tripId.'/days/1/reorder', [
+            '_token' => $reorderToken,
+            'activityIds' => [(string) $second->getId(), (string) $first->getId()],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $entityManager->clear();
+        $managedTrip = $entityManager->find(Trip::class, (int) $tripId);
+        \assert($managedTrip instanceof Trip);
+        $managedDay = $managedTrip->getDays()->filter(
+            static fn (TripDay $candidate): bool => $candidate->getDayIndex() === 1,
+        )->first();
+        \assert($managedDay instanceof TripDay);
+
+        $byTitle = [];
+        foreach ($managedDay->getActivities() as $managedActivity) {
+            \assert($managedActivity instanceof TripActivity);
+            $byTitle[$managedActivity->getTitle()] = $managedActivity;
+        }
+
+        self::assertCount(2, $byTitle);
+        self::assertSame(720, $byTitle['Zweiter Stop']->getStartMinutes(), 'Erste Aktivität der Reihenfolge behält ihre Startzeit.');
+        self::assertSame(780, $byTitle['Tag 1 Altstadt']->getStartMinutes(), 'Zweite Aktivität beginnt nach dem Ende der ersten.');
+    }
+
+    public function testReorderWithForeignIdsIsRejected(): void
+    {
+        $this->seedDestination();
+
+        $user = $this->createUser('day-reorder-foreign@example.com');
+        $entityManager = $this->entityManager();
+
+        $destination = $entityManager->getRepository(Destination::class)->findOneBy(['slug' => 'lissabon']);
+        \assert($destination instanceof Destination);
+
+        $trip = $this->createTrip($entityManager, $user, $destination, true);
+        $tripId = (string) $trip->getId();
+        $this->loginUser($user);
+
+        $reorderToken = $this->csrfTokenFromForm(
+            'GET',
+            '/trips/'.$tripId.'/itinerary',
+            'input.day-reorder-token',
+        );
+
+        $this->client->request('POST', '/trips/'.$tripId.'/days/1/reorder', [
+            '_token' => $reorderToken,
+            'activityIds' => ['999999'],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testReorderWithoutCsrfTokenIsRejected(): void
+    {
+        $this->seedDestination();
+
+        $user = $this->createUser('day-reorder-csrf@example.com');
+        $entityManager = $this->entityManager();
+
+        $destination = $entityManager->getRepository(Destination::class)->findOneBy(['slug' => 'lissabon']);
+        \assert($destination instanceof Destination);
+
+        $trip = $this->createTrip($entityManager, $user, $destination, true);
+        $tripId = (string) $trip->getId();
+
+        $day = $trip->getDays()->filter(
+            static fn (TripDay $candidate): bool => $candidate->getDayIndex() === 1,
+        )->first();
+        \assert($day instanceof TripDay);
+        $activity = [...$day->getActivities()][0] ?? null;
+        \assert($activity instanceof TripActivity);
+
+        $this->loginUser($user);
+
+        $this->client->request('POST', '/trips/'.$tripId.'/days/1/reorder', [
+            'activityIds' => [(string) $activity->getId()],
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     private function createTrip(
         EntityManagerInterface $entityManager,
         User $owner,
