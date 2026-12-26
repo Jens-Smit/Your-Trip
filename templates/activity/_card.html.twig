@@ -1,0 +1,69 @@
+{#
+    Aktivitaets-Karte mit optionalem Hintergrundbild (ausruerung fuer Lesbarkeit)
+    und Dialog-Popup mit Details (Beschreibung, Oeffnungszeiten, Telefon,
+    Website/Reservierung, Kartenlink).
+
+    Parameter:
+    - activity: App\Entity\Activity
+    - liked: bool (optional, ob der Nutzer die Aktivitaet geliked hat)
+    - categoryLabels: array (optional)
+    - showLikeButton: bool (optional, Default true)
+#}
+{% set liked = liked|default(false) %}
+{% set categoryLabels = categoryLabels|default([]) %}
+{% set showLikeButton = showLikeButton|default(true) %}
+{% set hasImage = activity.imageUrl is not empty %}
+
+<div class="activity-card-wrapper">
+    <article class="card activity-card {{ hasImage ? 'activity-card-has-image' : '' }} flex flex-col justify-between"
+             {% if hasImage %}style="--activity-image: url('{{ activity.imageUrl }}')"{% endif %}
+             data-activity-card
+             data-dialog-id="activity-dialog-{{ activity.id }}"
+             tabindex="0"
+             role="button"
+             aria-haspopup="dialog"
+             aria-label="Details zu {{ activity.name }} anzeigen">
+        <div class="activity-card-content">
+            {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
+            <h3 class="text-base">{{ activity.name }}</h3>
+            {% if activity.description %}<p class="text-sm activity-card-teaser mt-1">{{ activity.description|teaser }}</p>{% endif %}
+            {% if showLikeButton %}
+                {{ include('activity/_like_button.html.twig', { activity: activity, liked: liked }) }}
+            {% endif %}
+        </div>
+        <p class="activity-card-footer mt-4 text-xs font-semibold">
+            {{ activity.destination.name }}, {{ activity.destination.country }} →
+        </p>
+    </article>
+
+    <dialog id="activity-dialog-{{ activity.id }}" class="activity-dialog" aria-labelledby="activity-dialog-title-{{ activity.id }}">
+        <div class="activity-dialog-inner">
+            <button type="button" class="activity-dialog-close" data-activity-dialog-close aria-label="Schließen">×</button>
+            {% if hasImage %}
+                <div class="activity-dialog-media" style="--activity-image: url('{{ activity.imageUrl }}')">
+                    <span class="image-credit-badge" tabindex="0"
+                          title="Bildnachweis: {{ activity.imageAttribution }}{% if activity.imageLicense %} · {{ activity.imageLicense }}{% endif %}"
+                          aria-label="Bildnachweis: {{ activity.imageAttribution }}{% if activity.imageLicense %}, Lizenz: {{ activity.imageLicense }}{% endif %}">i</span>
+                </div>
+            {% endif %}
+            <div class="activity-dialog-body">
+                <p class="eyebrow">{{ categoryLabels[activity.category] ?? activity.category }} · {{ activity.destination.name }}, {{ activity.destination.country }}</p>
+                <h2 id="activity-dialog-title-{{ activity.id }}" class="text-xl mt-1">{{ activity.name }}</h2>
+                {% if activity.description %}
+                    <p class="text-sm text-content mt-3">{{ activity.description }}</p>
+                {% else %}
+                    <p class="text-sm text-muted mt-3">Für diese Aktivität liegt noch keine Beschreibung vor.</p>
+                {% endif %}
+                <ul class="activity-dialog-details mt-4">
+                    {% if activity.openingHours %}<li><span>Öffnungszeiten</span>{{ activity.openingHours }}</li>{% endif %}
+                    {% if activity.phone %}<li><span>Telefon</span><a href="tel:{{ activity.phone|replace({' ': ''}) }}">{{ activity.phone }}</a></li>{% endif %}
+                    {% if activity.website %}<li><span>Website / Reservierung</span><a href="{{ activity.website }}" target="_blank" rel="noopener">{{ activity.website }} ↗</a></li>{% endif %}
+                    <li><span>Karte</span><a href="https://www.openstreetmap.org/?mlat={{ activity.latitude }}&mlon={{ activity.longitude }}#map=17/{{ activity.latitude }}/{{ activity.longitude }}" target="_blank" rel="noopener">Position auf der Karte ↗</a></li>
+                </ul>
+                <div class="mt-5">
+                    <a href="{{ path('app_activity_show', { id: activity.id }) }}" class="btn btn-accent">Alle Details ansehen</a>
+                </div>
+            </div>
+        </div>
+    </dialog>
+</div>

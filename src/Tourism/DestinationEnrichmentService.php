@@ -375,6 +375,7 @@ final class DestinationEnrichmentService
         $activity->setDescription($record->description);
         $activity->setOpeningHours($record->openingHours);
         $activity->setWebsite($record->website);
+        $activity->setPhone($record->phone);
         $activity->setWikidataId($record->wikidataId);
 
         if ($record->imageUrl !== null) {

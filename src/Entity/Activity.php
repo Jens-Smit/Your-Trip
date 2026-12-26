@@ -67,6 +67,9 @@ class Activity implements EditorialImageHolder
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $website = null;
 
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $phone = null;
+
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $wikidataId = null;
 
@@ -234,6 +237,16 @@ class Activity implements EditorialImageHolder
     public function setWebsite(?string $website): void
     {
         $this->website = $website;
+    }
+
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(?string $phone): void
+    {
+        $this->phone = $phone;
     }
 
     public function getWikidataId(): ?string

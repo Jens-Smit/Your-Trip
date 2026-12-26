@@ -97,12 +97,7 @@
                 <h3 class="text-lg font-semibold mb-3">{{ categoryLabels[categoryValue] ?? categoryValue }}</h3>
                 <div class="card-grid card-grid-3">
                     {% for activity in categoryActivities %}
-                        <article class="card">
-                            <span class="badge badge-secondary mb-3">{{ categoryLabels[activity.category] ?? activity.category }}</span>
-                            {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
-                            <h3>{{ activity.name }}</h3>
-                            <a class="text-link mt-3" href="{{ path('app_activity_show', { id: activity.id }) }}">Details ansehen →</a>
-                        </article>
+                        {{ include('activity/_card.html.twig', { activity: activity, categoryLabels: categoryLabels, showLikeButton: false }) }}
                     {% endfor %}
                 </div>
             </div>
@@ -132,4 +127,5 @@
 
 {% block javascripts %}
     <script src="{{ asset('js/social.js') }}" defer></script>
+    <script src="{{ asset('js/activity-cards.js') }}" defer></script>
 {% endblock %}

@@ -35,10 +35,20 @@ final class InfoScoreServiceTest extends TestCase
         $activity->setOpeningHours('Mo-Sa 9-18');
         $activity->setImage('https://example.com/bild.jpg', 'Beispiel', 'CC0');
         $activity->setWikidataId('Q123');
+        $activity->setPhone('+49 30 123456');
 
         // 10 coordinates + 40 description length + 10 wikipedia source
-        // + 10 website + 10 opening hours + 10 image + 5 wikidata = 95.
-        self::assertSame(95, $this->service->scoreActivity($activity));
+        // + 10 website + 10 opening hours + 10 image + 5 wikidata + 5 phone
+        // = 100.
+        self::assertSame(100, $this->service->scoreActivity($activity));
+    }
+
+    public function testPhoneAddsFivePoints(): void
+    {
+        $activity = new Activity(TestDestinationFactory::destination(), 'Kajak', Activity::CATEGORY_WATER_SPORTS, 38.7, -9.1);
+        $activity->setPhone('+49 30 123456');
+
+        self::assertSame(15, $this->service->scoreActivity($activity));
     }
 
     public function testDescriptionLengthIsStaggered(): void
