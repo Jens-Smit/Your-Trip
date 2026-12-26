@@ -28,6 +28,7 @@ final class InfoScoreService
         $score += $activity->getOpeningHours() !== null && $activity->getOpeningHours() !== '' ? 10 : 0;
         $score += $activity->getImageUrl() !== null && $activity->getImageUrl() !== '' ? 10 : 0;
         $score += $activity->getWikidataId() !== null && $activity->getWikidataId() !== '' ? 5 : 0;
+        $score += $activity->getPhone() !== null && $activity->getPhone() !== '' ? 5 : 0;
 
         return max(0, min(100, $score));
     }

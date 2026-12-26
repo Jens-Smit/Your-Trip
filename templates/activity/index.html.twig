@@ -60,17 +60,7 @@
             </div>
             <div class="card-grid card-grid-3">
                 {% for activity in categoryActivities %}
-                    <article class="card flex flex-col justify-between">
-                        <div>
-                            {% if activity.dataSource and activity.dataSource.key == 'ai_seeded' %}<span class="badge badge-info mb-3">KI-Vorschlag</span>{% endif %}
-                            <h3 class="text-base">{{ activity.name }}</h3>
-                            {% if activity.description %}<p class="text-sm text-muted mt-1">{{ activity.description|teaser }}</p>{% endif %}
-                            {{ include('activity/_like_button.html.twig', { activity: activity, liked: likedActivityIds[activity.id] ?? false }) }}
-                        </div>
-                        <a href="{{ path('app_activity_show', { id: activity.id }) }}" class="mt-4 text-xs font-semibold text-accent-hover hover:underline">
-                            {{ activity.destination.name }}, {{ activity.destination.country }} →
-                        </a>
-                    </article>
+                    {{ include('activity/_card.html.twig', { activity: activity, liked: likedActivityIds[activity.id] ?? false, categoryLabels: categoryLabels }) }}
                 {% endfor %}
             </div>
         </section>
@@ -90,4 +80,5 @@
 {% block javascripts %}
     <script src="{{ asset('js/live-search.js') }}" defer></script>
     <script src="{{ asset('js/social.js') }}" defer></script>
+    <script src="{{ asset('js/activity-cards.js') }}" defer></script>
 {% endblock %}
