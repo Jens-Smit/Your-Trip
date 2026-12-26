@@ -104,7 +104,7 @@
                     {% endfor %}
                 </div>
 
-                <button type="button" class="btn btn-sm mt-3" data-open-day-picker="{{ day.dayIndex }}" data-default-start="{{ dayDefaults[day.dayIndex] ?? 540 }}">+ Aktivität / Ort hinzufügen</button>
+                <button type="button" class="btn btn-sm mt-3" data-open-day-picker="{{ day.dayIndex }}" data-default-start="{{ dayDefaults[day.dayIndex] ?? 540 }}" data-search-url="{{ path('app_trip_day_search', { id: trip.id, dayIndex: day.dayIndex }) }}">+ Aktivität / Ort hinzufügen</button>
 
                 {% if aiDayEnabled and not (dayProposals[day.dayIndex] ?? null) %}
                     <div class="mt-3">
@@ -161,7 +161,7 @@
         </div>
     </div>
 
-    <script src="{{ asset('js/day-activity-picker.js') }}" data-picker-search-url="{{ path('app_trip_day_search', { id: trip.id, dayIndex: 'DAY' }) }}" defer></script>
+    <script src="{{ asset('js/day-activity-picker.js') }}" defer></script>
     <script src="{{ asset('js/day-sort.js') }}" defer></script>
 </div>
 {% endblock %}

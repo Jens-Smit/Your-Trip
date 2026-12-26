@@ -389,7 +389,7 @@ final class TripController extends AbstractController
         $this->assertCsrfTokenValid('trip_day_reorder', (string) $request->request->get('_token', ''));
 
         $orderedIds = $request->request->all('activityIds');
-        if (!is_array($orderedIds) || $orderedIds === [] || in_array('', $orderedIds, true)) {
+        if ($orderedIds === [] || in_array('', $orderedIds, true)) {
             return $this->json(['error' => 'Ungültige Reihenfolge.'], 422);
         }
 

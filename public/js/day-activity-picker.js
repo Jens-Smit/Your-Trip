@@ -6,12 +6,6 @@
         return;
     }
 
-    var scriptTag = document.querySelector('script[data-picker-search-url]');
-    if (!scriptTag) {
-        return;
-    }
-
-    var searchUrlTemplate = scriptTag.getAttribute('data-picker-search-url') || '';
     var searchInput = document.getElementById('picker-search');
     var resultsContainer = document.getElementById('picker-results');
     var filtersContainer = document.getElementById('picker-filters');
@@ -31,6 +25,7 @@
     var dayLabel = modal.querySelector('[data-picker-day-label]');
 
     var currentDayIndex = 1;
+    var currentSearchUrl = '';
     var activeCategory = '';
     var searchTimer = null;
     var map = null;
@@ -57,8 +52,9 @@
         return Math.max(0, Math.min(1439, hours * 60 + minutes));
     }
 
-    function open(dayIndex, defaultStartMinutes) {
+    function open(dayIndex, defaultStartMinutes, searchUrl) {
         currentDayIndex = dayIndex;
+        currentSearchUrl = searchUrl;
         if (dayLabel) {
             dayLabel.textContent = 'Tag ' + dayIndex;
         }
@@ -207,7 +203,7 @@
     }
 
     function loadResults() {
-        var url = searchUrlTemplate.replace('/DAY/', '/' + currentDayIndex + '/');
+        var url = currentSearchUrl;
         var params = new URLSearchParams();
         if (searchInput && searchInput.value.trim() !== '') {
             params.set('q', searchInput.value.trim());
@@ -217,6 +213,10 @@
         }
         var query = params.toString();
         url += (query !== '' ? '?' + query : '');
+
+        if (url === '') {
+            return;
+        }
 
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(function (response) { return response.json(); })
@@ -238,8 +238,9 @@
         button.addEventListener('click', function () {
             var dayIndex = parseInt(button.getAttribute('data-open-day-picker'), 10) || 1;
             var defaultStart = parseInt(button.getAttribute('data-default-start'), 10) || 540;
+            var searchUrl = button.getAttribute('data-search-url') || '';
             ensureMap();
-            open(dayIndex, defaultStart);
+            open(dayIndex, defaultStart, searchUrl);
         });
     });
 

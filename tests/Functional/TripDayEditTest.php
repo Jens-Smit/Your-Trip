@@ -297,9 +297,11 @@ final class TripDayEditTest extends FunctionalTestCase
         $items = $data['items'] ?? [];
         \assert(is_array($items));
         self::assertCount(1, $items);
-        self::assertSame('place', $items[0]['type'] ?? null);
-        self::assertSame('torre-de-belem', $items[0]['ref'] ?? null);
-        self::assertSame('sight', $items[0]['category'] ?? null);
+        $item = $items[0] ?? null;
+        \assert(is_array($item));
+        self::assertSame('place', $item['type'] ?? null);
+        self::assertSame('torre-de-belem', $item['ref'] ?? null);
+        self::assertSame('sight', $item['category'] ?? null);
         self::assertIsArray($data['categories'] ?? null);
         self::assertContains('sight', $data['categories']);
     }
